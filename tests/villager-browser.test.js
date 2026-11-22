@@ -17,6 +17,7 @@ async function run() {
     assert.equal(diagnostics.error, null);
     assert.equal(diagnostics.ready, true);
     assert.ok(diagnostics.triangles > 0 && diagnostics.triangles <= 20000, 'Le villageois utilise le modèle allégé');
+    assert.deepEqual(diagnostics.clips.slice().sort(), ['Frappe', 'Marche', 'Mort', 'Repos', 'Travail'], 'Le villageois est animé');
     await page.waitFor('Eredita.FarmerModel?.ready', 30000);
     await page.click('[data-menu-screen="play"]');
     await page.click('#training-button');
@@ -67,6 +68,10 @@ async function run() {
     await page.evaluate("vResident('red').mission='chasse';vResident('red').workPosition=20;Eredita.Board3D.update(vState,true)");
     assert.equal(await page.evaluate('vFind(\'red\')===vRed'), true);
     assert.equal(await page.evaluate("vRed.userData.profession==='habitant' && !!vRed.getObjectByName('habitant-sans-metier')"), true);
+    await page.evaluate("vResident('red').mission='agriculture';vResident('red').workPhase='harvesting';Eredita.Board3D.update(vState,true);Eredita.Board3D.update(vState,true);vRed.userData.villager.tick(.05,false)");
+    assert.equal(await page.evaluate('vRed.userData.villager.action'), 'Travail', 'Aux champs, le villageois cueille à la main');
+    await page.evaluate("vResident('red').workPhase='toVillage';Eredita.Board3D.update(vState,true);vRed.userData.villager.tick(.05,false)");
+    assert.notEqual(await page.evaluate('vRed.userData.villager.action'), 'Travail', 'La cueillette cesse avec la phase de récolte');
     await page.evaluate("vState.players.red.villages[0].biome='littoral';vResident('red').mission='peche';delete vResident('red').workPosition;Eredita.Board3D.update(vState,true)");
     assert.equal(await page.evaluate('vFind(\'red\')===vRed'), true, 'Pêcher sans métier ne crée pas un pêcheur spécialisé');
     await page.evaluate("vResident('red').profession='agriculteur';Eredita.Board3D.update(vState,true)");
@@ -74,6 +79,7 @@ async function run() {
     assert.equal(await page.evaluate('vSharedDisposed'), 0, 'Changer de métier conserve la géométrie du cache');
     await page.evaluate("vResident('red').profession='habitant';vResident('red').tool='fer';vResident('red').armor='maille';vResident('red').donkey=true;Eredita.Board3D.update(vState,true);vRed=vFind('red');void 0");
     assert.equal(await page.evaluate("!!vRed.getObjectByName('habitant-sans-metier') && !!vRed.getObjectByName('armure-maille') && !!vRed.getObjectByName('outil-tete') && !!vRed.getObjectByName('animal-ane')"), true, 'Le villageois importé conserve son équipement et son âne');
+    assert.equal(await page.evaluate("(()=>{const bone=(name,owner)=>{let p=vRed.getObjectByName(name);while(p&&p.name!==owner)p=p.parent;return !!p;};return bone('outil-tete','handR')&&bone('armure-maille','chest');})()"), true, 'L’outil suit la main droite et l’armure le buste');
     assert.equal(await page.evaluate('vFind(\'blue\')===vBlue'), true);
 
     // Une mission d’attaque, même en bateau, garde l’apparence sans métier.
@@ -87,6 +93,12 @@ async function run() {
     const originalRules = await page.evaluate('JSON.stringify({units:vState.units,red:vResident(\'red\'),blue:vResident(\'blue\')})');
     await page.evaluate('Eredita.Board3D.update(vState,true);Eredita.Board3D.setXRPreview(true);Eredita.Board3D.setXRPreview(false)');
     assert.equal(await page.evaluate('JSON.stringify({units:vState.units,red:vResident(\'red\'),blue:vResident(\'blue\')})'), originalRules, 'Le rendu conserve les données du jeu');
+    // Rendu logiciel : la première image de la nouvelle figurine (compilation des shaders) peut durer plusieurs
+    // secondes ; on attend que les images reprennent pour que le flash de 0,38 s soit bien dessiné.
+    await page.evaluate('window.vFrame=Eredita.Board3D.getXRContext().renderer.info.render.frame');
+    await page.waitFor('Eredita.Board3D.getXRContext().renderer.info.render.frame>vFrame+2', 30000);
+    await page.evaluate('vState.units[0].visualAttackSequence=1;vState.units[0].visualAttackTimer=.5;Eredita.Board3D.update(vState,true)');
+    assert.equal(await page.evaluate('vRed.userData.villager.action'), 'Frappe', 'Le villageois déployé frappe avec son bras');
     await page.evaluate('vState.units[0].visualHitSequence=1;vState.units[0].visualHitTimer=.5;Eredita.Board3D.update(vState,true)');
     await page.waitFor('vMesh(vRed).material.color.getHex()!==vMesh(vBlue).material.color.getHex()', 3000);
     assert.equal(await page.evaluate('vMesh(vBlue).material.color.getHex()'), blueColor, 'Le flash d’impact ne se propage pas au villageois bleu');

@@ -138,8 +138,9 @@ def death_params(t, base, st, rig):
         p["pelvis"] = (0.25 * buckle + st.get("tilt", 1.25) * fall, 0.05 * recoil, 0.08 * buckle + st.get("twist", 0.0) * fall)
         p["spine"] = (base["spine"][0] - 0.45 * recoil + 0.50 * buckle * (1 - fall) + 0.1 * fall, 0.05 * buckle, 0.10 * buckle)
         p["head"] = (-0.35 * recoil + 0.30 * buckle - 0.50 * fall, 0.0, 0.7 * fall * st.get("side", 1))
-        p["hands"] = {"l": {"off": (0.10 + 0.25 * fall, 0.25 * recoil + 0.45 * fall, -0.30 + 0.30 * recoil + 0.55 * fall), "from_rest": False},
-                      "r": {"off": (-0.10 - 0.30 * fall, 0.25 * recoil + 0.40 * fall, -0.30 + 0.30 * recoil + 0.45 * fall), "from_rest": False}}
+        # Bras : projetés par l'impact, puis posés à plat au sol de part et d'autre de la tête.
+        p["hands"] = {"l": {"off": (0.10 + 0.25 * fall, 0.25 * recoil + 0.30 * buckle * (1 - fall) + 0.05 * fall, -0.30 + 0.30 * recoil + 0.50 * fall), "from_rest": False},
+                      "r": {"off": (-0.10 - 0.30 * fall, 0.25 * recoil + 0.30 * buckle * (1 - fall) + 0.04 * fall, -0.30 + 0.30 * recoil + 0.42 * fall), "from_rest": False}}
         legs = (-0.05 * buckle - st.get("legs", 0.25) * fall, -0.9 * buckle, (0, 1, -0.6 * fall))
     else:
         p["pelvis"] = (-0.15 * buckle - st.get("tilt", 1.25) * fall, 0.06 * recoil, 0.08 * buckle)
@@ -177,7 +178,29 @@ def lowest_point(obj):
     return low
 
 
-def bake(obj, rig, name, duration, fn, loop, ground=False):
+def sample_original(obj, action, bones, samples=60):
+    """Transformations locales de quelques os dans un clip d'origine, en temps normalisé."""
+    obj.animation_data.action = action
+    if hasattr(obj.animation_data, "action_slot") and obj.animation_data.action_slot is None and len(action.slots):
+        obj.animation_data.action_slot = action.slots[0]
+    start, end = action.frame_range
+    out = []
+    for k in range(samples + 1):
+        f = start + (end - start) * k / samples
+        bpy.context.scene.frame_set(int(f), subframe=f - int(f))
+        out.append({b: (obj.pose.bones[b].location.copy(), obj.pose.bones[b].rotation_quaternion.copy(), obj.pose.bones[b].scale.copy())
+                    for b in bones if b in obj.pose.bones})
+    obj.animation_data.action = None
+    return out
+
+
+def carried_at(samples, t):
+    x = clamp(t) * (len(samples) - 1); i = min(int(x), len(samples) - 2); u = x - i
+    a, b = samples[i], samples[i + 1]
+    return {n: (a[n][0].lerp(b[n][0], u), a[n][1].slerp(b[n][1], u), a[n][2].lerp(b[n][2], u)) for n in a}
+
+
+def bake(obj, rig, name, duration, fn, loop, ground=False, carry=None):
     obj.animation_data_create()
     frames = max(2, round(duration * FPS))
     lifts = [0.0] * (frames + 1)
@@ -199,6 +222,11 @@ def bake(obj, rig, name, duration, fn, loop, ground=False):
         rig.lift = lifts[f]
         fn(rig, t)
         rig.apply()
+        if carry:
+            for bone, (loc, q, sc) in carried_at(carry, t).items():
+                pb = obj.pose.bones[bone]
+                pb.location, pb.rotation_quaternion, pb.scale = loc, q, sc
+                pb.keyframe_insert("scale", frame=f, group=bone)
         for pb in obj.pose.bones:
             q = pb.rotation_quaternion.copy()
             if pb.name in previous and previous[pb.name].dot(q) < 0:
@@ -271,7 +299,7 @@ def orcu_clips(rig, bp):
         return fn
 
     def death(r, t):
-        bp.pose(death_params(t, base, {"dir": 1, "lie_z": 0.30, "kneel": 0.38, "slide": 0.30, "tilt": 1.22, "legs": 0.25}, r))
+        bp.pose(death_params(t, base, {"dir": 1, "lie_z": 0.30, "kneel": 0.38, "slide": 0.30, "tilt": 1.22, "legs": 0.55}, r))
 
     print("VITESSE orcu walkTimeScale", round(walk_scale(st_walk, 2.0, 0.179), 3))
     return [("Repos", 3.2, idle, True), ("Marche", 2.0, walk, True),
@@ -332,7 +360,7 @@ def roccapina_clips(rig, bp):
         blade = (tip - hand0).normalized()
 
     def death(r, t):
-        p = death_params(t, base, {"dir": 1, "lie_z": 0.24, "kneel": 0.42, "slide": 0.28, "tilt": 1.28, "legs": 0.25, "side": -1, "twist": -0.3}, r)
+        p = death_params(t, base, {"dir": 1, "lie_z": 0.24, "kneel": 0.42, "slide": 0.28, "tilt": 1.28, "legs": 0.55, "side": -1, "twist": -0.3}, r)
         if blade is not None:
             def flatten(rr):
                 w = smooth(0.30, 0.75, t)
@@ -483,7 +511,7 @@ def surpatore_clips(rig, bp):
         bp.pose(faced(p))
 
     def death(r, t):
-        p = death_params(t, base, {"dir": 1, "lie_z": 0.22, "kneel": 0.42, "slide": 0.25, "tilt": 1.25, "legs": 0.22}, r)
+        p = death_params(t, base, {"dir": 1, "lie_z": 0.22, "kneel": 0.42, "slide": 0.25, "tilt": 1.25, "legs": 0.55}, r)
         p["pelvis"] = (p["pelvis"][0], p["pelvis"][1], p["pelvis"][2])
         p["extra"] = lambda rr: rr.pitch("jaw", keys(t, [(0, 0.05), (0.12, 0.5), (0.5, 0.3), (1, 0.15)]))
         bp.pose(faced(p))
@@ -690,6 +718,375 @@ def lupu_clips(rig, bp):
             ("Griffes_Croisees", 1.0, cross, False), ("Mort", 1.75, death, False)]
 
 
+def rigify():
+    names = {"hips": "pelvis", "spine": "spine", "spine1": "chest", "neck": "neck", "head": "head"}
+    for s, side in (("l", "L"), ("r", "R")):
+        names.update({f"{s}_shoulder": f"clavicle.{side}", f"{s}_arm": f"upper_arm.{side}", f"{s}_forearm": f"forearm.{side}",
+                      f"{s}_hand": f"hand.{side}", f"{s}_thigh": f"thigh.{side}", f"{s}_shin": f"shin.{side}", f"{s}_foot": f"foot.{side}"})
+    return names
+
+
+def weapon_dir(rig, obj_name, bone_role):
+    """Axe d'une arme tenue (de la prise à la pointe), d'après ses sommets au repos."""
+    o = bpy.data.objects.get(obj_name)
+    if not o:
+        return None
+    head = rig.H0[rig.n(bone_role)]
+    tip = max((o.matrix_world @ v.co for v in o.data.vertices), key=lambda q: (q - head).length)
+    return (tip - head).normalized()
+
+
+def lay_weapon(t, hand_role, blade, target):
+    """Pendant la chute, la main tourne pour coucher l'arme à plat (plus d'arme plantée dans le sol)."""
+    def apply(rr):
+        w = smooth(0.30, 0.75, t)
+        if blade is None or w <= 0:
+            return
+        rr.set_world(hand_role, rr.total(hand_role).slerp(blade.rotation_difference(vec(*target).normalized()), w))
+    return apply
+
+
+def stride_period(st, speed):
+    """Durée du cycle de marche pour avancer à la vitesse du jeu sans glisser (modules sans walkTimeScale)."""
+    return st["stride"] * 0.98 / (st.get("stance", 0.62) * speed)
+
+
+def diavule_clips(rig, bp):
+    # Après la réception, le Diavule domine le terrain : battements d'ailes puissants, torse qui suit,
+    # griffes à demi levées, regard qui balaie. L'invocation (saut, ailes, réception) est conservée.
+    st = {"lean": 0.04, "crouch": -0.01, "sway": 0.02, "head": -0.05, "breath": 0.05, "breaths": 2, "shrug": 1.4,
+          "hang_l": (0.16, 0.26, -0.30), "hang_r": (-0.16, 0.26, -0.30), "pole_l": (0.8, -0.6, -0.3), "pole_r": (-0.8, -0.6, -0.3),
+          "look": [(0, 0), (0.2, 0.45), (0.4, 0.45), (0.6, -0.4), (0.82, -0.4), (1, 0)]}
+
+    def beat(r, t):
+        p = idle_params(t, st)
+        flap = wave(t, 2, 0.0)                       # deux battements par cycle
+        down = max(0.0, -flap)
+        p["hip"] = (p["hip"][0], p["hip"][1], p["hip"][2] + 0.025 * down)
+        sp = p["spine"]
+        p["spine"] = (sp[0] - 0.06 * down + 0.03 * max(0.0, flap), sp[1], sp[2])
+        roar = keys(t, [(0, 0), (0.55, 0), (0.65, 1), (0.80, 1), (0.92, 0), (1, 0)])
+        p["head"] = (p["head"][0] - 0.35 * roar, p["head"][1], p["head"][2] * (1 - roar))
+        p["neck"] = (p["neck"][0] - 0.15 * roar, p["neck"][1], p["neck"][2] * (1 - roar))
+
+        def wings(rr):
+            tip = wave(t, 2, -0.10)                  # l'extrémité suit avec un temps de retard
+            for name, sx in (("Wing_Left", 1), ("Wing_Right", -1)):
+                rr.roll(name, sx * (0.45 * flap - 0.10))
+                rr.yaw(name, sx * 0.25 * flap)
+            for name, sx in (("WingTip_Left", 1), ("WingTip_Right", -1)):
+                rr.roll(name, sx * 0.35 * tip)
+        p["extra"] = wings
+        bp.pose(p)
+    return [("Battement", 2.0, beat, True)]
+
+
+def farmer_clips(rig, bp):
+    arms = {"hang_l": (0.06, 0.04, -0.50), "hang_r": (-0.06, 0.04, -0.50)}
+    st_idle = {"lean": 0.04, "crouch": -0.015, "sway": 0.022, "head": -0.02, "breath": 0.04, **arms}
+    st_walk = {"stride": 0.80, "stance": 0.62, "lift": 0.10, "bob": 0.024, "sway": 0.028, "roll": 0.045, "yaw": 0.10,
+               "lean": 0.07, "crouch": -0.03, "hip_f": 0.02, "narrow": 0.02, "arm_swing": 0.22, "elbow": 0.08, "head": -0.03, **arms}
+    period = stride_period(st_walk, 1.68)
+    base = idle_params(0.0, st_idle)
+
+    def harvest(r, t):
+        # Accroupi d'un bout à l'autre : coupe à droite, dépose dans la main gauche, deux fois par cycle.
+        cut = wave(t, 2)
+        p = blend(base, base, 0)
+        p["hip"] = (0.015 * wave(t, 1), 0.12, -0.50)
+        p["pelvis"] = (0.35, 0.0, 0.06 * cut)
+        p["spine"] = (0.75 + 0.05 * cut, 0.0, -0.12 * cut)
+        p["neck"] = (0.15, 0.0, 0.0)
+        p["head"] = (0.25, 0.0, -0.15 * cut)
+        p["feet"] = {"l": {"off": (0, 0, 0), "pole": (0.5, 1, 0)}, "r": {"off": (0, 0, 0), "pole": (-0.5, 1, 0)}}   # pieds à plat : chevilles immobiles
+        p["hands"] = {"r": {"off": (-0.05 + 0.10 * cut, 0.42 + 0.06 * cut, -0.58 + 0.05 * max(0.0, cut)), "from_rest": False, "pole": (-0.6, -0.4, -0.6)},
+                      "l": {"off": (0.10, 0.30, -0.45 + 0.04 * wave(t, 2, 0.25)), "from_rest": False, "pole": (0.6, -0.4, -0.6)}}
+        bp.pose(p)
+
+    def strike(r, t):
+        wind = keys(t, [(0, 0), (0.32, 1), (0.42, 0.4), (0.50, 0), (1, 0)])
+        hit = keys(t, [(0, 0), (0.36, 0), (0.50, 1), (0.66, 0.8), (0.85, 0.15), (1, 0)])
+        p = blend(base, base, 0)
+        p["hip"] = (0.0, -0.04 * wind + 0.10 * hit, base["hip"][2] - 0.05 * hit)
+        p["pelvis"] = (0.0, 0.0, -0.15 * wind + 0.15 * hit)
+        p["spine"] = (base["spine"][0] - 0.12 * wind + 0.30 * hit, 0.0, -0.30 * wind + 0.30 * hit)
+        rest = arms["hang_r"]
+        pts = [(0.0, rest), (0.32, (-0.05, -0.05, 0.30)), (0.42, (0.0, 0.20, 0.20)), (0.50, (0.06, 0.45, -0.20)), (0.66, (0.10, 0.35, -0.42)), (1.0, rest)]
+        off = tuple(keys(t, [(a, b[i]) for a, b in pts]) for i in range(3))
+        k = smooth(0, 0.15, t) * (1 - smooth(0.75, 1, t))
+        p["hands"] = {"r": {"off": off, "from_rest": False, "pole": (-0.7, -0.5, 0.4 * wind - 0.3)},
+                      "l": {"off": tuple(mix(a, b, k) for a, b in zip(arms["hang_l"], (0.12, 0.30, -0.25))), "from_rest": False}}
+        bp.pose(p)
+
+    def death(r, t):
+        bp.pose(death_params(t, base, {"dir": 1, "lie_z": 0.20, "kneel": 0.40, "slide": 0.28, "tilt": 1.30, "legs": 0.55}, r))
+
+    print("CADENCE agriculteur", round(period, 3))
+    return [("Repos", 3.0, lambda r, t: bp.pose(idle_params(t, st_idle)), True),
+            ("Marche", period, lambda r, t: bp.pose(walk_params(t, st_walk)), True),
+            ("Recolte", 2.4, harvest, True), ("Frappe", 1.0, strike, False), ("Mort", 1.75, death, False)]
+
+
+def shepherd_clips(rig, bp):
+    arms = {"hang_l": (0.06, 0.04, -0.47), "hang_r": (-0.06, 0.04, -0.47)}
+    st_idle = {"lean": 0.05, "crouch": -0.015, "sway": 0.02, "head": -0.03, "breath": 0.04, **arms}
+    st_walk = {"stride": 0.82, "stance": 0.62, "lift": 0.10, "bob": 0.024, "sway": 0.028, "roll": 0.045, "yaw": 0.10,
+               "lean": 0.08, "crouch": -0.03, "hip_f": 0.02, "narrow": 0.02, "arm_swing": 0.22, "elbow": 0.08, "head": -0.03, **arms}
+    period = stride_period(st_walk, 1.82)
+    base = idle_params(0.0, st_idle)
+
+    def milk(r, t):
+        # Accroupi près de la bête : les deux mains tirent tour à tour vers le seau.
+        pull_l, pull_r = max(0.0, wave(t, 3)), max(0.0, wave(t, 3, 0.5))
+        p = blend(base, base, 0)
+        p["hip"] = (0.0, 0.08, -0.36)
+        p["pelvis"] = (0.25, 0.0, 0.0)
+        p["spine"] = (0.45, 0.0, 0.0)
+        p["head"] = (0.15 + 0.04 * wave(t, 1), 0.06 * wave(t, 1, 0.2), 0.0)
+        p["feet"] = {"l": {"off": (0, 0, 0), "pole": (0.5, 1, 0)}, "r": {"off": (0, -0.05, 0), "pitch": -0.35, "pole": (-0.5, 1, 0)}}
+        p["hands"] = {"l": {"off": (-0.06, 0.40, -0.42 - 0.08 * pull_l), "from_rest": False, "pole": (0.6, -0.4, -0.6)},
+                      "r": {"off": (0.06, 0.40, -0.42 - 0.08 * pull_r), "from_rest": False, "pole": (-0.6, -0.4, -0.6)}}
+        bp.pose(p)
+
+    def strike(r, t):
+        wind = keys(t, [(0, 0), (0.30, 1), (0.40, 0.4), (0.48, 0), (1, 0)])
+        hit = keys(t, [(0, 0), (0.34, 0), (0.48, 1), (0.64, 0.8), (0.85, 0.15), (1, 0)])
+        p = blend(base, base, 0)
+        p["hip"] = (0.0, -0.04 * wind + 0.12 * hit, base["hip"][2] - 0.04 * hit)
+        p["pelvis"] = (0.0, 0.0, -0.20 * wind + 0.20 * hit)
+        p["spine"] = (base["spine"][0] - 0.10 * wind + 0.25 * hit, 0.0, -0.40 * wind + 0.40 * hit)
+        rest = arms["hang_r"]
+        pts = [(0.0, rest), (0.30, (-0.10, -0.10, 0.25)), (0.40, (0.02, 0.25, 0.18)), (0.48, (0.25, 0.48, -0.05)), (0.64, (0.35, 0.30, -0.25)), (1.0, rest)]
+        off = tuple(keys(t, [(a, b[i]) for a, b in pts]) for i in range(3))
+        k = smooth(0, 0.15, t) * (1 - smooth(0.75, 1, t))
+        p["hands"] = {"r": {"off": off, "from_rest": False, "pole": (-0.7, -0.5, 0.4 * wind - 0.3)},
+                      "l": {"off": tuple(mix(a, b, k) for a, b in zip(arms["hang_l"], (0.10, 0.30, -0.20))), "from_rest": False}}
+        bp.pose(p)
+
+    def death(r, t):
+        bp.pose(death_params(t, base, {"dir": -1, "lie_z": 0.18, "kneel": 0.25, "slide": 0.30, "tilt": 1.32, "legs": 0.30}, r))
+
+    print("CADENCE berger", round(period, 3))
+    return [("Repos", 3.0, lambda r, t: bp.pose(idle_params(t, st_idle)), True),
+            ("Marche", period, lambda r, t: bp.pose(walk_params(t, st_walk)), True),
+            ("Traite", 2.0, milk, True), ("Frappe", 1.0, strike, False), ("Mort", 1.75, death, False)]
+
+
+def hunter_clips(rig, bp):
+    # Arc dans la main gauche ; l'arc, la corde et la flèche gardent leurs courbes d'origine (lâcher à 50 %).
+    arms = {"hang_l": (0.07, 0.10, -0.47), "hang_r": (-0.06, 0.04, -0.50)}
+    st_idle = {"lean": 0.04, "crouch": -0.02, "sway": 0.02, "head": -0.02, "breath": 0.04, **arms}
+    st_walk = {"stride": 0.90, "stance": 0.60, "lift": 0.11, "bob": 0.026, "sway": 0.026, "roll": 0.045, "yaw": 0.10,
+               "lean": 0.09, "crouch": -0.04, "hip_f": 0.03, "narrow": 0.02, "arm_swing": 0.22, "elbow": 0.08, "swing_l": 0.5, "head": -0.04, **arms}
+    period = stride_period(st_walk, 2.1)
+    base = idle_params(0.0, st_idle)
+
+    def shoot(r, t):
+        stance = smooth(0.0, 0.14, t) * (1 - smooth(0.80, 1.0, t))
+        p = blend(base, base, 0)
+        p["pelvis"] = (0.0, 0.0, -0.30 * stance)
+        p["spine"] = (base["spine"][0] - 0.04 * stance, 0.03 * stance, -0.65 * stance)
+        p["head"] = (-0.03, 0.0, 0.90 * stance)
+        p["hip"] = (base["hip"][0], 0.0, base["hip"][2] - 0.03 * stance)
+        raise_ = keys(t, [(0, 0), (0.14, 1), (0.82, 1), (1, 0)])
+        bow = tuple(mix(a, b, raise_) for a, b in zip(arms["hang_l"], (-0.14, 0.52, 0.03)))
+        p["hands"] = {"l": {"off": bow, "frame": "body", "from_rest": False, "pole": (1.0, -0.3, -0.8)}}
+
+        def draw_hand(rr):
+            bow_hand = rr.pos("l_hand")
+            nock = bow_hand + vec(-0.03, -0.08, 0.0)
+            anchor = rr.pos("head") + vec(-0.08, 0.04, -0.12)
+            rest_pt = rr.pos("r_arm") + rr.total(bp.chest) @ vec(*arms["hang_r"])
+            if t < 0.12:
+                return rest_pt.lerp(nock, ease(t / 0.12))
+            if t < 0.50:
+                return nock.lerp(anchor, smooth(0.12, 0.40, t))
+            back = anchor + vec(-0.06, -0.10, 0.02)
+            if t < 0.80:
+                return anchor.lerp(back, smooth(0.50, 0.56, t))
+            return back.lerp(rest_pt, ease(smooth(0.80, 1.0, t)))
+        p["hands"]["r"] = {"at": draw_hand, "pole": (-0.8, 0.9, 0.35)}
+        bp.pose(p)
+
+    def death(r, t):
+        bp.pose(death_params(t, base, {"dir": -1, "lie_z": 0.20, "kneel": 0.28, "slide": 0.30, "tilt": 1.30, "legs": 0.30}, r))
+
+    print("CADENCE chasseur", round(period, 3))
+    return [("Repos", 3.0, lambda r, t: bp.pose(idle_params(t, st_idle)), True),
+            ("Marche", period, lambda r, t: bp.pose(walk_params(t, st_walk)), True),
+            ("Tir", 1.0, shoot, False), ("Mort", 1.75, death, False)]
+
+
+def ravager_clips(rig, bp):
+    # Brute à la hache (main droite) : posture lourde et menaçante, coup de hache par-dessus la tête.
+    arms = {"hang_l": (0.10, 0.10, -0.45), "hang_r": (-0.10, 0.16, -0.44), "pole_r": (-0.8, -0.8, -0.2)}
+    st_idle = {"lean": 0.12, "crouch": -0.04, "sway": 0.03, "head": -0.08, "breath": 0.05, "shrug": 1.5, **arms}
+    st_walk = {"stride": 0.86, "stance": 0.62, "lift": 0.11, "bob": 0.032, "sway": 0.045, "roll": 0.06, "yaw": 0.13,
+               "lean": 0.16, "crouch": -0.06, "hip_f": 0.03, "narrow": 0.03, "arm_swing": 0.18, "elbow": 0.08,
+               "swing_r": 0.5, "shoulder": 1.5, "head": -0.10, **arms}
+    period = stride_period(st_walk, 1.89)
+    base = idle_params(0.0, st_idle)
+
+    def chop(r, t):
+        wind = keys(t, [(0, 0), (0.34, 1), (0.44, 0.5), (0.52, 0), (1, 0)])
+        hit = keys(t, [(0, 0), (0.38, 0), (0.52, 1), (0.70, 0.9), (0.88, 0.2), (1, 0)])
+        step = keys(t, [(0, 0), (0.30, 0), (0.46, 1), (0.82, 1), (1.0, 0)])
+        lift = 0.07 * (math.sin(math.pi * smooth(0.30, 0.46, t)) + math.sin(math.pi * smooth(0.82, 1.0, t)))
+        p = blend(base, base, 0)
+        p["hip"] = (base["hip"][0], -0.05 * wind + 0.16 * step, base["hip"][2] + 0.03 * wind - 0.10 * hit)
+        p["pelvis"] = (0.0, 0.0, -0.20 * wind + 0.15 * hit)
+        p["spine"] = (base["spine"][0] - 0.25 * wind + 0.45 * hit, 0.05 * wind, -0.30 * wind + 0.25 * hit)
+        p["head"] = (base["head"][0] + 0.15 * wind - 0.05 * hit, 0.0, 0.25 * wind - 0.2 * hit)
+        rest = arms["hang_r"]
+        pts = [(0.0, rest), (0.34, (-0.02, -0.18, 0.36)), (0.44, (0.02, 0.15, 0.30)), (0.52, (0.10, 0.50, -0.25)), (0.70, (0.12, 0.40, -0.48)), (1.0, rest)]
+        off = tuple(keys(t, [(a, b[i]) for a, b in pts]) for i in range(3))
+        k = smooth(0, 0.15, t) * (1 - smooth(0.75, 1, t))
+        p["hands"] = {"r": {"off": off, "from_rest": False, "pole": (-0.8, -0.6, 0.5 * wind - 0.3)},
+                      "l": {"off": tuple(mix(a, b, k) for a, b in zip(arms["hang_l"], (0.20, 0.25 - 0.20 * hit, -0.20))), "from_rest": False}}
+        p["feet"] = {"l": {"off": (0.0, 0.22 * step, 0.0), "lift": lift}, "r": {}}
+        bp.pose(p)
+
+    axe = weapon_dir(rig, "Hache_Fournie", "axe")
+
+    def death(r, t):
+        p = death_params(t, base, {"dir": 1, "lie_z": 0.22, "kneel": 0.42, "slide": 0.30, "tilt": 1.28, "legs": 0.55}, r)
+        p["extra"] = lay_weapon(t, "r_hand", axe, (-0.6, 0.8, -0.05))
+        bp.pose(p)
+
+    print("CADENCE ravageur", round(period, 3))
+    return [("Repos", 3.0, lambda r, t: bp.pose(idle_params(t, st_idle)), True),
+            ("Marche", period, lambda r, t: bp.pose(walk_params(t, st_walk)), True),
+            ("Coup_Hache", 1.0, chop, False), ("Mort", 1.75, death, False)]
+
+
+def warrior_clips(rig, bp):
+    # Guerrier en garde large : deux taillades (coup droit, revers) avec pas en avant.
+    arms = {"hang_l": (0.12, 0.10, -0.46), "hang_r": (-0.12, 0.18, -0.42)}
+    st_idle = {"lean": 0.06, "crouch": -0.04, "sway": 0.022, "head": -0.03, "breath": 0.045, **arms,
+               "knee_l": (0.35, 1, 0), "knee_r": (-0.35, 1, 0)}
+    st_walk = {"stride": 0.80, "stance": 0.62, "lift": 0.10, "bob": 0.026, "sway": 0.03, "roll": 0.05, "yaw": 0.10,
+               "lean": 0.08, "crouch": -0.05, "hip_f": 0.02, "narrow": 0.12, "arm_swing": 0.20, "elbow": 0.08, "swing_r": 0.5, "head": -0.03,
+               "knee_l": (0.3, 1, 0), "knee_r": (-0.3, 1, 0), **arms}
+    period = stride_period(st_walk, 1.54)
+    base = idle_params(0.0, st_idle)
+
+    def slash(backhand):
+        sd = -1 if backhand else 1
+
+        def fn(r, t):
+            # Armé bref (18 %), balayage franc jusqu'à 42 % : la lame traverse vite, dans un sens puis dans l'autre.
+            wind = keys(t, [(0, 0), (0.18, 1), (0.30, 0.5), (0.42, 0), (1, 0)])
+            hit = keys(t, [(0, 0), (0.22, 0), (0.42, 1), (0.60, 0.8), (0.82, 0.2), (1, 0)])
+            p = blend(base, base, 0)
+            p["hip"] = (base["hip"][0], -0.04 * wind + 0.12 * hit, base["hip"][2] - 0.04 * hit)
+            p["pelvis"] = (0.0, 0.0, sd * (-0.30 * wind + 0.30 * hit))
+            p["spine"] = (base["spine"][0] - 0.08 * wind + 0.20 * hit, sd * (0.08 * wind - 0.08 * hit), sd * (-0.50 * wind + 0.55 * hit))
+            p["head"] = (0.04 * hit, 0.0, sd * (0.35 * wind - 0.40 * hit))
+            rest = arms["hang_r"]
+            if backhand:
+                path = [rest, (0.40, 0.08, 0.12), (0.28, 0.40, 0.10), (-0.12, 0.56, 0.0), (-0.40, 0.28, -0.10), rest]
+            else:
+                path = [rest, (-0.12, -0.08, 0.32), (0.02, 0.30, 0.22), (0.30, 0.52, -0.22), (0.42, 0.28, -0.44), rest]
+            times = (0.0, 0.18, 0.30, 0.42, 0.60, 1.0)
+            off = tuple(keys(t, list(zip(times, [pt[i] for pt in path]))) for i in range(3))
+            k = smooth(0, 0.15, t) * (1 - smooth(0.75, 1, t))
+            p["hands"] = {"r": {"off": off, "from_rest": False, "pole": (-0.7, -0.5, 0.5 * wind - 0.4)},
+                          "l": {"off": tuple(mix(a, b, k) for a, b in zip(arms["hang_l"], (0.26, 0.15 - 0.25 * hit, -0.28))), "from_rest": False}}
+            bp.pose(p)
+        return fn
+
+    sword = weapon_dir(rig, "Epee_Acier", "r_hand")
+
+    def death(r, t):
+        p = death_params(t, base, {"dir": -1, "lie_z": 0.20, "kneel": 0.30, "slide": 0.30, "tilt": 1.30, "legs": 0.30}, r)
+        p["extra"] = lay_weapon(t, "r_hand", sword, (-0.9, 0.35, -0.05))
+        bp.pose(p)
+
+    print("CADENCE guerrier", round(period, 3))
+    return [("Repos", 3.0, lambda r, t: bp.pose(idle_params(t, st_idle)), True),
+            ("Marche", period, lambda r, t: bp.pose(walk_params(t, st_walk)), True),
+            ("Coup_Droit", 1.0, slash(False), False), ("Revers", 1.0, slash(True), False), ("Mort", 1.75, death, False)]
+
+
+def villager_clips(rig, bp):
+    # Habitant sans métier (squelette posé par rig_habitant.py) : bras en A d'origine resserrés, cueillette à la main
+    # pendant la récolte, coup porté de la main droite. L'outil acheté est fixé par le jeu dans la main droite,
+    # dirigé au repos vers l'avant et le bas à 45° (TOOL_REST) ; pendant le coup, la main oriente ce manche.
+    TOOL_REST = vec(0, 1, -1).normalized()
+    rest = {s: (o.x, -o.y, o.z) for s, o in bp.arm_off0.items()}
+    hands = {"hand_l": (-0.05, 0.02, 0.0), "hand_r": (0.05, 0.02, 0.0)}
+    st_idle = {"lean": 0.04, "crouch": -0.015, "sway": 0.022, "head": -0.03, "breath": 0.04,
+               "foot_l": (-0.035, 0.0, 0.0), "foot_r": (0.035, -0.02, 0.0), **hands}
+    st_walk = {"stride": 0.78, "stance": 0.62, "lift": 0.10, "bob": 0.024, "sway": 0.028, "roll": 0.045, "yaw": 0.10,
+               "lean": 0.07, "crouch": -0.03, "hip_f": 0.02, "narrow": 0.05, "arm_swing": 0.20, "elbow": 0.08, "head": -0.04, **hands}
+    period = stride_period(st_walk, 1.40)
+    base = idle_params(0.0, st_idle)
+
+    def path(t, pts):
+        return tuple(keys(t, [(a, b[i]) for a, b in pts]) for i in range(3))
+
+    def unit(v):
+        n = math.sqrt(sum(c * c for c in v)) or 1.0
+        return tuple(c / n for c in v)
+
+    def aim_tool(direction):
+        """Main droite tournée pour que le manche suive `direction` (repère de la poitrine)."""
+        def apply(rr):
+            want = (rr.total(bp.chest) @ vec(*direction)).normalized()
+            rr.set_world("r_hand", TOOL_REST.rotation_difference(want))
+        return apply
+
+    def work(r, t):
+        # Cueillette à la main (avec ou sans outil acheté) : on se penche, la main droite cueille au sol devant,
+        # tire la plante, puis la range dans la besace tenue par la main gauche contre la hanche.
+        bend = keys(t, [(0, 0.35), (0.35, 1.0), (0.50, 1.0), (0.80, 0.35), (1, 0.35)])
+        reach = keys(t, [(0, 0.0), (0.35, 1.0), (0.50, 1.0), (0.80, 0.0), (1, 0.0)])
+        pull = keys(t, [(0, 0), (0.36, 0), (0.46, 1), (0.55, 0.6), (1, 0)])
+        p = blend(base, base, 0)
+        p["hip"] = (0.0, -0.08 * bend, -0.02 - 0.22 * bend)
+        p["pelvis"] = (0.15 + 0.45 * bend, 0.0, 0.10 * reach)
+        p["spine"] = (0.10 + 0.65 * bend - 0.08 * pull, 0.0, -0.12 * reach)
+        p["neck"] = (0.0, 0.0, 0.0)
+        p["head"] = (0.05 - 0.25 * bend, 0.0, -0.10 * reach)
+        p["feet"] = {"l": {"off": (0.0, 0.05, 0.0), "pole": (0.35, 1, 0)}, "r": {"off": (0.0, -0.05, 0.0), "pole": (-0.35, 1, 0)}}
+
+        def bag(rr):
+            return rr.pos("hips") + rr.total("hips") @ vec(0.15, 0.17, -0.02)
+
+        def pick(rr):
+            ground = vec(-0.10, 0.45 - 0.04 * pull, 0.33 + 0.05 * pull)
+            return bag(rr).lerp(ground, ease(reach))
+        p["hands"] = {"l": {"at": lambda rr: bag(rr) + vec(0.02, 0.02, -0.04), "pole": (0.8, -0.5, -0.2)},
+                      "r": {"at": pick, "pole": (-0.8, -0.4, -0.3)}}
+        bp.pose(p)
+
+    def strike(r, t):
+        wind = keys(t, [(0, 0), (0.30, 1), (0.40, 0.4), (0.50, 0), (1, 0)])
+        hit = keys(t, [(0, 0), (0.34, 0), (0.50, 1), (0.66, 0.8), (0.85, 0.15), (1, 0)])
+        p = blend(base, base, 0)
+        p["hip"] = (0.0, -0.04 * wind + 0.10 * hit, base["hip"][2] - 0.05 * hit)
+        p["pelvis"] = (0.0, 0.0, -0.18 * wind + 0.18 * hit)
+        p["spine"] = (base["spine"][0] - 0.12 * wind + 0.30 * hit, 0.0, -0.32 * wind + 0.32 * hit)
+        p["head"] = (base["head"][0] + 0.06 * hit, 0.0, 0.15 * wind - 0.15 * hit)
+        start = tuple(a + b for a, b in zip(rest["r"], hands["hand_r"]))
+        T = (0.0, 0.30, 0.40, 0.50, 0.66, 1.0)
+        rh = path(t, list(zip(T, [start, (-0.06, -0.10, 0.36), (0.0, 0.15, 0.30), (0.08, 0.42, -0.10), (0.10, 0.32, -0.32), start])))
+        d = unit(path(t, list(zip(T, [(0, 1, -1), (0.1, -0.6, 1), (0, 0.2, 1), (0, 1, -0.3), (0, 0.6, -1), (0, 1, -1)]))))
+        k = smooth(0, 0.15, t) * (1 - smooth(0.75, 1, t))
+        left = tuple(a + b for a, b in zip(rest["l"], hands["hand_l"]))
+        p["hands"] = {"r": {"off": rh, "from_rest": False, "pole": (-0.7, -0.5, 0.4 * wind - 0.3)},
+                      "l": {"off": tuple(mix(a, b, k) for a, b in zip(left, (0.12, 0.28, -0.26))), "from_rest": False}}
+        p["extra"] = aim_tool(d)
+        bp.pose(p)
+
+    def death(r, t):
+        bp.pose(death_params(t, base, {"dir": 1, "lie_z": 0.20, "kneel": 0.26, "slide": 0.28, "tilt": 1.30, "legs": 0.55}, r))
+
+    print("CADENCE habitant", round(period, 3))
+    return [("Repos", 3.0, lambda r, t: bp.pose(idle_params(t, st_idle)), True),
+            ("Marche", period, lambda r, t: bp.pose(walk_params(t, st_walk)), True),
+            ("Travail", 1.8, work, True), ("Frappe", 1.0, strike, False), ("Mort", 1.75, death, False)]
+
 LEGENDS = {
     "orcu": {"file": "orcu.glb", "roles": mixamo(), "clips": orcu_clips},
     "roccapina": {"file": "lion-roccapina.glb", "roles": mixamo(), "clips": roccapina_clips},
@@ -697,6 +1094,15 @@ LEGENDS = {
     "surpatore": {"file": "surpatore_vampire.glb", "roles": unreal(), "clips": surpatore_clips},
     "fullettu": {"file": "fullettu.glb", "roles": mixamo(), "clips": fullettu_clips},
     "lupu": {"file": "lupu_mannaru.glb", "roles": lupu_roles(), "clips": lupu_clips, "biped": {"spine": ("spine", "spine1")}},
+    "diavule": {"file": "diavule.glb", "roles": mixamo(), "clips": diavule_clips, "keep": ["Invocation"]},
+    "agriculteur": {"file": "agriculteur.glb", "roles": rigify(), "clips": farmer_clips, "biped": {"spine": ("spine", "spine1")}},
+    "berger": {"file": "berger.glb", "roles": unreal(), "clips": shepherd_clips},
+    "chasseur": {"file": "chasseur.glb", "roles": rigify(), "clips": hunter_clips, "biped": {"spine": ("spine", "spine1")},
+                 "carry": ["bow", "bowstring", "arrow"]},
+    "ravageur": {"file": "ravageur.glb", "roles": unreal(), "clips": ravager_clips},
+    "guerrier": {"file": "guerrier.glb", "roles": rigify(), "clips": warrior_clips, "biped": {"spine": ("spine", "spine1")}},
+    "habitant": {"file": "habitant.glb", "roles": {**rigify(), "l_toe": "toe.L", "r_toe": "toe.R"}, "clips": villager_clips,
+                 "biped": {"spine": ("spine", "spine1")}},
 }
 
 
@@ -710,19 +1116,28 @@ def process(kind, write=True, out_dir=None):
     scene.render.fps = FPS
     bpy.ops.import_scene.gltf(filepath=str(path))
     obj = next(o for o in scene.objects if o.type == "ARMATURE")
+    keep = set(spec.get("keep", ()))
+    carried = {}
     if obj.animation_data:
         obj.animation_data.action = None
         for track in list(obj.animation_data.nla_tracks):
             obj.animation_data.nla_tracks.remove(track)
+    if spec.get("carry"):
+        for action in bpy.data.actions:
+            carried[action.name] = sample_original(obj, action, spec["carry"])
     for action in list(bpy.data.actions):
-        bpy.data.actions.remove(action)
+        if action.name not in keep:
+            bpy.data.actions.remove(action)
+    for action in list(bpy.data.actions):   # clips conservés tels quels (ex. invocation du Diavule)
+        track = obj.animation_data.nla_tracks.new(); track.name = action.name
+        track.strips.new(action.name, int(action.frame_range[0]), action); track.mute = True
     rig = Rig(obj, spec["roles"], spec.get("root", "hips"))
     bp = Biped(rig, spec["roles"], **spec.get("biped", {}))
     report = {}
     for name, duration, fn, loop in spec["clips"](rig, bp):
-        action, frames = bake(obj, rig, name, duration, fn, loop, ground=(name == "Mort"))
+        action, frames = bake(obj, rig, name, duration, fn, loop, ground=(name == "Mort"), carry=carried.get(name))
         report[name] = {"duration": duration, "frames": frames, "loop": loop}
-    obj.animation_data.action = bpy.data.actions["Repos"]
+    obj.animation_data.action = bpy.data.actions.get("Repos") or bpy.data.actions[0]
     scene.frame_set(0)
     out = Path(out_dir) / spec["file"] if out_dir else path
     tmp = out.with_suffix(".tmp.glb")

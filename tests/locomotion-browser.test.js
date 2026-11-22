@@ -31,9 +31,9 @@ try{
    for(const direction of [1,-1]){u.position+=direction;update();check(owner+profession+legend+' heading '+direction,heading(f,0,direction)>.99);}
    const x=f.position.x,z=f.position.z;u.lanePosition=.25;u.position+=1;update();const dx=f.position.x-x,dz=f.position.z-z;check(owner+profession+legend+' diagonal',heading(f,dx,dz)/Math.hypot(dx,dz)>.999);
    if(a===f.userData.villager){
-    const left=f.getObjectByName('marche-jambe-gauche'),right=f.getObjectByName('marche-jambe-droite');
-    a.tick(.05,false);check(owner+' villager legs alternate',left.rotation.x!==0 && left.rotation.x===-right.rotation.x);
-    const angle=left.rotation.x;a.tick(.05,true);check(owner+' villager legs pause',angle===left.rotation.x);
+    const left=f.getObjectByName('thighL'),right=f.getObjectByName('thighR'),before=left.quaternion.clone();
+    a.tick(.05,false);check(owner+' villager walks with legs',a.action==='Marche' && !!right && !left.quaternion.equals(before));
+    const pose=left.quaternion.clone();a.tick(.05,true);check(owner+' villager legs pause',left.quaternion.equals(pose));
    }
    if(legend==='lion-roccapina'){
     let leg;f.traverse(b=>{if(b.isBone&&/LeftUpLeg$/.test(b.name))leg=b;});const before=leg.quaternion.clone();a.tick(.05,false);

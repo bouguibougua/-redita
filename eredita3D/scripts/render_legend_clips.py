@@ -1,6 +1,7 @@
 """Planche de rendu des animations d'une légende (une ligne par clip, N images par clip).
-Usage : Blender --background --factory-startup --python render_legend_clips.py -- modele.glb sortie.png [images] [taille] [vue]
-vue : "face" (3/4 avant, défaut) ou "profil". Aucune modification du modèle.
+Usage : Blender --background --factory-startup --python render_legend_clips.py -- modele.glb sortie.png [images] [taille] [vue] [os_outil]
+vue : "face" (3/4 avant, défaut) ou "profil". os_outil : manche témoin tenu par cet os (outil ajouté par le jeu).
+Aucune modification du modèle.
 """
 import bpy, sys, math
 import numpy as np
@@ -11,6 +12,7 @@ src, out = args[0], args[1]
 count = int(args[2]) if len(args) > 2 else 6
 size = int(args[3]) if len(args) > 3 else 320
 view = args[4] if len(args) > 4 else 'face'
+tool_bone = args[5] if len(args) > 5 else None
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -18,6 +20,24 @@ scene.render.fps = 30
 bpy.ops.import_scene.gltf(filepath=src)
 rig = next(o for o in scene.objects if o.type == 'ARMATURE')
 actions = sorted([a for a in bpy.data.actions], key=lambda a: a.name)
+
+if tool_bone and tool_bone in rig.data.bones:
+    # Manche témoin comme celui du jeu : saisi au milieu de la main, dirigé vers l'avant et le bas à 45° au repos.
+    rig.data.pose_position = 'REST'; bpy.context.view_layer.update()
+    b = rig.data.bones[tool_bone]
+    grip = rig.matrix_world @ b.head_local.lerp(b.tail_local, 0.5)
+    d = Vector((0, -1, -1)).normalized()
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.022, depth=0.70, location=grip + d * 0.22)
+    stick = bpy.context.object
+    stick.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    bpy.ops.mesh.primitive_cube_add(size=1, location=grip + d * 0.55)
+    head = bpy.context.object; head.scale = (0.05, 0.05, 0.12); head.rotation_euler = stick.rotation_euler
+    bpy.context.view_layer.update()
+    for part in (stick, head):
+        mw = part.matrix_world.copy()
+        part.parent = rig; part.parent_type = 'BONE'; part.parent_bone = tool_bone
+        bpy.context.view_layer.update(); part.matrix_world = mw
+    rig.data.pose_position = 'POSE'
 
 # Sol, ciel, soleil rasant : contacts au sol et volumes lisibles.
 bpy.ops.mesh.primitive_plane_add(size=12, location=(0, 0, 0))

@@ -710,6 +710,7 @@
       const moving = syncLocomotion(figure, true, !unit.waterTransport);
       figure.userData.farmer?.setHarvest(false);
       figure.userData.shepherd?.setHarvest(false);
+      figure.userData.villager?.setHarvest(false);
       if (figure.userData.fullettu) {
         const source = state.players[unit.ownerId === 'red' ? 'blue' : 'red']?.villages[unit.lane];
         const destination = state.players[unit.ownerId]?.villages[unit.originLane];
@@ -749,6 +750,7 @@
         const isWorker = ["agriculture", "elevage", "chasse"].includes(resident.mission) && Number.isFinite(resident.workPosition);
         figure.userData.farmer?.setHarvest(isWorker && resident.mission === 'agriculture' && resident.workPhase === 'harvesting');
         figure.userData.shepherd?.setHarvest(isWorker && resident.mission === 'elevage' && resident.workPhase === 'harvesting');
+        figure.userData.villager?.setHarvest(isWorker && resident.mission === 'agriculture' && resident.workPhase === 'harvesting');
         figure.scale.setScalar((isWorker ? 0.78 : 0.65) * (resident.mythologyScale || 1));
         updateMythologyAura(figure, resident, player.id, state);
         figure.rotation.y = facing === 1 ? 0 : Math.PI;
@@ -938,7 +940,7 @@
 
       const attackProgress = figure.userData.attackStartedAt === undefined ? 1 :
         (now - figure.userData.attackStartedAt) / (effects.unitAttackDuration * 1000);
-      figure.rotation.x = (!characterAnimation(figure) || figure.userData.simpleWalk || figure.userData.villager) && attackProgress >= 0 && attackProgress < 1 ? Math.sin(attackProgress * Math.PI) * effects.unitAttackTilt : 0;
+      figure.rotation.x = (!characterAnimation(figure) || figure.userData.simpleWalk) && attackProgress >= 0 && attackProgress < 1 ? Math.sin(attackProgress * Math.PI) * effects.unitAttackTilt : 0;
       figure.rotation.z = 0;
 
       const hitProgress = figure.userData.hitStartedAt === undefined ? 1 :
