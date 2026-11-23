@@ -27,6 +27,9 @@
   let lastWarriorFrame = null;
   const unitModels = new Map();
   const constructionSigns = [];
+  // U Stregu : lueurs en orbite autour des champs et élevages bénis (reconstruites avec les régions).
+  const streguOrbits = [];
+  let streguLook = null, streguTime = 0, lastStreguFrame = null;
   let signViewer, signLocal;
   const handledDeathEffects = new Set();
 
@@ -465,6 +468,7 @@
       const [x, localZ] = positions[index];
       const z = localZ * (village.ownerId === "red" ? 1 : -1);
       const burned = village.burnUntil > latestState.elapsed;
+      const blessed = village.blessingUntil > latestState.elapsed;
       const marker = mesh(new THREE.CylinderGeometry(0.35, 0.39, 0.06, 16), burned ? 0x332721 : slot.type === "animal" ? 0x735f3c : 0x566744, { castShadow: false });
       marker.position.set(x, 0.1, z);
       marker.userData.xrTarget = { kind: "slot", playerId: village.ownerId, lane: village.lane, slotIndex: index };
@@ -490,6 +494,7 @@
         addHerd(group, slot.content.type, slot.content.count, x, z);
         addSlotHealthRing(group, "herd", index, x, z);
       }
+      if (blessed && ["crop", "livestock"].includes(slot.content?.category)) addStreguOrbit(group, x, z, index);
       group.children.slice(first).forEach(object => { object.userData.mapTarget = target; });
       const highlight = selectionOutline(.80,.80);highlight.position.set(x,.16,z);
       highlight.name='map-object-highlight';highlight.userData.highlightTarget=target;group.add(highlight);
@@ -505,6 +510,63 @@
     const fill = new THREE.Mesh(new THREE.RingGeometry(.409, .441, 64), new THREE.MeshBasicMaterial({ color: 0x77d580, side: THREE.DoubleSide, depthWrite: false }));
     fill.position.z = .002; fill.rotation.z = Math.PI / 2; fill.name = `${kind}-health-fill`;
     health.add(track, fill); group.add(health);
+  }
+
+  // Bénédiction de U Stregu : deux lueurs bleues opposées, suivies d'une courte traînée, tournent
+  // autour de la parcelle ronde. Texture et matériaux sont partagés ; seuls les groupes sont propres.
+  const STREGU_ORBIT = { radius: .41, height: .27, bob: .035, turnSeconds: 3.4, glowSize: .2, haloSize: .5, trail: [.15, .115, .08], trailStep: .3 };
+  function streguMaterials() {
+    if (streguLook) return streguLook;
+    const canvas = document.createElement("canvas"); canvas.width = canvas.height = 64;
+    const context = canvas.getContext("2d"), gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gradient.addColorStop(0, "rgba(255,255,255,1)"); gradient.addColorStop(.2, "rgba(196,234,255,.95)");
+    gradient.addColorStop(.48, "rgba(58,159,234,.42)"); gradient.addColorStop(1, "rgba(58,159,234,0)");
+    context.fillStyle = gradient; context.fillRect(0, 0, 64, 64);
+    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
+    const make = (opacity, color = 0xa6dcff) => {
+      const material = new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
+      material.userData.shared = true; return material;
+    };
+    // Cœur clair, large halo bleu (couleur de la carte U Stregu), puis traînée qui s'estompe.
+    streguLook = { glow: make(1), halo: make(.55, 0x3a9fea), trail: [make(.6), make(.38), make(.2)] };
+    return streguLook;
+  }
+
+  function addStreguOrbit(group, x, z, index) {
+    const look = streguMaterials(), cfg = STREGU_ORBIT, orbit = new THREE.Group();
+    orbit.name = "stregu-benediction"; orbit.position.set(x, cfg.height, z);
+    orbit.userData.streguSlot = index; orbit.userData.streguPhase = index * 1.3; // orbites décalées d'un slot à l'autre
+    for (const side of [0, Math.PI]) {
+      const wisp = new THREE.Group(); wisp.name = "stregu-lueur"; wisp.rotation.y = side;
+      [look.glow, look.halo, ...look.trail].forEach((material, index) => {
+        // Cœur et halo en tête ; la traînée suit la lueur sur le cercle, dans le sens de rotation.
+        const step = Math.max(0, index - 1), sprite = new THREE.Sprite(material), angle = step * cfg.trailStep;
+        sprite.position.set(cfg.radius * Math.cos(angle), 0, cfg.radius * Math.sin(angle));
+        sprite.scale.setScalar(index === 0 ? cfg.glowSize : index === 1 ? cfg.haloSize : cfg.trail[step - 1]);
+        sprite.renderOrder = 6; sprite.userData.sharedGeometry = true; sprite.raycast = () => {};
+        wisp.add(sprite);
+      });
+      orbit.add(wisp);
+    }
+    streguOrbits.push(orbit); group.add(orbit);
+    return orbit;
+  }
+
+  // Les lueurs tournent avec le temps de jeu : elles s'arrêtent en pause et hors partie.
+  function animateStreguOrbits(now = effectClock()) {
+    const delta = lastStreguFrame === null ? 0 : Math.min(.1, Math.max(0, (now - lastStreguFrame) / 1000));
+    lastStreguFrame = now;
+    if (!streguOrbits.length || latestState?.paused || (latestState?.phase && latestState.phase !== "running")) return;
+    streguTime += delta;
+    const cfg = STREGU_ORBIT;
+    for (const orbit of streguOrbits) {
+      orbit.rotation.y = orbit.userData.streguPhase + streguTime * Math.PI * 2 / cfg.turnSeconds;
+      orbit.children.forEach((wisp, side) => {
+        wisp.position.y = cfg.bob * Math.sin(streguTime * 2.4 + side * Math.PI);
+        const pulse = 1 + .14 * Math.sin(streguTime * 6 + side * 2);
+        wisp.children[0].scale.setScalar(cfg.glowSize * pulse); wisp.children[1].scale.setScalar(cfg.haloSize * pulse);
+      });
+    }
   }
 
   function addCrop(group, type, x, z, content) {
@@ -1292,7 +1354,7 @@
   function signature(state) {
     return Object.values(state.players).flatMap((player) => player.villages.map((village) => [
       village.id, village.biome, village.level, village.destroyed,
-      E.MythologyEffects?.terrainVisualKey(village) || "", village.burnUntil > state.elapsed, village.curseUntil > state.elapsed,
+      E.MythologyEffects?.terrainVisualKey(village) || "", village.burnUntil > state.elapsed, village.curseUntil > state.elapsed, village.blessingUntil > state.elapsed,
       E.MythologyEffects?.vision(state, viewerId(state), village)?.fraction ?? 1,
       village.buildings.map((building) => `${building.type}${building.level}`).join(","),
       `${village.maritime?.barque || 0}:${village.maritime?.voilier || 0}:${village.maritime?.filet || 0}`,
@@ -1308,7 +1370,7 @@
     let visualsChanged = false;
     if (force || nextSignature !== structureSignature) {
       structureSignature = nextSignature;
-      constructionSigns.length = 0;
+      constructionSigns.length = 0; streguOrbits.length = 0;
       clearGroup(terrainGroup);
       Object.values(state.players).forEach((player) => player.villages.forEach(terrainTile));
       applyTerrainVisibility(); syncEnvironment();
@@ -1538,6 +1600,7 @@
     hiddenSince = 0;
     applyRenderMode();
     animateUnitEffects();
+    animateStreguOrbits();
     if (!E.XR?.active) { syncEnvironment(); updateCamera(timestamp); }
     const viewCamera = E.XR?.active ? renderer.xr.getCamera() : camera;
     faceConstructionSigns(viewCamera);

@@ -504,7 +504,7 @@
       <span class="fleet-group fleet-filet" data-terrain-fleet="filet"><span class="terrain-net">🕸</span><b>${maritime.filet}</b></span>
       <span class="fleet-group fleet-barque" data-terrain-fleet="barque">${boatIcons("barque")}<b>${maritime.barque}/4</b></span>
     </div>` : "";
-    return `<div class="region ${village.biome} ${playerId} ${village.burnUntil > state.elapsed ? "mythology-burned" : ""} ${village.curseUntil > state.elapsed ? "mythology-cursed" : ""}" tabindex="0" role="group" aria-label="Village ${village.lane+1}" data-mythology-region data-player="${playerId}" data-lane="${village.lane}">
+    return `<div class="region ${village.biome} ${playerId} ${village.burnUntil > state.elapsed ? "mythology-burned" : ""} ${village.curseUntil > state.elapsed ? "mythology-cursed" : ""} ${village.blessingUntil > state.elapsed ? "mythology-blessed" : ""}" tabindex="0" role="group" aria-label="Village ${village.lane+1}" data-mythology-region data-player="${playerId}" data-lane="${village.lane}">
       <div class="region-name"><span>${E.Biomes.labels[village.biome]}</span><span data-region-population>${village.population}/${village.populationMax} hab.</span></div>
       <div class="terrain-ramparts tier-${village.level} ${village.destroyed ? 'destroyed' : ''}" data-terrain-ramparts title="Remparts · ${Math.ceil(village.hp)} PV"></div>
       <div class="terrain-building-layer ${village.destroyed ? "destroyed" : ""} ${village.damageSmoke > 0 ? "under-attack" : ""}" aria-label="Village et bâtiments visibles sur le terrain">${terrainBuildings}</div>
@@ -582,7 +582,7 @@
   }
 
   function terrainSignature(state) {
-    return Object.values(state.players).flatMap((player) => player.villages.map((village) => `${village.id}:${village.destroyed}:${village.level}:${E.MythologyEffects?.terrainVisualKey(village) || ""}:${village.burnUntil > state.elapsed}:${village.curseUntil > state.elapsed}:${vision(state, village).fraction}:${village.buildings.map((building) => `${building.type}:${building.level}`).join(",")}:${village.slots.map((slot) => slot.content ? `${slot.content.category}:${slot.content.type}:${slot.content.level || 1}:${slot.content.hp > 0}:${slot.content.category === 'livestock' ? E.LivestockModels?.variantFor(slot.content.type, slot.content.count)?.id || '' : ''}` : "-").join(",")}`)).join("|");
+    return Object.values(state.players).flatMap((player) => player.villages.map((village) => `${village.id}:${village.destroyed}:${village.level}:${E.MythologyEffects?.terrainVisualKey(village) || ""}:${village.burnUntil > state.elapsed}:${village.curseUntil > state.elapsed}:${village.blessingUntil > state.elapsed}:${vision(state, village).fraction}:${village.buildings.map((building) => `${building.type}:${building.level}`).join(",")}:${village.slots.map((slot) => slot.content ? `${slot.content.category}:${slot.content.type}:${slot.content.level || 1}:${slot.content.hp > 0}:${slot.content.category === 'livestock' ? E.LivestockModels?.variantFor(slot.content.type, slot.content.count)?.id || '' : ''}` : "-").join(",")}`)).join("|");
   }
 
   function livestockPreview(type) {

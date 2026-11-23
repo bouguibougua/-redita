@@ -23,6 +23,7 @@
     "test:chevres": "node tests/goat-farm-browser.test.js",
     "test:cochons": "node tests/pig-farm-browser.test.js",
     "test:vaches": "node tests/cow-farm-browser.test.js",
+    "test:stregu": "node tests/stregu-visual-browser.test.js",
     "test:cultures": "node tests/crop-levels.test.js && node tests/crop-management-browser.test.js",
     "test:intro": "node tests/intro-browser.test.js",
     "test:mythology": "node tests/mythology.test.js",
