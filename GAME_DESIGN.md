@@ -1983,6 +1983,10 @@ La protection utilise une lueur verte et dorée.
 | U Fullettu | invocation | Cinq follets aléatoirement sur les terres alliées, 20 PV, 0 dégât, très rapides ; ressources ennemies transférées directement à la banque locale alliée. |
 | Œil de Sainte-Lucie | vision | Révèle toutes les statistiques des villages ennemis jusqu’à la fin de la partie : population, disponibilités, stocks, niveau et bâtiments. |
 
+Au placement validé d’**Anima in Pena**, la voix fournie par le concepteur
+joue une fois par invocation, selon le réglage sonore. Le MP3 utilisé dans
+le jeu commence une seconde après le début de l’enregistrement fourni.
+
 ## Ajout du concepteur — 12 novembre 2026 : Lion de Roccapina
 
 **Le Lion de Roccapina** est une invocation de **145 PV**, infligeant **25 dégâts par coup** à la cadence de combat existante. Il apparaît dans la région choisie. À son placement, **uniquement les troupes de son invocateur** déjà déployées en Guerrier, Ravageur ou Archer sont téléportées dans sa colonne, en conservant leur position longitudinale, leurs PV, leur équipement, leur ordre et leur village d’origine. L’Archer correspond au métier interne `chasseur` en combat. Les travailleurs, animaux, autres légendes et ennemis ne sont pas regroupés. Le regroupement se produit une seule fois à l’invocation ; les futurs déploiements ne sont pas attirés en permanence.

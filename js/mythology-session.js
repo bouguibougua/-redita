@@ -252,6 +252,7 @@
   }
   function render(state) {
     stateRef = state;
+    E.Audio?.syncLegendInvocations?.(state);
     update(state); // Même horloge de partie ; aucun minuteur de proposition supplémentaire.
     if (!['solo', 'local', 'host', 'guest'].includes(E.Network.mode) || state.phase !== 'running') { disposeWidget(); return; }
     const current = view(state);

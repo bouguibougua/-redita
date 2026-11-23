@@ -25,7 +25,7 @@ const observePlayback = `
   const nativePlay=HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play=function(...args){
     const result=nativePlay.apply(this,args);
-    if (this.src.endsWith('.wav')) {
+    if (this.src.endsWith('.wav') || this.src.endsWith('/anima-in-pena-invocation.mp3')) {
       const call={source:this.src.split('/').at(-1),volume:this.volume,element:this,started:false};
       window.effectCalls.push(call);
       result.then(()=>{call.started=true;},error=>{call.error=error.name;});
@@ -106,10 +106,37 @@ async function run() {
     await click(page,'#start-game');
     await click(page,'#open-shop-modal');
     await expectSound(page,'#close-shop-modal','sword-reverse.wav');
+    await page.evaluate(`(() => {
+      const E = Eredita, state = E.GameView.getState();
+      window.castAnima = activationId => {
+        const result = E.MythologyEffects.activate(state, {
+          epoch: state.reinforcementEpoch, playerId: 'red', legendId: 'anima-in-pena',
+          target: {playerId: 'red', lane: 0}, activationId
+        });
+        E.MythologySession.render(state);
+        return result.accepted;
+      };
+      window.animaSounds = () => effectCalls.filter(call => call.source === 'anima-in-pena-invocation.mp3');
+    })()`);
+    assert.equal(await page.evaluate("castAnima('invalid-anima')"),false);
+    assert.equal(await page.evaluate('animaSounds().length'),0,'Un placement refusé reste silencieux');
+    await page.evaluate(`(() => {
+      const state = Eredita.GameView.getState(), village = state.players.red.villages[0];
+      for (const resident of village.residents.slice(0, 2)) Eredita.MythologyEffects.recordDeath(state, village, resident);
+    })()`);
+    assert.equal(await page.evaluate("castAnima('valid-anima')"),true);
+    await page.waitFor('animaSounds().length===1 && animaSounds()[0].started');
+    assert.ok(await page.evaluate('Math.abs(animaSounds()[0].element.duration - 14.02) < .1'));
+    assert.equal(await page.evaluate("castAnima('valid-anima')"),true);
+    await page.evaluate('Eredita.Audio.syncLegendInvocations(JSON.parse(JSON.stringify(Eredita.GameView.getState())))');
+    assert.equal(await page.evaluate('animaSounds().length'),1,'Une invocation à deux âmes et ses snapshots jouent la voix une seule fois');
     await page.evaluate("for(let i=0;i<12;i++) Eredita.Audio.playEffect('sword')");
     assert.equal(await page.evaluate('effectCalls.filter(c=>!c.element.paused).length<=Eredita.Config.audio.maxEffectVoices'),true,'Les clics rapides ne créent pas une accumulation illimitée');
     await page.evaluate('Eredita.Audio.setMuted(true)');
     assert.equal(await page.evaluate('effectCalls.every(c=>c.element.paused)'),true);
+    assert.equal(await page.evaluate("castAnima('muted-anima')"),true);
+    await page.evaluate('Eredita.Audio.setMuted(false); Eredita.MythologySession.render(Eredita.GameView.getState())');
+    assert.equal(await page.evaluate('animaSounds().length'),1,'Une invocation en sourdine ne se rejoue pas à la réactivation du son');
     assert.deepEqual(page.errors,[]); assert.deepEqual(page.badResponses,[]);
 
     const mobile=await browser.newPage();

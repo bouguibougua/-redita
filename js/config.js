@@ -135,7 +135,7 @@
     // Chantier Tripo commun aux bâtiments absents ; pictogrammes ajoutés en relief.
     constructionSiteModel: { src: "assets/models/chantier-construction.glb?v=1-286e17f2fedb", emblemPosition: [0,.31,-.08], emblemScale: .8 },
     // Effets visuels du pouvoir uniquement ; durée et dégâts restent dans reinforcementPowers.
-    diavuleVisuals: { src: "assets/models/diavule.glb?v=3", modelScale: .76,
+    diavuleVisuals: { src: "assets/models/diavule.glb?v=anim2-b736bb08", modelScale: .76,
       apparitionDuration: 7, invocationDuration: 49/30, spawnDepth: 1.45, coastSpawnDepth: 2.55,
       flamesPerRegion: 44, embersPerRegion: 30 },
     // Présentation du village : ni PV supplémentaires ni collision avec les remparts.
@@ -290,6 +290,9 @@
         diavule: "assets/audio/diavule-invocation.wav",
         shopPurchase: "assets/audio/interface/shop-purchase.mp3",
         shopSale: "assets/audio/interface/shop-purchase.mp3"
+      },
+      legendInvocations: {
+        "anima-in-pena": "assets/audio/anima-in-pena-invocation.mp3"
       }
     },
     // TEMP_BALANCE_VALUE — révélation du logo du menu, sans effet sur la simulation.
@@ -637,74 +640,79 @@
       tiers: {0:'#626a76',1:'#a56b3f',2:'#c1c7cf',3:'#efd071'}
     },
     // TEMP_BALANCE_VALUE — marche visuelle des figurines sans clips, sans incidence logique.
-    characterLocomotion: { frequency: 9, bob: .012, sway: .035, limbSwing: .55, maxFrameDelta: .05, villagerHip: .88, villagerBlend: .2, villagerLegOffset: .12 },
+    characterLocomotion: { frequency: 9, bob: .012, sway: .035, limbSwing: .55, maxFrameDelta: .05 },
     // TEMP_BALANCE_VALUE — retouche visuelle des trois légendes, sans effet sur leurs statistiques.
     legendMotion: { scaleMultiplier: 1.1, blendDuration: .16, maxCatchUp: .15, frameStep: 1 / 60 },
     characterModels: {
-      // TEMP_BALANCE_VALUE — échelle visuelle du GLB fourni pour les sans métier.
-      villager: { src: "assets/models/habitant.glb?v=1-151656a63b68", scale: 0.31 },
+      // TEMP_BALANCE_VALUE — échelle et transitions visuelles du GLB fourni pour les sans métier (squelette et clips
+      // ajoutés par eredita3D/scripts/rig_habitant.py puis animate_legends.py) ; aucune incidence sur les règles.
+      villager: {
+        src: "assets/models/habitant.glb?v=anim2-e82644c8", scale: 0.31,
+        crossFade: 0.18, maxFrameDelta: 0.05, attackDuration: 0.6,
+        clips: { idle: "Repos", walk: "Marche", harvest: "Travail", attack: "Frappe", death: "Mort" }
+      },
       // Échelle et transitions visuelles ; production et cadence économique inchangées.
       // Berger fourni : mouvements visuels, sans modification des bonus du métier.
       shepherd: {
-        src: "assets/models/berger.glb?v=1-08a9ed56ddf0", scale: 0.31,
+        src: "assets/models/berger.glb?v=anim2-e401ccc0", scale: 0.31,
         crossFade: 0.18, maxFrameDelta: 0.05, attackDuration: 0.65,
         clips: { idle: "Repos", walk: "Marche", harvest: "Traite", attack: "Frappe", death: "Mort" }
       },
       farmer: {
-        src: "assets/models/agriculteur.glb?v=1-f802929f0a88", scale: 0.31,
+        src: "assets/models/agriculteur.glb?v=anim2-2294d00d", scale: 0.31,
         crossFade: 0.18, maxFrameDelta: 0.05, attackDuration: 0.6,
         clips: { idle: "Repos", walk: "Marche", harvest: "Recolte", attack: "Frappe", death: "Mort" }
       },
       // Animations et projectile purement visuels ; portée de combat définie dans combat.
       hunter: {
-        src: "assets/models/chasseur.glb?v=1-5f0f9b2b4914", scale: 0.31,
+        src: "assets/models/chasseur.glb?v=anim2-712623a1", scale: 0.31,
         crossFade: 0.12, maxFrameDelta: 0.05, attackDuration: 0.8, arrowFlightDuration: 0.22,
         clips: { idle: "Repos", walk: "Marche", attack: "Tir", death: "Mort" }
       },
       // Échelle et animations visuelles du ravageur et de la hache fournis.
       ravager: {
-        src: "assets/models/ravageur.glb?v=1-52982620a075", scale: 0.31,
+        src: "assets/models/ravageur.glb?v=anim2-0d833891", scale: 0.31,
         attackDuration: 0.8, crossFade: 0.12, maxFrameDelta: 0.05,
         clips: { idle: "Repos", walk: "Marche", attacks: ["Coup_Hache"], death: "Mort" }
       },
       warrior: {
-        src: "assets/models/guerrier.glb?v=final-cd44bcb24b67", scale: 0.31,
+        src: "assets/models/guerrier.glb?v=anim2-8f1a0dcd", scale: 0.31,
         attackDuration: 0.72, crossFade: 0.08, maxFrameDelta: 0.05,
         movementEpsilon: 0.0001,
         clips: { idle: "Repos", walk: "Marche", attacks: ["Coup_Droit", "Revers"], death: "Mort" }
       },
       // TEMP_BALANCE_VALUE — échelles et transitions visuelles des invocations, sans effet sur leurs statistiques.
-      mazzeru: { src: "assets/models/mazzeru.glb?v=fluid-3", height: .60, canonicalHeight: 1.8, markerRadius: .12,
+      mazzeru: { src: "assets/models/mazzeru.glb?v=anim2-8c596db1", height: .60, canonicalHeight: 1.8, markerRadius: .12,
         attackDuration: 1.25,
         // Réglages visuels de l'encoche, de la corde et de la lueur ; cadence et dégâts inchangés.
         bowVisual: { arrowLength: .28, stringPull: .30, stringBand: .025, glowSize: .12, releaseFlash: .12 },
-        walkTimeScale: 1.4,
+        walkTimeScale: 1.29,
         clips: { idle: "Repos", walk: "Marche", attacks: ["Tir"], death: "Mort" } },
-      roccapina: { src: "assets/models/lion-roccapina.glb?v=fluid-2", height: .60, canonicalHeight: 1.8, markerRadius: .12,
-        attackDuration: .72, walkTimeScale: 1.4,
+      roccapina: { src: "assets/models/lion-roccapina.glb?v=anim2-de6ec22f", height: .60, canonicalHeight: 1.8, markerRadius: .12,
+        attackDuration: .72, walkTimeScale: 1.28,
         clips: { idle: "Repos", walk: "Marche", attacks: ["Frappe_Droite", "Frappe_Revers"], death: "Mort" } },
       orcu: {
-        src: "assets/models/orcu.glb?v=1-9b79e8bc4d1e", scale: 0.31,
-        attackDuration: 0.9, walkTimeScale: 0.35, crossFade: 0.08,
+        src: "assets/models/orcu.glb?v=anim2-c96cb007", scale: 0.31,
+        attackDuration: 0.9, walkTimeScale: 0.6, crossFade: 0.08,
         maxFrameDelta: 0.05, movementEpsilon: 0.0001,
         clips: { idle: "Repos", walk: "Marche", attacks: ["Frappe_Droite", "Frappe_Gauche"], death: "Mort" }
       },
       // TEMP_BALANCE_VALUE — échelle et transitions visuelles ; cadence du vol inchangée.
       fullettu: {
-        src: "assets/models/fullettu.glb?v=1-edbe8329a6c5", scale: 0.31,
+        src: "assets/models/fullettu.glb?v=anim2-22d62f15", scale: 0.31,
         crossFade: 0.08, maxFrameDelta: 0.05,
         clips: { idle: "Repos", walk: "Bonds", harvest: "Recolte", death: "Mort" }
       },
       // TEMP_BALANCE_VALUE — rythme visuel des griffes ; dégâts et cadence du combat inchangés.
       lupu: {
-        src: "assets/models/lupu_mannaru.glb?v=cross-3", scale: 0.31,
-        attackDuration: 0.9, walkTimeScale: 1.6,
+        src: "assets/models/lupu_mannaru.glb?v=anim2-c361d4fc", scale: 0.31,
+        attackDuration: 0.9, walkTimeScale: 0.97,
         clips: { idle: "Repos", walk: "Quatre_Pattes", guard: "Garde_Debout", attacks: ["Griffes_Croisees"], death: "Mort" }
       },
       // TEMP_BALANCE_VALUE — rendu de la forme vampire ; statistiques dans reinforcementPowers.
       surpatore: {
-        src: "assets/models/surpatore_vampire.glb?v=2-5ffb7ed01318", scale: 0.31,
-        attackDuration: 0.9, walkTimeScale: 1, crossFade: 0.08,
+        src: "assets/models/surpatore_vampire.glb?v=anim2-1aa7c03b", scale: 0.31,
+        attackDuration: 0.9, walkTimeScale: 1.09, crossFade: 0.08,
         maxFrameDelta: 0.05, movementEpsilon: 0.0001,
         clips: { idle: "Repos", walk: "Marche", attacks: ["Griffe"], death: "Mort" }
       }

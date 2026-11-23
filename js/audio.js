@@ -10,11 +10,14 @@
   let muted = false;
   let interfaceAudio = null;
   const cfg = E.Config.audio;
-  const effects = Object.fromEntries(Object.entries(cfg.effects).map(([name, source]) => {
+  const effects = Object.fromEntries(Object.entries({ ...cfg.effects, ...cfg.legendInvocations }).map(([name, source]) => {
     const audio = new Audio(source); audio.preload = "auto";
     return [name, audio];
   }));
   const voices = [];
+  const invocationVoices = new WeakSet();
+  const heardInvocations = new Set();
+  let invocationEpoch = null;
   function releaseVoice(audio) {
     const index = voices.indexOf(audio);
     if (index >= 0) voices.splice(index, 1);
@@ -34,6 +37,28 @@
     voices.push(audio);
     audio.play().catch(() => releaseVoice(audio));
     return audio;
+  }
+  function syncLegendInvocations(state) {
+    const epoch = state.phase === "running" ? state.reinforcementEpoch || null : null;
+    const newMatch = epoch !== invocationEpoch;
+    if (newMatch) {
+      for (const voice of voices.filter((audio) => invocationVoices.has(audio))) {
+        voice.pause();
+        voice.currentTime = 0;
+        releaseVoice(voice);
+      }
+      heardInvocations.clear();
+      invocationEpoch = epoch;
+    }
+    if (!epoch) return;
+    for (const { accepted, activationId, legendId } of Object.values(state.mythology?.executions || {})) {
+      if (!accepted || !Object.hasOwn(cfg.legendInvocations, legendId) || heardInvocations.has(activationId)) continue;
+      heardInvocations.add(activationId);
+      // Un premier snapshot peut déjà contenir les invocations passées.
+      if (newMatch || state.paused) continue;
+      const voice = playEffect(legendId);
+      if (voice) invocationVoices.add(voice);
+    }
   }
   // Capture avant la navigation : les boutons peuvent masquer leur écran au clic.
   document.addEventListener("click", event => {
@@ -75,7 +100,7 @@
     audio.play().catch(() => {});
     audio.addEventListener("error", () => { if (current === audio) current = null; }, { once: true });
   }
-  E.Audio = { play, playEffect, confirmInterface,
+  E.Audio = { play, playEffect, confirmInterface, syncLegendInvocations,
     get currentTrack() { return desiredTrack; },
     get muted() { return muted; },
     setMuted(value) { muted = Boolean(value); if (current) current.volume = muted ? 0 : cfg.musicVolume; if (muted) { stopEffects(); interfaceAudio?.suspend().catch(() => {}); } },
