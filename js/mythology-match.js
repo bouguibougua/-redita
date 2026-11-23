@@ -14,7 +14,7 @@
     return Boolean(parameters && typeof parameters === 'object' && Object.keys(parameters).length && configured(parameters));
   }
   // Stock privé indépendant des snapshots de la simulation. Même autorité en local et sur le relais.
-  function createAuthority({ random = Math.random, includeUnconfigured = E.Config.reinforcements.development.includeUnconfigured,
+  function createAuthority({ random = Math.random, unlimitedDraws = false, includeUnconfigured = E.Config.reinforcements.development.includeUnconfigured,
     log = value => { if (E.Config.reinforcements.development.logs) console.debug('[renforts]', value); } } = {}) {
     const cfg = E.Config.reinforcements;
     if (cfg.pendingPolicy !== 'fifo') throw new TypeError('Politique de proposition non prise en charge : ' + cfg.pendingPolicy);
@@ -29,8 +29,8 @@
     }
     reset();
     function available(player) {
-      const chosen = new Set(player.selections.map(item => item.legendId));
-      return E.Mythology.all.filter(item => !chosen.has(item.id) && (includeUnconfigured || activatable(item)));
+      const chosen = unlimitedDraws ? null : new Set(player.selections.map(item => item.legendId));
+      return E.Mythology.all.filter(item => !chosen?.has(item.id) && (includeUnconfigured || activatable(item)));
     }
     function draw(pool, size = 2) {
       const remaining = pool.map(item => item.id), ids = [];
@@ -39,6 +39,11 @@
         ids.push(remaining.splice(index, 1)[0]);
       }
       return ids;
+    }
+    function appendOffer(player, playerId, pool, availableAt) {
+      const ids = draw(pool);
+      player.queue.push({ id: `${epoch}:${playerId}:${++player.sequence}`, legendIds: ids, availableAt,
+        developmentOnly: ids.some(id => !activatable(E.Mythology.get(id))) });
     }
     function repairQueue(player) {
       const pool = available(player), allowed = new Set(pool.map(item => item.id));
@@ -68,7 +73,7 @@
       if (phase !== 'running' || paused) return false;
       let changed = false;
       for (const [playerId, player] of Object.entries(players)) {
-        if (elapsed < player.nextAt) continue;
+        if (unlimitedDraws ? player.queue.length > 0 : elapsed < player.nextAt) continue;
         const pool = available(player);
         if (!pool.length) {
           if (unavailableDue.get(playerId) !== player.nextAt) {
@@ -78,12 +83,10 @@
           continue; // Garder l’échéance à traiter : aucune proposition n’est perdue si les données sont réparées.
         }
         unavailableDue.delete(playerId);
-        const count = Math.floor((elapsed - player.nextAt) / cfg.intervalSeconds) + 1;
+        const count = unlimitedDraws ? 1 : Math.floor((elapsed - player.nextAt) / cfg.intervalSeconds) + 1;
         for (let i = 0; i < count; i++) {
-          const ids = draw(pool);
-          player.queue.push({ id: `${epoch}:${playerId}:${++player.sequence}`, legendIds: ids, availableAt: player.nextAt,
-            developmentOnly: ids.some(id => !activatable(E.Mythology.get(id))) });
-          player.nextAt += cfg.intervalSeconds;
+          appendOffer(player, playerId, pool, unlimitedDraws ? elapsed : player.nextAt);
+          if (!unlimitedDraws) player.nextAt += cfg.intervalSeconds;
         }
         changed = true; revision++;
       }
@@ -109,13 +112,19 @@
       if (phase !== 'running' || paused) return reject('match-inactive');
       const pending = player.queue[0];
       if (!pending || pending.id !== request.offerId) return reject('offer-unavailable');
-      if (player.selections.some(item => item.legendId === request.legendId)) return reject('legend-already-selected');
+      if (!unlimitedDraws && player.selections.some(item => item.legendId === request.legendId)) return reject('legend-already-selected');
       if (!pending.legendIds.includes(request.legendId)) return reject('legend-not-offered');
       const developmentOnly = !activatable(E.Mythology.get(request.legendId));
       if (developmentOnly && !includeUnconfigured) return reject('legend-not-configured');
       const selection = { offerId: pending.id, legendId: request.legendId, selectedAt: elapsed,
         status: developmentOnly ? 'development-only' : 'awaiting-activation', developmentOnly };
-      player.selections.push(selection); player.queue.shift(); repairQueue(player); revision++;
+      player.selections.push(selection);
+      player.queue.shift();
+      if (unlimitedDraws) {
+        const pool = available(player);
+        if (pool.length) appendOffer(player, playerId, pool, elapsed);
+      } else repairQueue(player);
+      revision++;
       return { accepted: true, offerId: selection.offerId, selection: copy(selection) };
     }
     function requestActivation(playerId, request) {

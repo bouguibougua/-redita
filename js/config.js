@@ -177,26 +177,26 @@
       ble: {
         elevation: 0.13,
         variants: [
-          { id: "petit", label: "Champ de blé · Niveau 1", level: 1, src: "assets/models/ble_petit.glb?v=1" },
-          { id: "moyen", label: "Champ de blé · Niveau 2", level: 2, src: "assets/models/ble_moyen.glb?v=1" },
-          { id: "grand", label: "Champ de blé · Niveau 3", level: 3, src: "assets/models/ble_grand.glb?v=1" }
+          { id: "petit", label: "Champ de blé · Niveau 1", level: 1, src: "assets/models/ble_petit.glb?v=2-rond" },
+          { id: "moyen", label: "Champ de blé · Niveau 2", level: 2, src: "assets/models/ble_moyen.glb?v=2-rond" },
+          { id: "grand", label: "Champ de blé · Niveau 3", level: 3, src: "assets/models/ble_grand.glb?v=2-rond" }
         ]
       },
       chataignier: {
         elevation: 0.13,
         // Le modèle représente le niveau de la culture dans ce slot.
         variants: [
-          { id: "petit", label: "Châtaigneraie · Niveau 1", level: 1, src: "assets/models/chataignier_petit.glb?v=1" },
-          { id: "moyen", label: "Châtaigneraie · Niveau 2", level: 2, src: "assets/models/chataignier_moyen.glb?v=1" },
-          { id: "grand", label: "Châtaigneraie · Niveau 3", level: 3, src: "assets/models/chataignier_grand.glb?v=1" }
+          { id: "petit", label: "Châtaigneraie · Niveau 1", level: 1, src: "assets/models/chataignier_petit.glb?v=2-rond" },
+          { id: "moyen", label: "Châtaigneraie · Niveau 2", level: 2, src: "assets/models/chataignier_moyen.glb?v=2-rond" },
+          { id: "grand", label: "Châtaigneraie · Niveau 3", level: 3, src: "assets/models/chataignier_grand.glb?v=2-rond" }
         ]
       },
       vignoble: {
         elevation: 0.13,
         variants: [
-          { id: "petit", label: "Vignoble · Niveau 1", level: 1, src: "assets/models/vignoble_petit.glb?v=1" },
-          { id: "moyen", label: "Vignoble · Niveau 2", level: 2, src: "assets/models/vignoble_moyen.glb?v=1" },
-          { id: "grand", label: "Vignoble · Niveau 3", level: 3, src: "assets/models/vignoble_grand.glb?v=1" }
+          { id: "petit", label: "Vignoble · Niveau 1", level: 1, src: "assets/models/vignoble_petit.glb?v=2-rond" },
+          { id: "moyen", label: "Vignoble · Niveau 2", level: 2, src: "assets/models/vignoble_moyen.glb?v=2-rond" },
+          { id: "grand", label: "Vignoble · Niveau 3", level: 3, src: "assets/models/vignoble_grand.glb?v=2-rond" }
         ]
       }
     },
@@ -205,33 +205,33 @@
       chevre: {
         elevation: 0.13, maxVisualAnimals: 6,
         variants: [
-          { id: "petit", minAnimals: 1, src: "assets/models/elevage_chevre_petit.glb?v=1",
+          { id: "petit", minAnimals: 1, src: "assets/models/elevage_chevre_petit.glb?v=2-rond",
             positions: [[-.085, .035, .15], [.085, -.035, 3.0]] },
-          { id: "moyen", minAnimals: 3, src: "assets/models/elevage_chevre_moyen.glb?v=1",
+          { id: "moyen", minAnimals: 3, src: "assets/models/elevage_chevre_moyen.glb?v=2-rond",
             positions: [[-.12, .12, .15], [.12, .12, 2.9], [0, -.01, -.1], [-.13, -.04, .4], [.13, -.04, 2.7]] },
-          { id: "grand", minAnimals: 6, src: "assets/models/elevage_chevre_grand.glb?v=1",
+          { id: "grand", minAnimals: 6, src: "assets/models/elevage_chevre_grand.glb?v=2-rond",
             positions: [[-.14, .13, .1], [0, .14, 2.9], [.14, .13, 3.2], [-.14, -.005, .15], [0, -.01, 2.8], [.14, -.005, 3.1]] }
         ]
       },
       cochon: {
         elevation: 0.13, maxVisualAnimals: 6,
         variants: [
-          { id: "petit", minAnimals: 1, src: "assets/models/elevage_cochon_petit.glb?v=1",
+          { id: "petit", minAnimals: 1, src: "assets/models/elevage_cochon_petit.glb?v=2-rond",
             positions: [[-.085, .035, .15], [.085, -.035, 3.0]] },
-          { id: "moyen", minAnimals: 3, src: "assets/models/elevage_cochon_moyen.glb?v=1",
+          { id: "moyen", minAnimals: 3, src: "assets/models/elevage_cochon_moyen.glb?v=2-rond",
             positions: [[-.12, .12, .15], [.12, .12, 2.9], [0, -.01, -.1], [-.13, -.04, .4], [.13, -.04, 2.7]] },
-          { id: "grand", minAnimals: 6, src: "assets/models/elevage_cochon_grand.glb?v=1",
+          { id: "grand", minAnimals: 6, src: "assets/models/elevage_cochon_grand.glb?v=2-rond",
             positions: [[-.14, .13, .1], [0, .14, 2.9], [.14, .13, 3.2], [-.14, -.005, .15], [0, -.01, 2.8], [.14, -.005, 3.1]] }
         ]
       },
       vache: {
         elevation: 0.13, maxVisualAnimals: 6,
         variants: [
-          { id: "petit", minAnimals: 1, src: "assets/models/elevage_vache_petit.glb?v=1",
+          { id: "petit", minAnimals: 1, src: "assets/models/elevage_vache_petit.glb?v=2-rond",
             positions: [[-.09, 0, 1.57], [.09, 0, -1.57]] },
-          { id: "moyen", minAnimals: 3, src: "assets/models/elevage_vache_moyen.glb?v=1",
+          { id: "moyen", minAnimals: 3, src: "assets/models/elevage_vache_moyen.glb?v=2-rond",
             positions: [[-.145, .12, 1.57], [.145, .12, 1.57], [0, -.10, -1.57], [-.145, -.10, -1.57], [.145, -.10, -1.57]] },
-          { id: "grand", minAnimals: 6, src: "assets/models/elevage_vache_grand.glb?v=1",
+          { id: "grand", minAnimals: 6, src: "assets/models/elevage_vache_grand.glb?v=2-rond",
             positions: [[-.145, .12, 1.57], [0, .12, 1.57], [.145, .12, 1.57], [-.145, -.10, -1.57], [0, -.10, -1.57], [.145, -.10, -1.57]] }
         ]
       }

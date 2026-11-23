@@ -26,7 +26,7 @@ immédiatement le logo statique. Architecture, paramètres et tests :
 
 Il n'y a pas de routeur : `Network.init()` conserve les handlers des boutons
 `data-menu-screen` et `data-open-xr`. JOUER ouvre les formats et le choix
-Multijoueur/Entraînement ; LÉGENDES ouvre le grimoire ; TUTORIEL lance
+Multijoueur, Entraînement ou Légende ; LÉGENDES ouvre le grimoire ; TUTORIEL lance
 son parcours guidé ; RÉALITÉ MIXTE ouvre le dialogue du plateau existant.
 
 ## Présentation et animations
@@ -40,10 +40,11 @@ facultatives et le mode de mouvement réduit décrits dans [MYTHOLOGY.md](MYTHOL
 L’ancien constructeur de decks et ses fichiers sont supprimés.
 
 L’onglet Jouer est habillé comme une armurerie, avec son propre fond optimisé
-`assets/play-armory.webp` et ses styles isolés dans `css/play.css`. Trois panneaux
-identiques présentent Format, Multijoueur et Entraînement, avec des libellés
-courts. Le format propose 2 camps puis 4 camps ; les deux cartes de mode sont
-entièrement cliquables. La sélection de format conserve son état et reste synchronisée
+`assets/play-armory.webp` et ses styles isolés dans `css/play.css`. Quatre panneaux
+de même taille présentent Format, Multijoueur, Entraînement et Légende. Le mode
+Légende lance la partie contre l’IA avec un tirage disponible après chaque choix.
+Le format propose 2 camps et 4 camps. Les cartes de mode sont entièrement
+cliquables. La sélection de format conserve son état et reste synchronisée
 avec l’écran multijoueur. Les panneaux s’empilent sur mobile et le contenu
 défile sur les petits écrans. Le fond, créé avec imagegen, est documenté dans
 [`assets/play-armory-source.md`](assets/play-armory-source.md). Les commandes
@@ -51,7 +52,7 @@ de préparation, de local et de salons restent celles de `js/network.js`.
 L’écran multijoueur reprend le fond d’armurerie et se trouve au-dessus du décor
 du menu (z-index 130, contre 110 pour le décor). Retour ferme le salon et remet
 le réseau en attente pour permettre un autre choix. `npm run test:play` vérifie
-les dimensions des trois panneaux, les pixels visibles d’un bouton multijoueur,
+les dimensions des quatre panneaux, les pixels visibles d’un bouton multijoueur,
 les clics réels, le clavier, le mobile, l’annulation d’un salon et une connexion
 hôte/invité sur le vrai serveur local.
 

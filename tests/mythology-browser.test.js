@@ -213,27 +213,12 @@ async function run() {
     assert.equal(await page.evaluate("getComputedStyle(document.querySelector('.mythology-codex-media-flash')).backgroundColor"), 'rgb(255, 255, 255)', 'La couleur verte ne se propage pas aux autres légendes');
     assert.equal(await page.evaluate("stregaVideo.paused && !stregaVideo.hasAttribute('src')"), true, 'Changer de légende libère le clip de A Strega');
     assert.equal(await page.evaluate("document.querySelector('.mythology-codex-description').textContent"), 'Anéantit le village de votre adversaire.');
-    const gif = await page.evaluate(`(async () => {
-      const response=await fetch(Eredita.Mythology.get('u-diavulu').visuals.motion.gif);
-      if(!response.ok)throw new Error('GIF de U Diavule absent');
-      const data=await response.arrayBuffer();
-      if(typeof ImageDecoder==='undefined')return {header:String.fromCharCode(...new Uint8Array(data,0,6))};
-      const decoder=new ImageDecoder({data,type:'image/gif'});await decoder.tracks.ready;
-      const track=decoder.tracks.selectedTrack,canvas=document.createElement('canvas');canvas.width=160;canvas.height=107;
-      const g=canvas.getContext('2d'),samples=[];
-      for(const frameIndex of [0,15]){const frame=await decoder.decode({frameIndex});g.drawImage(frame.image,0,0,160,107);samples.push(g.getImageData(0,0,160,107).data);frame.image.close();}
-      function difference(x0,y0,x1,y1){let sum=0,n=0;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)for(let c=0;c<3;c++){const at=(y*160+x)*4+c;sum+=Math.abs(samples[0][at]-samples[1][at]);n++;}return sum/n;}
-      const result={frames:track.frameCount,animated:track.animated,forever:track.repetitionCount===Infinity,hand:difference(116,28,145,70),background:difference(8,8,65,85)};
-      decoder.close();return result;
-    })()`);
-    if(gif.frames){assert.equal(gif.frames,60);assert.equal(gif.animated,true);assert.equal(gif.forever,true);assert.ok(gif.hand>gif.background+.1,'La flamme change tandis que le personnage et le décor restent stables');}
-    else assert.match(gif.header,/GIF8[79]a/);
     await page.evaluate("window.diavuleVideo=document.querySelector('.mythology-codex-video');window.diavuleImage=document.querySelector('.mythology-codex-feature img')");
     await page.click(control);
     await page.waitFor(`document.querySelector('.mythology-illustration.has-motion') && !diavuleVideo.paused && document.querySelector('${control}').getAttribute('aria-disabled')==='false'`);
-    assert.deepEqual(await page.evaluate('({width:diavuleVideo.videoWidth,height:diavuleVideo.videoHeight,loop:diavuleVideo.loop,muted:diavuleVideo.muted})'),{width:960,height:640,loop:true,muted:true});
-    assert.match(await page.evaluate('diavuleVideo.currentSrc'),/u-diavulu-motion\.mp4$/);
-    await screenshot(page,'diavule-flamme-desktop');
+    assert.deepEqual(await page.evaluate('({width:diavuleVideo.videoWidth,height:diavuleVideo.videoHeight,duration:diavuleVideo.duration,loop:diavuleVideo.loop,muted:diavuleVideo.muted})'),{width:1280,height:720,duration:10,loop:true,muted:true});
+    assert.match(await page.evaluate('diavuleVideo.currentSrc'),/u-diavulu-story\.mp4$/);
+    await screenshot(page,'diavule-video-desktop');
     await page.click(control);
     await page.waitFor(`document.querySelector('.mythology-codex-feature').dataset.view==='power' && document.querySelector('${control}').getAttribute('aria-disabled')==='false'`);
     assert.equal(await page.evaluate("diavuleVideo.paused && !document.querySelector('.mythology-illustration.has-motion') && document.querySelector('.mythology-codex-feature img')===diavuleImage"),true);
@@ -265,15 +250,17 @@ async function run() {
     await page.evaluate('new Promise(resolve=>setTimeout(resolve,1300))');
     assert.equal(await page.evaluate("document.querySelector('.mythology-codex-feature').dataset.view"), 'power', 'Changer de légende annule la transition précédente');
     assert.equal(await page.evaluate("document.querySelector('.mythology-codex-feature h3').textContent"), 'U Stregu');
-    await page.click('[data-mythology-filter="vision"]');
-    assert.equal(await page.evaluate("document.querySelectorAll('.mythology-roster-card:not([hidden])').length"), 2);
+    for (const [category, count] of [['attaque', 4], ['defense', 5], ['ressource-utilitaire', 4], ['enchantement', 4]]) {
+      await page.click(`[data-mythology-filter="${category}"]`);
+      const visible = await page.evaluate("[...document.querySelectorAll('.mythology-roster-card:not([hidden])')].map(card=>Eredita.Mythology.get(card.dataset.legendId).gameplay.category)");
+      assert.deepEqual(visible, Array(count).fill(category));
+    }
     await page.click('.mythology-roster-card[data-legend-id="oeil-sainte-lucie"]');
     assert.equal(await page.evaluate("document.querySelector('.mythology-codex-feature h3').textContent"), 'Œil de Sainte-Lucie');
     await page.evaluate("document.querySelector('.mythology-roster-card[data-legend-id=oeil-sainte-lucie]').focus()");
     await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', code: 'ArrowLeft' });
-    assert.equal(await page.evaluate("document.querySelector('.mythology-codex-feature h3').textContent"), 'U Mazzeru');
-    await page.click('[data-mythology-filter="enchantement"]');
-    assert.equal(await page.evaluate("[...document.querySelectorAll('.mythology-roster-card:not([hidden])')].every(card=>Eredita.Mythology.get(card.dataset.legendId).gameplay.category==='enchantement')"), true);
+    assert.equal(await page.evaluate("document.querySelector('.mythology-codex-feature h3').textContent"), 'A Strega Bianca');
+    assert.equal(await page.evaluate("document.querySelector('.mythology-codex-feature .mythology-category').textContent"), 'Enchantement');
     assert.equal(await page.evaluate('JSON.stringify(Eredita.GameView.getState())'), before, 'Reading and filtering the grimoire never changes a game');
     await screenshot(page, 'grimoire-categorie');
     await page.click('[data-mythology-filter="all"]');

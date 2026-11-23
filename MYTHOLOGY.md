@@ -23,9 +23,10 @@ déblocages mythologiques à 5/10 minutes sont supprimés du dépôt.
    le stock, sans effacer l’historique privé. Les banques et barques conservent
    leurs données ; les stocks restent consultables dans les villages/boutiques.
 5. La sélection et l’utilisation sont distinctes : choisir ne lance aucun
-   pouvoir. Le stock permet de conserver plusieurs exemplaires de la même
-   légende provenant de propositions différentes.
-6. Ne rien choisir jusqu’à 4:00 de combat pour obtenir trois propositions
+   pouvoir. Dans **JOUER → LÉGENDE**, le cristal prépare un nouveau tirage
+   après chaque choix validé. Le joueur peut obtenir et utiliser plusieurs
+   exemplaires de la même légende.
+6. Dans Entraînement ou Local, ne rien choisir jusqu’à 4:00 de combat pour obtenir trois propositions
    (compte à rebours 8:30). Le compteur fait 3 → 2 → 1 → 0 à mesure des choix.
    Le cristal suivant se réarme immédiatement mais exige toujours un nouveau
    clic. Préparation et pauses ne comptent pas dans les échéances.
@@ -41,7 +42,8 @@ protection contre la personne qui partage physiquement cet écran.
 Pour consulter les illustrations sans démarrer : **LÉGENDES** au menu principal.
 Le grimoire présente une grande fiche et une galerie des dix-sept légendes en
 parallélogrammes. Cliquer sur une miniature affiche son illustration et son
-pouvoir ; les filtres limitent la galerie à une catégorie. Le clavier permet
+pouvoir. Les filtres limitent la galerie à une classe, parmi Attaque, Défense,
+Enchantement et Ressource et utilitaire. Le clavier permet
 également de parcourir les miniatures. Sur téléphone, l’image apparaît au-dessus
 du texte. Le fond réutilise `assets/deck-library.webp`. Chaque clic sur une
 légende (ou activation au clavier) joue le son de papier existant, une seule
@@ -84,19 +86,12 @@ l’image reste visible. La lecture s’arrête hors écran, dans un onglet masq
 au changement de légende ou à la fermeture du menu. Le mouvement réduit
 conserve l’illustration et supprime les flashs et la lecture automatique.
 
-Les clips facultatifs sont définis par `visuals.motion` dans le même catalogue,
-sans second catalogue. A Strega Bianca et U Diavule disposent actuellement
-d’une animation ; les autres fiches gardent leur illustration. Le MP4 de
-A Strega Bianca, H.264 à 30 images/s, est
-optimisé en boucle aller-retour avec ralentissement aux extrémités ; les
-caractéristiques de préparation sont dans `assets/mythology/MOTION.md`.
+Les clips facultatifs sont définis par `visuals.motion` dans le catalogue
+des légendes. Leurs caractéristiques figurent dans `assets/mythology/MOTION.md`.
 
-**U Diavule** possède un GIF de quatre secondes avec une flamme peinte ancrée
-dans sa main, une lumière chaude et des braises. Le personnage et le décor
-proviennent de l’illustration originale intacte. Le menu lit la version MP4
-à 30 images/s avec exactement les mêmes flashs et le même retour à l’image.
-Le GIF téléchargeable reste dans `assets/mythology/u-diavulu-motion.gif`.
-La description publique spéciale et les effets de jeu sont conservés.
+**U Diavule** affiche la vidéo fournie en entier dans sa fiche **Son histoire**.
+Le clip dure 10 secondes et se lit en boucle muette. Un second clic sur le
+cristal réaffiche sa fiche de pouvoir et son illustration.
 
 En partie, le même chronomètre apparaît directement sous le cristal :
 préparation, combat, pause et Overtime suivent toujours l’horloge existante.
@@ -140,7 +135,7 @@ achats de la boutique restent disponibles.
 
 | Légende | Effet |
 | --- | --- |
-| U Mazzeru | Archer invoqué de 45 PV. Tire toutes les 9 s et inflige 15 dégâts. Vise globalement le plus proche ennemi non marqué sur le terrain. Mauvais Présage exécute à 15 % des PV max. La mort d’une cible marquée donne +15 PV max à l’auteur de sa marque encore vivant. |
+| U Mazzeru | Archer invoqué de 45 PV. Tire toutes les 9 s et inflige 15 dégâts. Vise globalement le plus proche ennemi non marqué sur le terrain. Mauvais Présage exécute à 15 % des PV max. La mort d’une cible marquée donne +15 PV maximum et rend 15 PV à l’auteur de la marque encore vivant. |
 | A Strega | Rendement d’une région ennemie ×0,5 pendant 120 s. |
 | U Stregu | Rendement d’une région alliée ×2 pendant 120 s. |
 | A Fata | Rivière et vitesse de pêche +25 % dans la région choisie. |
@@ -270,7 +265,7 @@ La vidéo fournie est conservée dans `assets/mythology/lion-roccapina-motion.mp
 
 Validation : `npm test`, `npm run test:roccapina` et test navigateur spécifique du grimoire du Lion. Le test spécifique utilise des états contrôlés pour vérifier les trois métiers, les deux camps/formats, la conservation des origines, les refus/rejeux, le dégât exact, la pause, le GLB, les illustrations et la vidéo du récit. Captures dans `eredita3D/previews/roccapina-*.png`. Aucun test physique Quest ni multijoueur visuel à deux clients réalisé pour ce nouveau modèle ; les validations d’autorité existantes font partie des tests généraux.
 
-Le test historique `mythology-browser.test.js` échoue sur son attente d’un GIF de U Diavule : la référence actuelle associe déjà un MP4 au grimoire, et le GIF optionnel manque dans les assets locaux. Cet échec, extérieur au Lion, est conservé explicitement ; le scénario spécifique vérifie la vidéo, le récit et les compteurs à 17.
+Le test `mythology-browser.test.js` vérifie le MP4 d’U Diavule et les filtres des quatre classes du grimoire.
 
 
 ### Préparation du Lion armé
@@ -285,7 +280,7 @@ Nouvelle règle du concepteur : le Ravageur et U Lupu Mannaru rejoignent physiqu
 
 ## U Mazzeru et Mauvais Présage — nouvelle règle du 12 novembre 2026
 
-U Mazzeru reste immobile lorsqu’il peut tirer sur un ennemi non marqué sur le terrain, travailleurs compris. Il vise le plus proche de toute la carte. À défaut, il avance sur sa colonne et combat à la portée de l’archer. Les habitants qui se trouvent à l’abri dans un village sont protégés de ses flèches, y compris s’ils y rentrent pendant le vol. L’impact applique 15 dégâts et une marque, avec un tir toutes les 9 s. Mauvais Présage exécute au seuil inclusif de 15 % des PV max. La mort d’une cible marquée donne +15 PV max uniquement à l’auteur de la marque encore vivant, U Mazzeru ou U Surpatore vampire.
+U Mazzeru reste immobile lorsqu’il peut tirer sur un ennemi non marqué sur le terrain, travailleurs compris. Il vise le plus proche de toute la carte. À défaut, il avance sur sa colonne et combat à la portée de l’archer. Les habitants qui se trouvent à l’abri dans un village sont protégés de ses flèches, y compris s’ils y rentrent pendant le vol. L’impact applique 15 dégâts et une marque, avec un tir toutes les 9 s. Mauvais Présage exécute au seuil inclusif de 15 % des PV max. La mort d’une cible marquée donne +15 PV maximum et rend 15 PV uniquement à l’auteur de la marque encore vivant, U Mazzeru ou U Surpatore vampire.
 
 `bad-omen.js` gère identités, cibles locales et déployées, flèches en vol, exécutions et gains ; le moteur de combat conserve les protections et morts existantes. Le vampire verrouille sa victime jusqu’à son décès, sans changer de cible parce qu’une autre n’a pas de marque. Le logo fourni s’affiche au sol et la barre conserve une zone rouge fixe à gauche ; les gains de Mazzeru ont une pulsation rouge. Les paramètres temporaires restent dans `config.js`.
 

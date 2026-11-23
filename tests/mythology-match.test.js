@@ -181,3 +181,39 @@ test('all eligible legends can be selected once, the last offer has one choice, 
  a.sync({...state,phase:'setup',elapsed:0});a.sync({...state,elapsed:0,reinforcementEpoch:'match-two'});
  assert.equal(a.view('red').selections.length,0);assert.equal(a.view('red').pending.legendIds.length,2);
 });
+
+test('unlimited draws refill immediately and copies of the same legend can be activated separately', () => {
+  const { E, state } = fixture();
+  const authority = E.MythologyMatch.createAuthority({ unlimitedDraws: true, random: () => 0 });
+  authority.sync(state);
+  const blueOffer = authority.view('blue').pending.id;
+  const firstOffer = authority.view('red').pending;
+  const count = E.Mythology.all.length + 3;
+  for (let i = 0; i < count; i++) {
+    const selected = choose(authority, 'red');
+    assert.equal(selected.accepted, true);
+    assert.equal(selected.selection.legendId, firstOffer.legendIds[0]);
+    const view = authority.view('red');
+    assert.equal(view.pendingCount, 1);
+    assert.equal(view.pending.availableAt, 0);
+    assert.equal(new Set(view.pending.legendIds).size, 2);
+    assert.notEqual(view.pending.id, selected.offerId);
+    assert.equal(choose(authority, 'red', { offerId: selected.offerId }).reason, 'offer-unavailable');
+  }
+  assert.equal(authority.view('red').selections.length, count);
+  const [first, second] = authority.view('red').selections;
+  const activate = selection => authority.requestActivation('red', { epoch: state.reinforcementEpoch, offerId: selection.offerId, target: {} });
+  const a = activate(first), b = activate(second);
+  assert.ok(a.accepted && b.accepted);
+  assert.notEqual(a.execution.activationId, b.execution.activationId);
+  authority.finishActivation(a.execution.activationId, true);
+  assert.equal(activate(first).accepted, false);
+  assert.equal(activate(second).execution.activationId, b.execution.activationId);
+
+  authority.sync({ ...state, elapsed: 240 });
+  assert.equal(authority.view('blue').pending.id, blueOffer);
+  assert.equal(authority.view('blue').pendingCount, 1);
+  assert.equal(authority.view('red').pendingCount, 1);
+  authority.sync({ ...state, elapsed: 240, paused: true });
+  assert.equal(choose(authority, 'red').reason, 'match-inactive');
+});

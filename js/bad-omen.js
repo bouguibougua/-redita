@@ -37,7 +37,13 @@
   delete entity.badOmen;if(fallback)delete fallback.badOmen;
   const source=s.units.find(u=>u.hp>0&&u.ownerId===mark.ownerId&&u.ownerId!==ownerId&&unitKey(u)===mark.sourceKey&&
    (u.mythologyLegendId==='u-mazzeru'||u.mythologyLegendId==='u-surpatore'&&u.mythologyForm==='vampire'));
-  if(source){source.maxHp+=cfg().maxHpPerDeath;source.omenGrowthTimer=cfg().growthPulseDuration;source.omenGrowthSequence=(source.omenGrowthSequence||0)+1;}
+  if(source){
+   const gain=cfg().maxHpPerDeath;
+   source.maxHp+=gain;
+   source.hp+=gain;
+   source.omenGrowthTimer=cfg().growthPulseDuration;
+   source.omenGrowthSequence=(source.omenGrowthSequence||0)+1;
+  }
  }
  function removeLocal(s,t){
   if(t.kind==='resident')E.Economy.removeResident(s,t.ownerId,t.village.lane,t.entity.id);

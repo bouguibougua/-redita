@@ -1,7 +1,13 @@
 (function () {
   'use strict';
   const E = window.Eredita;
-  const categories = ['invocation', 'enchantement', 'terrain', 'vision'];
+  const categoryLabels = {
+    attaque: 'Attaque',
+    defense: 'Défense',
+    enchantement: 'Enchantement',
+    'ressource-utilitaire': 'Ressource et utilitaire'
+  };
+  const categories = Object.keys(categoryLabels);
   function freeze(value) {
     if (value && typeof value === 'object') {
       Object.values(value).forEach(freeze);
@@ -37,8 +43,8 @@
       implementation: { status: 'implemented', effectKey: id, engine: 'MythologyEffects.activate' } };
   }
   const entries = [
-    entry('u-mazzeru', 'U Mazzeru', 'invocation',
-      'Invoque un archer de 45 PV : 15 dégâts à l’impact, un tir toutes les 9 s et Mauvais Présage. Il vise le plus proche ennemi non marqué hors des villages, sur toute la carte. Chaque mort portant sa propre marque lui donne +15 PV maximum.',
+    entry('u-mazzeru', 'U Mazzeru', 'defense',
+      'Invoque un archer de 45 PV : 15 dégâts à l’impact, un tir toutes les 9 s et Mauvais Présage. Il vise le plus proche ennemi non marqué hors des villages, sur toute la carte. Chaque mort portant sa propre marque lui donne +15 PV maximum et lui rend 15 PV.',
       { hp: param('mazzeruHp'), damage: param('mazzeruDamage') }, '#c73d4d', { targetMode:'allied-region', shortDescription:'45 PV · 15 dégâts / 9 s · Tir global hors village · Mauvais Présage.', source:{document:'GAME_DESIGN.md',section:66,decision:'mazzeru-bad-omen-2026-11-12'}, lore: { subtitle: "Le chasseur de morts", paragraphs: [
           "U Mazzeru est l'une des figures les plus emblématiques de la mythologie corse. Il s'agit d'un individu possédant un don surnaturel qui lui permet de pressentir la mort d'une personne à travers ses rêves.",
           "Pendant son sommeil, son esprit participe à une chasse nocturne au cours de laquelle il poursuit et tue un animal, généralement un sanglier ou un autre gibier. Lorsqu'il s'approche de sa proie, il découvre que celle-ci possède le visage d'une personne qu'il connaît. Selon la croyance, cette personne est destinée à mourir prochainement.",
@@ -46,7 +52,7 @@
         ] },
         menuDescription: [
         'U Mazzeru reste immobile tant qu’un ennemi non marqué se trouve sur le terrain. Il vise le plus proche sans limite de portée, travailleurs compris. Les personnages à l’abri dans un village échappent à ses flèches.',
-        'Mauvais Présage colore en rouge les 15 % gauches de la barre de vie et exécute le personnage à ce seuil. Toute mort d’un ennemi portant la marque d’U Mazzeru lui donne +15 PV maximum, sans soin immédiat. Une marque posée par Surpatore profite à Surpatore. Quand il n’a plus de cible non marquée sur le terrain, U Mazzeru avance et combat à la portée de l’archer, toujours à 15 dégâts et un tir toutes les 9 secondes.'
+        'Mauvais Présage colore en rouge les 15 % gauches de la barre de vie et exécute le personnage à ce seuil. Toute mort d’un ennemi portant la marque d’U Mazzeru lui donne +15 PV maximum et lui rend aussitôt 15 PV. Une marque posée par Surpatore profite à Surpatore. Quand il n’a plus de cible non marquée sur le terrain, U Mazzeru avance et combat à la portée de l’archer, toujours à 15 dégâts et un tir toutes les 9 secondes.'
       ] }),
     entry('a-stregha', 'A Strega', 'enchantement',
       'Maudit une région ennemie pendant 2 minutes : son rendement est divisé par deux.',
@@ -64,7 +70,7 @@
         'A Strega jette une malédiction sur la région ennemie que vous désignez. Pendant deux minutes, son rendement est divisé par deux, freinant les récoltes et la production locale.',
         'Choisissez la région adverse dont vous voulez affaiblir l’économie. Seule cette région est touchée ; à la fin de la malédiction, son rendement revient à la normale.'
       ] }),
-    entry('u-stregu', 'U Stregu', 'enchantement',
+    entry('u-stregu', 'U Stregu', 'ressource-utilitaire',
       'Bénit une région alliée pendant 2 minutes : son rendement est doublé.',
       { durationSeconds: param('streguDuration'), productionMultiplier: param('streguMultiplier') }, '#3a9fea',
       { targetMode: 'allied-region', lore: { subtitle: "Le sorcier corse", paragraphs: [
@@ -77,7 +83,7 @@
         'U Stregu bénit une région de votre territoire. Son rendement est multiplié par deux pendant deux minutes : les habitants qui y travaillent profitent de cette production renforcée.',
         'Cliquez sur la région alliée à soutenir. La bénédiction est locale et temporaire ; elle ne double pas les caractéristiques de combat de vos habitants.'
       ] }),
-    entry('a-fata', 'A Fata', 'terrain',
+    entry('a-fata', 'A Fata', 'ressource-utilitaire',
       'Place une rivière dans la région choisie et augmente sa vitesse de pêche de 25 %.',
       { fishingSpeedMultiplier: param('fataFishingSpeed') }, '#e7b755', { targetMode: 'any-region', lore: { subtitle: "La fée corse", paragraphs: [
           "A Fata est une créature surnaturelle occupant une place importante dans les contes traditionnels corses.",
@@ -90,7 +96,7 @@
         'A Fata fait apparaître une rivière dans la région que vous choisissez. Dans cette même région, la vitesse de pêche augmente de 25 %.',
         'La rivière transforme les possibilités du terrain. Le bonus concerne la pêche : il ne remplace pas l’affectation des habitants à leur tâche et n’accélère pas les autres productions.'
       ] }),
-    entry('anima-in-pena', 'Anima in Pena', 'invocation',
+    entry('anima-in-pena', 'Anima in Pena', 'defense',
       'Invoque une âme par mort allié de la colonne. Chaque âme a 1 PV et 1 dégât/s ; elle peut recevoir des tâches, mais aucun métier.',
       { hp: param('animaHp'), dps: param('animaDps'), professionsAllowed: false }, '#51cda6', { targetMode: 'allied-region', shortDescription: 'Une âme par mort allié de la colonne · 1 PV, 1 dégât/s · tâches autorisées.', lore: { subtitle: "L'âme en peine", paragraphs: [
           "L'Anima in Pena, également appelée Anima Persa, représente l'âme d'une personne décédée qui ne parvient pas à rejoindre définitivement l'au-delà.",
@@ -104,7 +110,7 @@
         'Anima in Pena invoque une âme pour chaque mort allié enregistré dans la colonne choisie. Désignez une région alliée : les âmes y apparaissent, chacune avec 1 PV et 1 dégât par seconde.',
         'Vous pouvez leur confier des tâches, mais aucun métier. Ce sont de nouvelles invocations : elles ne font pas revenir les habitants disparus avec leur ancien équipement.'
       ] }),
-    entry('l-orcu', "L’Orcu", 'invocation',
+    entry('l-orcu', "L’Orcu", 'defense',
       'Invoque L’Orcu dans la région choisie : 200 PV, 30 dégâts et un déplacement extrêmement lent.',
       { hp: param('orcuHp'), damage: param('orcuDamage'), speed: param('orcuSpeed') }, '#c99554', { aliases: ["L'Orcu"], targetMode: 'any-region',
         motion: { src: 'assets/mythology/l-orcu-motion.mp4', type: 'video/mp4', width: 1280, height: 720, frameRate: 24 },
@@ -119,7 +125,7 @@
         'L’Orcu entre sur le terrain dans la région que vous désignez. Cette créature dispose de 200 PV et inflige 30 dégâts, mais se déplace extrêmement lentement.',
         'Le choix de son point d’apparition est donc essentiel : sa puissance s’accompagne d’un long trajet s’il est invoqué loin des combats. Cliquez sur une région pour y placer l’invocation.'
       ] }),
-    entry('lion-roccapina', 'Le Lion de Roccapina', 'invocation',
+    entry('lion-roccapina', 'Le Lion de Roccapina', 'attaque',
       'Invoque le Lion de Roccapina : 145 PV et 25 dégâts par coup. Regroupe vos guerriers, ravageurs et archers déployés dans sa colonne, sans changer leur avancement.',
       { hp: param('roccapinaHp'), damage: param('roccapinaDamage'), speed: param('roccapinaSpeed') }, '#d9ad48',
       { aliases: ['Lion de Roccapina', 'Lion de Rocapina'], targetMode: 'any-region',
@@ -136,7 +142,7 @@
           'Placez le Lion dans une région : cette invocation possède 145 PV et inflige 25 dégâts par coup.',
           'À son arrivée, vos guerriers, ravageurs et archers déjà déployés sont téléportés dans sa colonne, à la même position d’avancement. Ils conservent leurs blessures, leur équipement, leurs ordres et leur village d’origine. Les ennemis, travailleurs et autres invocations ne sont pas regroupés.'
         ] }),
-    entry('u-magu', 'U Magu', 'enchantement',
+    entry('u-magu', 'U Magu', 'ressource-utilitaire',
       'Le prochain habitant de chaque village allié reçoit des statistiques doublées et une taille augmentée de 50 %, avec une aura violette et dorée.',
       { statMultiplier: param('maguStatMultiplier'), scaleMultiplier: param('maguScale'), residentsPerVillage: param('maguResidentsPerVillage') }, '#b45ae0', { secondary: '#dfbc62', shortDescription: 'Prochain habitant de chaque village : statistiques ×2 et taille +50 %.', lore: { subtitle: "Le magicien", paragraphs: [
           "U Magu est une figure liée à la magie, aux connaissances mystérieuses et aux puissances surnaturelles.",
@@ -149,8 +155,8 @@
         'U Magu enchante la prochaine naissance de chacun de vos villages. Un seul nouvel habitant par village reçoit des statistiques doublées et une taille augmentée de 50 %.',
         'Une aura violette et dorée permet de reconnaître ces habitants. Le sort ne renforce pas la population déjà présente et ne concerne pas toutes les naissances suivantes. Cliquez sur le terrain pour préparer cette bénédiction dans vos villages.'
       ] }),
-    entry('u-surpatore', 'U Surpatore', 'invocation',
-      'Invoque un sanglier qui devient un vampire rapide de 40 PV et 11 dégâts. Ses coups appliquent Mauvais Présage ; chaque mort portant sa marque lui donne +15 PV maximum. Il conserve sa victime jusqu’à sa mort.',
+    entry('u-surpatore', 'U Surpatore', 'attaque',
+      'Invoque un sanglier qui devient un vampire rapide de 40 PV et 11 dégâts. Ses coups appliquent Mauvais Présage ; chaque mort portant sa marque lui donne +15 PV maximum et lui rend 15 PV. Il conserve sa victime jusqu’à sa mort.',
       { vampireHp: param('vampireHp'), vampireDamage: param('vampireDamage'), vampireSpeed: param('vampireSpeed') }, '#d44351', { targetMode: 'allied-region', shortDescription: 'Sanglier puis vampire · 40 PV, 11 dégâts · Mauvais Présage et cible verrouillée.', lore: { subtitle: "Le vampire corse", paragraphs: [
           "U Surpatore, également appelé U Surpadori, est l'une des créatures les plus inquiétantes du folklore corse.",
           "Il s'agit d'un être surnaturel, généralement masculin, qui s'introduit dans les habitations après minuit afin de s'attaquer aux jeunes enfants.",
@@ -160,9 +166,9 @@
         ] },
         menuDescription: [
         'U Surpatore apparaît d’abord sous la forme d’un sanglier dans la région alliée choisie. Lorsque le sanglier meurt, il laisse place à sa seconde forme : un vampire rapide.',
-        'Le vampire possède 40 PV de base et inflige 11 dégâts. Ses coups appliquent Mauvais Présage : sa victime meurt dès qu’elle atteint 15 % de ses PV maximum. Il conserve la même victime jusqu’à sa mort. Chaque personnage qui meurt avec sa marque lui donne +15 PV maximum, sans soin immédiat ; la marque d’un autre invocateur ne lui rapporte rien. La mort du vampire met fin à l’invocation.'
+        'Le vampire possède 40 PV de base et inflige 11 dégâts. Ses coups appliquent Mauvais Présage : sa victime meurt dès qu’elle atteint 15 % de ses PV maximum. Il conserve la même victime jusqu’à sa mort. Chaque personnage qui meurt avec sa marque lui donne +15 PV maximum et lui rend aussitôt 15 PV ; la marque d’un autre invocateur ne lui rapporte rien. La mort du vampire met fin à l’invocation.'
       ] }),
-    entry('u-lupu-mannaru', 'U Lupu Mannaru', 'invocation',
+    entry('u-lupu-mannaru', 'U Lupu Mannaru', 'attaque',
       'Transforme un habitant sans tâche ni métier, ou le prochain à naître, en loup-garou : 60 PV, 20 dégâts et les propriétés du ravageur. Il attaque les champs et élevages au contact, puis le village, sans combattre les unités.',
       { hp: param('lupuHp'), damage: param('lupuDamage'), structuresOnly: true, baseRole: 'ravageur' }, '#428bd6', { targetMode: 'allied-region', shortDescription: 'Un habitant devient loup-garou · 60 PV, 20 dégâts · structures uniquement.', lore: { subtitle: "Le loup-garou corse", paragraphs: [
           "U Lupu Mannaru correspond à la figure du loup-garou dans les traditions populaires corses.",
@@ -176,12 +182,11 @@
         'Dans la région alliée choisie, U Lupu Mannaru transforme un habitant qui n’a ni tâche ni métier. Si aucun habitant ne remplit ces conditions, la transformation attend le prochain nouveau-né.',
         'Le loup-garou possède 60 PV et inflige 20 dégâts. Il adopte les propriétés du Ravageur : priorité aux champs et élevages ennemis de sa colonne, atteints et frappés au contact, puis au village. Il ne combat pas les unités ennemies.'
       ] }),
-    entry('u-diavulu', 'U Diavule', 'terrain',
+    entry('u-diavulu', 'U Diavule', 'enchantement',
       'Brûle les deux régions de la colonne pendant 66 secondes : 10 dégâts au premier impact, puis 6 par seconde, soit 400 au total. Les unités, cultures et élevages sur les terrains sont touchés ; les habitants à l’intérieur des villages et les bâtiments sont épargnés.',
       { burnDurationSeconds: param('burnDuration'), firstDamage: param('burnFirstDamage'), tickDamage: param('burnTickDamage'), tickInterval: param('burnTickInterval'), sparesResidentsInVillage: true, damagesBuildings: false }, '#d63843',
       { aliases: ['u-diavule', 'U Diavulu'], targetMode: 'column', shortDescription: 'Anéantit le village de votre adversaire.',
-        motion: { src: 'assets/mythology/u-diavulu-motion.mp4', type: 'video/mp4', width: 960, height: 640, frameRate: 30,
-          gif: 'assets/mythology/u-diavulu-motion.gif' },
+        motion: { src: 'assets/mythology/u-diavulu-story.mp4', type: 'video/mp4', width: 1280, height: 720, frameRate: 24 },
         lore: { subtitle: "Le Diable", paragraphs: [
           "U Diavule, ou U Diavulu, représente le Diable dans les croyances populaires corses.",
           "Sa présence témoigne de l'influence du christianisme sur des traditions parfois plus anciennes. Dans plusieurs légendes, il remplace des figures surnaturelles antérieures, notamment L'Orcu.",
@@ -206,7 +211,7 @@
         'Pendant la minute qui suit l’activation, chaque humain allié qui devrait mourir est ramené au début de son terrain en pleine vie. Il conserve son équipement et sa tâche ; une lueur verte et dorée accompagne la protection.',
         'Le sort protège uniquement des morts à venir : il ne ressuscite pas les habitants déjà disparus et ne s’applique pas aux légendes. Cliquez sur le terrain pour protéger vos humains.'
       ] }),
-    entry('squadra-arozza', "A Squadra d’Arozza", 'invocation',
+    entry('squadra-arozza', "A Squadra d’Arozza", 'defense',
       'Ressuscite tous les habitants alliés morts durant la dernière minute.',
       { resurrectionWindowSeconds: param('resurrectionWindow') }, '#4cb4ca', { aliases: ["a-squadra-d-arozza", "A Squadra d'Arozza"], lore: { subtitle: "La procession des morts", paragraphs: [
           "A Squadra d'Arozza est une procession surnaturelle composée de morts, d'esprits et parfois de personnes dont l'esprit participe au cortège pendant leur sommeil.",
@@ -219,7 +224,7 @@
         'A Squadra d’Arozza rappelle tous vos habitants humains morts au cours de la dernière minute. Ils retrouvent leur métier et leur équipement, puis rejoignent leur village d’origine ou le village survivant le plus proche.',
         'Si le village d’accueil est plein ou brûlé, leur retour attend une place disponible. Un même décès ne peut pas être ressuscité deux fois. Ce rappel ne concerne pas les légendes ; cliquez sur le terrain pour l’activer.'
       ] }),
-    entry('a-mumma', 'A Mumma', 'enchantement',
+    entry('a-mumma', 'A Mumma', 'defense',
       'Fait faire demi-tour à tous les ennemis présents dans les territoires alliés.',
       { target: 'enemies-in-allied-territories' }, '#a49cab', { lore: { subtitle: "Le cortège funèbre surnaturel", paragraphs: [
           "A Mumma, également appelée A Mubba, désigne une procession funèbre fantomatique dans certaines traditions corses.",
@@ -232,7 +237,7 @@
         'A Mumma contraint les ennemis présents dans vos territoires à faire demi-tour et à repartir vers leur propre village. Tous les intrus concernés sont touchés au moment de l’activation.',
         'Le pouvoir couvre l’ensemble de vos terres : il suffit de cliquer sur le terrain. Les ennemis qui se trouvent encore dans leurs territoires ne sont pas concernés par ce repli.'
       ] }),
-    entry('i-lacrimenti', 'I Lacramanti', 'enchantement',
+    entry('i-lacrimenti', 'I Lacramanti', 'attaque',
       'Renforce les humains alliés de la colonne de +2 PV et +1 dégât par mort allié sur cette colonne depuis le début de la partie. Sans effet sur les autres légendes.',
       { hpPerDeath: param('lacramantiHpPerDeath'), damagePerDeath: param('lacramantiDamagePerDeath'), alliesOnly: true, humansOnly: true }, '#47c8b6',
       { aliases: ['I Lacrimenti', 'I Lacramanti'], targetMode: 'column', shortDescription: 'Vos humains de la colonne : +2 PV, +1 dégât par mort allié depuis le début.', lore: { subtitle: "Les esprits du brouillard", paragraphs: [
@@ -248,7 +253,7 @@
         'I Lacramanti puise sa force dans les pertes alliées de la colonne choisie, comptées depuis le début de la partie. Chaque mort allié y apporte un bonus de 2 PV et de 1 dégât à vos humains présents sur cette colonne.',
         'Seuls vos humains reçoivent ce renfort : les ennemis et les autres légendes en sont exclus. Cliquez sur une région de la colonne à renforcer ; le bonus dépend des pertes qui y ont été enregistrées.'
       ] }),
-    entry('u-fullettu', 'U Fullettu', 'invocation',
+    entry('u-fullettu', 'U Fullettu', 'ressource-utilitaire',
       'Invoque cinq follets à des endroits aléatoires de vos territoires. Très rapides, ils ont 20 PV et 0 dégât ; ils récoltent les ressources ennemies et les déposent directement dans votre banque locale.',
       { count: param('fullettuCount'), hp: param('fullettuHp'), damage: param('fullettuDamage'), speed: param('fullettuSpeed'),
         gatherInterval: param('fullettuGatherInterval'), gatherAmount: param('fullettuGatherAmount') }, '#4f8edc', { shortDescription: '5 follets · 20 PV, 0 dégât · très rapides · récoltes vers votre banque.', lore: { subtitle: "Le lutin farceur", paragraphs: [
@@ -262,7 +267,7 @@
         'U Fullettu fait apparaître cinq follets à des endroits aléatoires de vos territoires. Chacun possède 20 PV, n’inflige aucun dégât et se déplace très rapidement pour s’introduire dans les villages adverses.',
         'Ils y récoltent des ressources à la place de l’ennemi et les transfèrent directement dans votre banque locale. Cliquez sur le terrain pour les invoquer : leurs points d’apparition sont déterminés automatiquement.'
       ] }),
-    entry('oeil-sainte-lucie', 'Œil de Sainte-Lucie', 'vision',
+    entry('oeil-sainte-lucie', 'Œil de Sainte-Lucie', 'enchantement',
       'Révèle toutes les statistiques des villages ennemis jusqu’à la fin de la partie.',
       { until: 'match-end', target: 'enemy-statistics' }, '#e0ba69', { aliases: ['ochju-di-santa-lucia', 'Ochju di Santa Lucia', 'Œil de Sainte-Lucie'], lore: { subtitle: "Le talisman protecteur", paragraphs: [
           "L'Œil de Sainte-Lucie est un symbole de protection particulièrement répandu en Corse.",
@@ -276,7 +281,7 @@
         'L’or, les points de vie, les paliers d’équipement et les cristaux colorés des légendes en réserve sont déjà publics. Activez ce pouvoir pour dévoiler les autres informations du camp adverse, sans modifier sa gestion ni révéler les propositions encore en attente.'
       ] })
   ];
-  E.Config.mythology = freeze({ schemaVersion: 1, categories, entries,
+  E.Config.mythology = freeze({ schemaVersion: 1, categories, categoryLabels, entries,
     // Présentation partagée par l’aperçu et la partie, sans activation des pouvoirs.
     crystal: { duration: 4.4, splitAt: 1.4, splitDuration: 1.2, revealAt: 2.5, revealDuration: 1.1,
       cardsAppearAt: .5, cardsDeployDuration: .95, closeDuration: .65, cardOuterInset: 16,
@@ -358,6 +363,6 @@
       provisional: sides.some(side => side && side.paletteStatus !== 'confirmed') });
   }
   function getCrystalPalette(leftId, rightId) { return resolveCrystalPalette(get(leftId), get(rightId)); }
-  E.Mythology = Object.freeze({ all: entries, categories, get, getGameplay, getIllustration, resolveIllustration,
+  E.Mythology = Object.freeze({ all: entries, categories, categoryLabels, get, getGameplay, getIllustration, resolveIllustration,
     getCrystalPalette, resolveCrystalPalette, report });
 }());

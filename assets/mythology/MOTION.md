@@ -20,7 +20,16 @@ légende dans `visuals.motion` du catalogue existant.
 
 ## U Diavule
 
-La source `u-diavulu.webp` reste intacte. Une planche de seize flammes peintes
+Le grimoire joue `u-diavulu-story.mp4` au passage à **Son histoire**. Il
+utilise les 10 secondes de vidéo du fichier fourni
+`gemini_generated_video_12093f18.mp4`, en H.264, 1280 × 720 et 24 images/s.
+La piste vidéo est copiée sans réencodage, avec l’index MP4 au début du
+fichier et sans la piste audio. L’illustration de pouvoir reste
+`u-diavulu.webp`.
+
+### Ancienne animation de flamme
+
+Une planche de seize flammes peintes
 `u-diavulu-flames.png` a été créée avec l’outil intégré image_gen, en suivant
 son style graphique. Le prompt exact est conservé dans `u-diavulu-flames.json`.
 
@@ -33,10 +42,8 @@ périodique sur quatre secondes pour une boucle continue.
 - `u-diavulu-motion.mp4` : H.264, 960 × 640, 30 images/s, 120 images, sans audio.
 - `u-diavulu-motion-poster.png` : première image de contrôle, 960 × 640.
 
-Le menu réutilise le lecteur MP4 existant, ses flashs aller-retour, son arrêt
-hors écran et son mode de mouvement réduit. Le GIF est fourni séparément.
-La préparation utilise Canvas dans Chrome et AVFoundation/ImageIO de macOS,
-comme l’export du menu, sans dépendance du site.
+La préparation de ces anciens fichiers utilise Canvas dans Chrome et
+AVFoundation/ImageIO de macOS, comme l’export du menu.
 
 Les autres légendes peuvent recevoir leur animation dans le même champ
 facultatif `visuals.motion`, sans changer le composant.

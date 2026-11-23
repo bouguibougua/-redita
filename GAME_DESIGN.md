@@ -1731,8 +1731,8 @@ pouvoirs restaure l’image originale avec le même flash. **A Strega** utilise
 son clip fourni **en entier (10 secondes)** ; **A Strega Bianca** conserve les
 **3,75 premières secondes** de son clip. Les deux vidéos se lisent dans le sens
 normal, puis reprennent directement au début, sans fondu de raccord ni séquence
-ajoutée en marche arrière. **U Diavule** utilise une animation de flamme dans sa
-main, également disponible en GIF. **L’Orcu** remplace son image au clic sur
+ajoutée en marche arrière. **U Diavule** utilise la vidéo fournie en entier,
+en boucle muette pendant la lecture de son histoire. **L’Orcu** remplace son image au clic sur
 son cristal par le clip fourni en entier (**10 secondes**), muet et en boucle
 dans le sens normal, avec reprise directe au début.
 Les autres légendes restent illustrées par leur image. Le mouvement réduit
@@ -1750,12 +1750,19 @@ Chaque proposition contient deux légendes différentes, tirées dans le catalog
 central parmi les pouvoirs confirmés et implémentés **que ce joueur n’a pas déjà sélectionnés pendant cette partie**. Une sélection retire immédiatement la légende de ses futurs tirages, même si elle n’a pas encore été activée ou si son invocation meurt. L’autre joueur conserve son propre catalogue. Les propositions déjà en attente sont corrigées sans changer leur ordre, identifiant ni échéance. La légende non choisie reste disponible. S’il ne reste qu’une légende admissible, le cristal propose une seule carte ; lorsque le catalogue personnel est épuisé, aucun nouveau tirage n’est ajouté jusqu’à la prochaine partie. Le mode de développement
 peut inclure des fiches incomplètes, sans rendre leurs pouvoirs activables.
 
+Le mode solo **Légende**, accessible à côté d’**Entraînement**, reprend la
+même partie contre l’IA. Une paire est disponible dès le début de la
+préparation. Après chaque choix validé, le cristal prépare immédiatement
+une nouvelle paire de légendes différentes. L’ensemble du catalogue
+admissible reste disponible à chaque tirage, y compris les légendes déjà
+obtenues. Chaque exemplaire se conserve et s’active séparément.
+
 ---
 
 # 61. FILE FIFO PRIVÉE
 
-Les propositions s’accumulent sans limite ni remplacement dans une file privée
-par joueur. Le cristal affiche uniquement la plus ancienne et un compteur :
+Dans les modes à cadence fixe, les propositions s’accumulent sans limite ni
+remplacement dans une file privée par joueur. Le cristal affiche uniquement la plus ancienne et un compteur :
 0:00 → 1 proposition, 2:00 → 2, 4:00 → 3 si aucun choix n’est fait.
 
 Choisir une légende retire uniquement la tête validée. Un double envoi ne peut
@@ -1847,11 +1854,21 @@ entièrement autoritaire.
 
 # 65. CATÉGORIES ET CONFIGURATION
 
-Les catégories des renforts sont **invocation**, **enchantement**, **terrain**
-et **vision**. Les dix-sept fiches résident dans `mythology-data.js` :
-identifiants stables, alias, illustrations, couleurs, descriptions, cibles,
-paramètres et état d’implémentation. Les effets restent dans
-`mythology-effects.js`, l’interface dans `mythology-ui.js`.
+Les renforts sont répartis en quatre classes pour le futur arbre de compétences.
+Le grimoire, les cartes tirées et le stock affichent ces classes. Chaque
+pouvoir conserve ses règles et ses cibles.
+
+| Classe | Légendes |
+| --- | --- |
+| Attaque | Le Lion de Roccapina, U Surpatore, U Lupu Mannaru, I Lacramanti |
+| Défense | U Mazzeru, Anima in Pena, L’Orcu, A Mumma, A Squadra d’Arozza |
+| Enchantement | A Strega, U Diavule, A Strega Bianca, Œil de Sainte-Lucie |
+| Ressource et utilitaire | U Stregu, A Fata, U Magu, U Fullettu |
+
+Les dix-sept fiches résident dans `mythology-data.js` avec leurs identifiants,
+alias, classes, illustrations, couleurs, descriptions, cibles, paramètres et
+état d’implémentation. Les effets restent dans `mythology-effects.js` et
+l’interface dans `mythology-ui.js`.
 
 Les valeurs confirmées et provisoires sont centralisées dans
 `Config.reinforcementPowers`. TEMP_BALANCE_VALUE : vitesses chiffrées
@@ -1869,7 +1886,7 @@ Tant qu’un personnage ennemi non marqué se trouve sur le terrain, U Mazzeru r
 
 La flèche applique **15 dégâts et Mauvais Présage à l’impact**. La marque ne se cumule pas. Elle affiche le logo fourni en petit sous les pieds du personnage et colore **les 15 % gauches de sa barre de vie en rouge**. Dès que ses PV courants sont **inférieurs ou égaux à 15 % de ses PV maximum actuels**, il meurt instantanément. Le seuil se recalcule avec les équipements et changements de PV maximum. La marque suit les rappels et changements de tâche ; elle disparaît à la mort. Les protections humaines existantes restent applicables avant une mort effective.
 
-**Règle précisée par le concepteur, 12 novembre 2026 :** quand **un ennemi marqué meurt, quelle que soit la cause**, **le personnage qui a appliqué cette marque** gagne **+15 PV maximum** : U Mazzeru ou U Surpatore vampire. Le gain revient uniquement à cet auteur encore vivant, une seule fois par décès, **sans soin immédiat** et sans plafond ajouté. Une brève pulsation rouge sur sa barre de vie et « +15 PV max » signalent ce gain. La marque ne se cumulant pas, un coup ultérieur d’un autre invocateur ne remplace pas son auteur. Une flèche conserve l’identité de son tireur durant le vol ; si celui-ci meurt, aucun autre invocateur ne récupère son bonus. L’identité de l’auteur reste conservée lors des déploiements, rappels et snapshots de la victime. Cette règle remplace l’ancien partage provisoire entre tous les Mazzeri alliés.
+**Règle précisée par le concepteur, 12 novembre 2026, et mise à jour le 23 novembre 2026 :** quand **un ennemi marqué meurt, quelle que soit la cause**, **le personnage qui a appliqué cette marque** gagne **+15 PV maximum et +15 PV courants immédiatement**. U Mazzeru et U Surpatore vampire touchent ce gain uniquement pour leurs propres marques, s’ils sont encore vivants. Le gain s’applique une seule fois par décès, sans plafond ajouté. Une brève pulsation rouge sur la barre de vie et « +15 PV max et +15 PV » signalent le gain. La marque ne se cumulant pas, un coup ultérieur d’un autre invocateur ne remplace pas son auteur. Une flèche conserve l’identité de son tireur durant le vol ; si celui-ci meurt, aucun autre invocateur ne récupère son bonus. L’identité de l’auteur reste conservée lors des déploiements, rappels et snapshots de la victime. Cette règle remplace l’ancien partage provisoire entre tous les Mazzeri alliés.
 
 Quand il n’y a plus d’ennemi non marqué sur le terrain, U Mazzeru avance et combat comme l’archer sur sa colonne, y compris contre le village à portée. Il conserve ses **15 unités de portée, 15 dégâts par flèche et un tir toutes les 9 s**. Les personnages à l’abri restent exclus de ses cibles. Dès qu’un ennemi non marqué arrive sur le terrain, U Mazzeru s’arrête à sa position actuelle et reprend les tirs globaux.
 
@@ -1887,6 +1904,8 @@ Les tirs, vols des flèches, exécutions et pulsations respectent préparation, 
 * **U Stregu** : rendement d’une région alliée multiplié par deux, **120 s**.
 
 Ces effets réutilisent les calculs existants de production.
+
+**Ajout du concepteur — 23 novembre 2026 : effet visuel de U Stregu.** Pendant toute la bénédiction, **deux lueurs bleues** (couleur de la carte U Stregu) tournent autour de **chaque champ et de chaque élevage** de la région bénie, suivies d’une courte traînée. Les emplacements vides n’en ont pas, et les autres régions non plus. Les lueurs s’arrêtent en pause et disparaissent à la fin des 120 s. Elles existent en 3D (vue PC et plateau VR/MR) et en 2D, ne gênent pas la sélection et ne changent aucune règle.
 
 ---
 
@@ -1969,19 +1988,19 @@ La protection utilise une lueur verte et dorée.
 
 # 73. AUTRES RENFORTS CONFIRMÉS
 
-| Renfort | Catégorie | Pouvoir |
+| Renfort | Classe | Pouvoir |
 | --- | --- | --- |
-| A Fata | terrain | Place une rivière dans la région choisie ; vitesse de pêche +25 %. |
-| L’Orcu | invocation | 200 PV, 30 dégâts, extrêmement lent, dans la région choisie. |
-| Le Lion de Roccapina | invocation | 145 PV, 25 dégâts par coup ; regroupe les guerriers, ravageurs et archers alliés déployés dans sa colonne, à avancement identique. |
-| U Magu | enchantement | Uniquement le prochain habitant de chaque village allié : statistiques ×2, taille +50 %, aura violette et dorée. |
-| U Surpatore | invocation | Sanglier qui, à sa mort, devient un vampire de 40 PV et 11 dégâts, rapide. |
-| U Lupu Mannaru | invocation | Transforme un habitant sans tâche ni métier, sinon le prochain nouveau-né ; 60 PV, 20 dégâts, propriétés du Ravageur, structures uniquement. |
-| Anima in Pena | invocation | Une âme par mort allié de la colonne ; 1 PV, 1 DPS, tâches possibles, métiers interdits. |
-| A Mumma | enchantement | Fait repartir les intrus ennemis présents dans tous les territoires alliés. |
-| I Lacramanti | enchantement | Humains alliés présents sur la colonne : +2 PV et +1 dégât par mort allié depuis le début sur cette colonne ; pas les légendes. |
-| U Fullettu | invocation | Cinq follets aléatoirement sur les terres alliées, 20 PV, 0 dégât, très rapides ; ressources ennemies transférées directement à la banque locale alliée. |
-| Œil de Sainte-Lucie | vision | Révèle toutes les statistiques des villages ennemis jusqu’à la fin de la partie : population, disponibilités, stocks, niveau et bâtiments. |
+| A Fata | Ressource et utilitaire | Place une rivière dans la région choisie ; vitesse de pêche +25 %. |
+| L’Orcu | Défense | 200 PV, 30 dégâts, extrêmement lent, dans la région choisie. |
+| Le Lion de Roccapina | Attaque | 145 PV, 25 dégâts par coup ; regroupe les guerriers, ravageurs et archers alliés déployés dans sa colonne, à avancement identique. |
+| U Magu | Ressource et utilitaire | Uniquement le prochain habitant de chaque village allié : statistiques ×2, taille +50 %, aura violette et dorée. |
+| U Surpatore | Attaque | Sanglier qui, à sa mort, devient un vampire de 40 PV et 11 dégâts, rapide. |
+| U Lupu Mannaru | Attaque | Transforme un habitant sans tâche ni métier, sinon le prochain nouveau-né ; 60 PV, 20 dégâts, propriétés du Ravageur, structures uniquement. |
+| Anima in Pena | Défense | Une âme par mort allié de la colonne ; 1 PV, 1 DPS, tâches possibles, métiers interdits. |
+| A Mumma | Défense | Fait repartir les intrus ennemis présents dans tous les territoires alliés. |
+| I Lacramanti | Attaque | Humains alliés présents sur la colonne : +2 PV et +1 dégât par mort allié depuis le début sur cette colonne ; pas les légendes. |
+| U Fullettu | Ressource et utilitaire | Cinq follets aléatoirement sur les terres alliées, 20 PV, 0 dégât, très rapides ; ressources ennemies transférées directement à la banque locale alliée. |
+| Œil de Sainte-Lucie | Enchantement | Révèle toutes les statistiques des villages ennemis jusqu’à la fin de la partie : population, disponibilités, stocks, niveau et bâtiments. |
 
 Au placement validé d’**Anima in Pena**, la voix fournie par le concepteur
 joue une fois par invocation, selon le réglage sonore. Le MP3 utilisé dans
@@ -2028,6 +2047,8 @@ L'économie continue également pendant le combat.
 La détection réutilise la valeur temporaire existante de **4,5 unités**, portée à la portée d’attaque si elle est supérieure (**15 pour le chasseur**). Les distances de détection et de frappe sont calculées dans le plan du plateau depuis les positions réelles des personnages, y compris leurs décalages latéraux ; le pêcheur utilise sa place réelle sur la rive. Le rayon est exprimé dans les unités de combat existantes, converties par `boardProjection.positionScale`. Une troupe en attaque se dirige vers un ennemi détecté à proximité, même situé derrière elle, puis reprend sa progression après le combat. Les dégâts, cadences, tirs à l’arc, priorité du sanglier sur les cultures et riposte des villages restent inchangés.
 
 **PV des cultures :** chaque culture possède une jauge circulaire à son pied, en 3D et en 2D. Le cercle complet correspond aux PV maximum ; l’arc diminue avec les dégâts et passe du vert au jaune puis au rouge. Il se met à jour sans remplacer le modèle et disparaît avec la culture détruite. Les 200 PV et l’absence de soin lors d’une amélioration restent inchangés.
+
+**Ajout du concepteur — 23 novembre 2026 : PV des élevages et parcelles rondes.** Chaque élevage possède la même jauge circulaire de PV que les cultures, en 3D et en 2D : cercle complet aux PV maximum du troupeau, arc qui diminue avec les dégâts, vert puis jaune puis rouge, disparition avec l’élevage. Les champs (blé, châtaigneraie, vignoble) et les enclos (chèvres, cochons, vaches) ont une emprise ronde qui remplit exactement la pastille ronde de leur slot : sol et sillons coupés au cercle, clôture ronde avec portillon pour les enclos. Sur un emplacement réservé aux animaux, la clôture de l’emplacement vide s’efface au profit de celle de l’enclos. Purement visuel : PV, dégâts, effectifs et règles des slots restent inchangés.
 
 Chaque habitant qui attaque un village adverse vivant subit une riposte de **5 dégâts par seconde** tant qu'il reste en train de l'attaquer, y compris entre ses coups. Chaque assaillant reçoit ces dégâts individuellement. Il n'en subit pas pendant son trajet, sa redirection, une défense ou un combat contre une unité. La riposte s'arrête à la destruction du village. Les dégâts par seconde sont désormais appliqués sous forme d'**un impact toutes les secondes**, et non de petites fractions à chaque image ; la même convention s'applique notamment aux 8 dégâts/sec du Sanglier. Les impacts s'arrêtent en pause, peuvent tuer l'assaillant et retirer cet habitant de sa population d'origine. Les coups et la riposte d'un même instant sont résolus simultanément.
 
@@ -2824,11 +2845,12 @@ de la partie et reste distincte de la future cinématique du tutoriel décrite e
 section 93.
 
 L’onglet Jouer se présente comme une armurerie, sur une illustration dédiée.
-Format, Multijoueur et Entraînement occupent trois panneaux de même largeur et
-de même hauteur, alignés sur ordinateur et empilés sur mobile. Seuls les libellés
+Format, Multijoueur, Entraînement et Légende occupent quatre panneaux de même
+largeur et de même hauteur, alignés sur grand écran et empilés sur mobile. Seuls les libellés
 et informations de choix utiles sont affichés. Le format reste 2 camps ou
 4 camps par joueur. Ces accès conservent leurs destinations :
-choix local/salon pour le multijoueur, préparation contre l’IA pour l’entraînement.
+choix local/salon pour le multijoueur, préparation contre l’IA pour Entraînement
+et Légende. Le mode Légende propose des tirages illimités selon le §60.
 L’écran multijoueur s’affiche au-dessus du décor ; Retour ferme un éventuel
 salon en cours et rétablit le choix des modes.
 

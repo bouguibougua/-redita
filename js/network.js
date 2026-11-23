@@ -8,6 +8,7 @@
   let roomCode = null;
   let handlers = {};
   let format = E.Config.defaultFormat;
+  let unlimitedLegendDraws = false;
   let legendCollection = null;
 
   function selectFormat(value) {
@@ -29,21 +30,23 @@
     return `<div class="play-lobby">
       <div class="play-layout">
         <section class="play-format-panel play-main-panel" aria-labelledby="play-format-title">
-          <span class="play-panel-index" aria-hidden="true">01</span>
           <span class="play-mode-emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="m8 13 16-6 16 6 16-6v44l-16 6-16-6-16 6V13ZM24 7v44M40 13v44"/></svg></span>
           <h3 id="play-format-title">Format</h3><p class="play-mode-meta">Camps par joueur</p>
           ${formatChoices()}
         </section>
             <button id="open-multiplayer" class="play-mode-card play-main-panel multiplayer" type="button">
-              <span class="play-panel-index" aria-hidden="true">02</span>
               <span class="play-mode-emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M13 8 45 40 40 45 8 13V8h5ZM51 8 19 40 24 45 56 13V8h-5ZM34 43l13-13M21 34l13-13M44 44l8 8M12 52l8-8M47 55l8-8M9 47l8 8"/></svg></span>
               <strong>Multijoueur</strong><span class="play-mode-meta">Deux joueurs · local ou en ligne</span>
               <span class="play-mode-action">Choisir une partie <span aria-hidden="true">↗</span></span>
             </button>
             <button id="training-button" class="play-mode-card play-main-panel training" type="button">
-              <span class="play-panel-index" aria-hidden="true">03</span>
               <span class="play-mode-emblem" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="30" cy="34" r="21"/><circle cx="30" cy="34" r="13"/><circle cx="30" cy="34" r="5"/><path d="m30 34 23-23M46 18V9l9-5v10l5 4-9 5h-9"/></svg></span>
               <strong>Entraînement</strong><span class="play-mode-meta">Un joueur · contre l’IA</span>
+              <span class="play-mode-action">Préparer la partie <span aria-hidden="true">↗</span></span>
+            </button>
+            <button id="legend-mode-button" class="play-mode-card play-main-panel legend-mode" type="button">
+              <span class="play-mode-emblem" aria-hidden="true"><span class="play-legend-crystal"></span></span>
+              <strong>Légende</strong><span class="play-mode-meta">Contre l’IA · Tirages illimités</span>
               <span class="play-mode-action">Préparer la partie <span aria-hidden="true">↗</span></span>
             </button>
       </div>
@@ -77,11 +80,13 @@
   }
 
   function startMode(nextMode, nextFormat = format) {
-    if (mode !== "pending" || !["solo", "local"].includes(nextMode)) return false;
+    if (mode !== "pending" || !["solo", "local", "legend"].includes(nextMode)) return false;
     if (!selectFormat(nextFormat)) return false;
-    mode = nextMode; playerId = nextMode === "solo" ? "red" : null; roomCode = null;
+    unlimitedLegendDraws = nextMode === "legend";
+    mode = unlimitedLegendDraws ? "solo" : nextMode; playerId = mode === "solo" ? "red" : null; roomCode = null;
     showGame();
     handlers.onReady?.({ mode, playerId, roomCode, format });
+    if (unlimitedLegendDraws) setStatus("Mode Légende · vous jouez Rouge contre l’IA · tirages illimités");
     return true;
   }
 
@@ -159,6 +164,7 @@
         bindFormats(subContent);
         document.querySelector("#open-multiplayer").addEventListener("click", () => { sub.hidden = true; document.querySelector("#connection-screen").hidden = false; selectFormat(format); });
         document.querySelector("#training-button").addEventListener("click", () => { startMode("solo"); setStatus("Mode entraînement · vous jouez Rouge contre l’IA"); });
+        document.querySelector("#legend-mode-button").addEventListener("click", () => startMode("legend"));
       } else if (screen === "legends") {
         subTitle.textContent = "Les légendes de Corse";
         legendCollection = E.MythologyUI.mountCollection(subContent);
@@ -217,6 +223,7 @@
     socket = null;
     if (previous && previous.readyState < WebSocket.CLOSING) previous.close();
     mode = "pending"; playerId = null; roomCode = null;
+    unlimitedLegendDraws = false;
     document.querySelector("#created-room").hidden = true;
     document.querySelector(".connection-actions").hidden = false;
     document.querySelector(".join-room").hidden = false;
@@ -236,5 +243,5 @@
     socket.send(JSON.stringify({ type: 'mythology-result', activationId, accepted: result.accepted, reason: result.reason })); return true;
   }
 
-  E.Network = { init, sendState, sendCommand, selectReinforcement, activateReinforcement, finishReinforcement, startMode, selectFormat, leaveRoom, get format() { return format; }, get mode() { return mode; }, get playerId() { return playerId; }, get roomCode() { return roomCode; } };
+  E.Network = { init, sendState, sendCommand, selectReinforcement, activateReinforcement, finishReinforcement, startMode, selectFormat, leaveRoom, get format() { return format; }, get mode() { return mode; }, get playerId() { return playerId; }, get roomCode() { return roomCode; }, get unlimitedLegendDraws() { return unlimitedLegendDraws; } };
 }());

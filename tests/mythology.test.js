@@ -19,6 +19,20 @@ test('seventeen real high-definition individual illustrations replace all missin
   assert.equal(E.Mythology.getIllustration(legend.id,'right').mirrored,true);
  }
 });
+test('all legends are assigned to the four classes for the future skill tree', () => {
+ const E = fixture();
+ const groups = {
+  attaque: ['lion-roccapina', 'u-surpatore', 'u-lupu-mannaru', 'i-lacrimenti'],
+  defense: ['u-mazzeru', 'anima-in-pena', 'l-orcu', 'a-mumma', 'squadra-arozza'],
+  enchantement: ['a-stregha', 'u-diavulu', 'a-stregha-bianca', 'oeil-sainte-lucie'],
+  'ressource-utilitaire': ['u-stregu', 'a-fata', 'u-magu', 'u-fullettu']
+ };
+ assert.deepEqual(json(E.Mythology.categories), Object.keys(groups));
+ for (const [category, ids] of Object.entries(groups)) {
+  const actual = Array.from(E.Mythology.all.filter(legend => legend.gameplay.category === category), legend => legend.id);
+  assert.deepEqual(actual.sort(), ids.sort());
+ }
+});
 test('an explicit reversed illustration takes precedence and missing files are never guessed',()=>{
  const E=fixture(),normal=E.Mythology.all[0].visuals.normal,reversed=E.Mythology.all[1].visuals.normal;
  const r=E.Mythology.resolveIllustration({normal,reversed},'right');assert.equal(r.image,reversed);assert.equal(r.mirrored,false);

@@ -31,8 +31,8 @@ async function run() {
   }
   async function equalPanels(page) {
     const sizes = await page.evaluate("[...document.querySelectorAll('.play-main-panel')].map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height};})");
-    assert.equal(sizes.length, 3);
-    assert.ok(sizes.every(r => Math.abs(r.width-sizes[0].width)<1 && Math.abs(r.height-sizes[0].height)<1), 'Les trois panneaux ont la même largeur et la même hauteur');
+    assert.equal(sizes.length, 4);
+    assert.ok(sizes.every(r => Math.abs(r.width-sizes[0].width)<1 && Math.abs(r.height-sizes[0].height)<1), 'Les quatre panneaux ont la même largeur et la même hauteur');
   }
   async function checkPaintedButton(page) {
     const data = await screenshot(page, 'multiplayer-desktop');
@@ -55,6 +55,39 @@ async function run() {
     await click(host, '#training-button');
     await host.waitFor("Eredita.Network.mode==='solo'");
     assert.equal(await host.evaluate('Eredita.GameView.getState().format'), 'simplified');
+    assert.equal(await host.evaluate('Eredita.Network.unlimitedLegendDraws'), false);
+
+    await openArmory(host);
+    assert.equal(await host.evaluate(`(() => {
+      const training = document.querySelector('#training-button').getBoundingClientRect();
+      const legend = document.querySelector('#legend-mode-button').getBoundingClientRect();
+      return training.right < legend.left && training.top === legend.top;
+    })()`), true);
+    await click(host, '.play-lobby [data-match-format="classic"]');
+    await click(host, '#legend-mode-button');
+    await host.waitFor("Eredita.Network.mode==='solo' && Eredita.Network.unlimitedLegendDraws");
+    const setup = await host.evaluate(`(() => {
+      const state = Eredita.GameView.getState();
+      return [state.format, state.players.blue.setupConfirmed, Eredita.Network.playerId];
+    })()`);
+    assert.deepEqual(setup, ['classic', true, 'red']);
+    assert.match(await host.evaluate("document.querySelector('#session-status').textContent"), /Mode Légende/);
+    await click(host, '[data-setup-action="keep"][data-player="red"]');
+    await click(host, '#start-game');
+    const session = 'Eredita.MythologySession.diagnostics';
+    await host.waitFor(`${session}.privateView?.pending && ${session}.crystal?.ready`);
+    for (let count = 1; count <= 2; count++) {
+      const offer = await host.evaluate(`${session}.privateView.pending`);
+      await click(host, '.mythology-match-widget .mythology-crystal-stage');
+      await host.waitFor(`${session}.crystal.cardsProgress===1`);
+      await click(host, '.mythology-match-widget [data-side="left"].mythology-choice');
+      await host.waitFor(`${session}.privateView.selections.length===${count} && !${session}.crystal.started`);
+      assert.notEqual(await host.evaluate(`${session}.privateView.pending.id`), offer.id);
+      assert.equal(await host.evaluate(`${session}.privateView.pendingCount`), 1);
+    }
+    assert.ok(await host.evaluate('Eredita.GameView.getState().preparationRemaining>0'), 'Les deux tirages sont accessibles dès la préparation');
+    await host.evaluate('Eredita.GameView.returnToLobby()');
+    assert.equal(await host.evaluate('Eredita.Network.unlimitedLegendDraws'), false);
 
     await openArmory(host); await click(host, '#open-multiplayer');
     await host.waitFor("!document.querySelector('#connection-screen').hidden");
@@ -109,6 +142,10 @@ async function run() {
     await openArmory(mobile); await equalPanels(mobile);
     assert.equal(await mobile.evaluate('document.documentElement.scrollWidth<=innerWidth'), true);
     await screenshot(mobile, 'armory-mobile');
+    await click(mobile, '#legend-mode-button');
+    await mobile.waitFor('Eredita.Network.unlimitedLegendDraws');
+    await mobile.evaluate('Eredita.GameView.returnToLobby()');
+    await mobile.click('[data-menu-screen="play"]');
     await click(mobile, '#open-multiplayer');
     await screenshot(mobile, 'multiplayer-mobile');
     for (const selector of ['#play-solo','#play-local','#create-online','#join-online','#connection-back']) {
@@ -116,7 +153,7 @@ async function run() {
     }
     await click(mobile, '#play-local'); await mobile.waitFor("Eredita.Network.mode==='local'");
     for (const page of pages) { assert.deepEqual(page.errors, []); assert.deepEqual(page.badResponses, []); }
-    console.log('Armurerie : panneaux identiques, rendu visible du multijoueur, tous les boutons, clavier, mobile, annulation de salon et connexion réelle hôte/invité validés.');
+    console.log('Armurerie : quatre panneaux, mode Légende et tirages successifs, clavier, mobile, annulation de salon et connexion réelle hôte/invité validés.');
   } finally { await browser?.close(); server.kill(); }
 }
 run().catch(error => { console.error(error); process.exitCode=1; });

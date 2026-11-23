@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const E = window.Eredita;
-  const categoryLabels = { invocation: 'Invocation', enchantement: 'Enchantement', terrain: 'Terrain', vision: 'Vision' };
+  const categoryLabel = category => E.Mythology.categoryLabels[category] || 'Classe à définir';
   function element(tag, className, text) {
     const node = document.createElement(tag); node.className = className;
     if (text !== undefined) node.textContent = text;
@@ -47,10 +47,10 @@
     svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
     svg.classList.add('mythology-category-icon');
     const paths = {
-      vision: 'M2 12 Q12 0 22 12 Q12 24 2 12 M15 12 A3 3 0 1 1 9 12 A3 3 0 1 1 15 12',
-      invocation: 'M12 2 L15 9 L22 12 L15 15 L12 22 L9 15 L2 12 L9 9 Z',
+      attaque: 'M21 3 L20 9 L10 19 L5 14 L15 4 Z M3 12 L12 21 M7 17 L3 21',
+      defense: 'M12 2 L21 6 V12 C21 17 17 20 12 22 C7 20 3 17 3 12 V6 Z M12 7 V17',
       enchantement: 'M12 2 L20 7 L20 17 L12 22 L4 17 L4 7 Z M12 6 L12 18 M8 10 L16 14 M8 14 L16 10',
-      terrain: 'M2 20 L9 5 L13 13 L16 8 L22 20 Z M6 12 L9 14 L12 11'
+      'ressource-utilitaire': 'M6 21 C5 11 10 5 21 3 C21 14 15 20 8 18 M4 22 L16 10'
     };
     const path = document.createElementNS(ns, 'path');
     path.setAttribute('d', paths[category] || 'M12 4 L20 12 L12 20 L4 12 Z M12 8 L12 13 M12 16 L12 17');
@@ -79,7 +79,7 @@
     const heading = element('header', 'mythology-heading');
     const category = element('span', 'mythology-category');
     if (variant === 'choice') category.append(categoryIcon(gameplay.category));
-    category.append(document.createTextNode(categoryLabels[gameplay.category] || 'Catégorie à définir'));
+    category.append(document.createTextNode(categoryLabel(gameplay.category)));
     heading.append(element('h3', 'mythology-name', legend.name), category);
     const description = variant === 'choice' ? gameplay.shortDescription || gameplay.description?.split(/(?<=[.!?])\s/)[0] : gameplay.displayDescription || gameplay.description;
     card.append(heading, createIllustration(id, side),
@@ -105,7 +105,7 @@
     if (variant === 'choice') {
       card.classList.add('mythology-choice'); card.setAttribute('role', 'button');
       card.tabIndex = 0; card.setAttribute('aria-pressed', 'false');
-      card.setAttribute('aria-label', `${legend.name} · ${categoryLabels[gameplay.category] || 'Catégorie à définir'}`);
+      card.setAttribute('aria-label', `${legend.name} · ${categoryLabel(gameplay.category)}`);
       addChoiceBorder(card, side);
     }
     return card;
@@ -353,7 +353,7 @@
     const navigation = element('div', 'mythology-codex-navigation');
     const sectionTitle = element('p', 'mythology-codex-label', 'EXPLORER LE GRIMOIRE');
     const filters = element('div', 'mythology-codex-filters');
-    filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Filtrer les légendes par catégorie');
+    filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Filtrer les légendes par classe');
     const collection = element('section', 'mythology-collection');
     collection.setAttribute('aria-label', `Les ${E.Mythology.all.length} légendes de Corse`);
     const entries = new Map();
@@ -479,12 +479,12 @@
       const card = createCard(legend.id);
       card.classList.add('mythology-roster-card');
       card.setAttribute('role', 'button'); card.tabIndex = 0;
-      card.setAttribute('aria-label', legend.name + ' · ' + categoryLabels[legend.gameplay.category]);
+      card.setAttribute('aria-label', legend.name + ' · ' + categoryLabel(legend.gameplay.category));
       card.setAttribute('aria-pressed', 'false');
       entries.set(legend.id, card); collection.append(card);
     });
     for (const category of ['all', ...E.Mythology.categories]) {
-      const button = element('button', '', category === 'all' ? 'Toutes' : categoryLabels[category]);
+      const button = element('button', '', category === 'all' ? 'Toutes' : categoryLabel(category));
       button.type = 'button'; button.dataset.mythologyFilter = category;
       button.setAttribute('aria-pressed', String(category === 'all'));
       if (category !== 'all') button.prepend(categoryIcon(category));
@@ -530,7 +530,7 @@
     const available = selections.filter(selection => selection.status !== 'activated');
     if (!available.length) {
       const empty = element('div', 'mythology-stock-empty');
-      empty.append(categoryIcon('invocation'), element('strong', '', 'Le destin vous attend'),
+      empty.append(categoryIcon('enchantement'), element('strong', '', 'Le destin vous attend'),
         element('p', '', 'Les légendes choisies au cristal apparaîtront ici.'));
       list.append(empty);
     }
@@ -548,7 +548,7 @@
       row.setAttribute('aria-busy', String(pending));
       const frame = element('span', 'mythology-stock-frame');
       frame.append(createIllustration(legend.id, 'left'));
-      const category = element('span', 'mythology-stock-category', categoryLabels[legend.gameplay.category]);
+      const category = element('span', 'mythology-stock-category', categoryLabel(legend.gameplay.category));
       category.prepend(categoryIcon(legend.gameplay.category));
       row.append(frame, element('span', 'mythology-stock-name', legend.name), category);
       if (pending) row.append(element('span', 'mythology-stock-status', 'Validation…'));

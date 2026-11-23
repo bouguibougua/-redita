@@ -7,7 +7,7 @@ function fixture(){const c=vm.createContext({window:{},console});for(const n of 
 const tick=(E,s,n,dt=.05)=>{for(let i=0;i<n;i++)E.Combat.update(s,dt);};
 test('Mazzeru replaces vision, stays at spawn, shoots globally, hits after flight and respects nine seconds',()=>{
  const{E,s,cast,add}=fixture(),m=cast('u-mazzeru'),target=add('blue',3);const initial=m.position;
- assert.equal(E.Mythology.get('u-mazzeru').gameplay.category,'invocation');assert.equal(m.hp,45);assert.equal(m.damage,15);
+ assert.equal(E.Mythology.get('u-mazzeru').gameplay.category,'defense');assert.equal(m.hp,45);assert.equal(m.damage,15);
  E.Combat.update(s,.05);assert.equal(m.position,initial);assert.equal(target.hp,100);assert.equal(s.badOmen.projectiles.length,1);assert.equal(target.badOmen,undefined);
  tick(E,s,80);assert.equal(target.hp,85);assert.equal(target.badOmen.ownerId,'red');assert.equal(m.visualAttackSequence,1);
  add('blue',2);tick(E,s,99);assert.equal(m.visualAttackSequence,1);E.Combat.update(s,.1);assert.equal(m.visualAttackSequence,2);
@@ -18,11 +18,13 @@ test('nearest unmarked across columns takes priority over closer marked opponent
  assert.equal(s.badOmen.projectiles[0].targetKey,E.BadOmen.characters(s).find(t=>t.entity===far).key);assert.equal(m.position,20);
  E.BadOmen.applyMark(s,E.BadOmen.characters(s).find(t=>t.entity===far),m);near.position=90;far.position=90;E.Combat.update(s,.05);assert.ok(m.position>20);
 });
-test('15 percent execution is inclusive, max-only growth applies once to the living author of the mark',()=>{
+test('15 percent execution is inclusive and grants maximum and current HP once to the living author',()=>{
  const{E,s,cast,add}=fixture(),a=cast('u-mazzeru'),b=cast('u-mazzeru','red',1),enemyMaz=cast('u-mazzeru','blue'),victim=add();
+ a.hp=28;
  E.BadOmen.applyMark(s,E.BadOmen.characters(s).find(t=>t.entity===victim),a);victim.hp=15.01;E.Combat.settleDeaths(s);assert.ok(s.units.includes(victim));
- victim.hp=15;E.Combat.settleDeaths(s);assert.ok(!s.units.includes(victim));assert.equal(a.maxHp,60);assert.equal(b.maxHp,45);assert.equal(a.hp,45);assert.equal(enemyMaz.maxHp,45);E.Combat.settleDeaths(s);assert.equal(a.maxHp,60);
- const second=add();E.BadOmen.applyMark(s,E.BadOmen.characters(s).find(t=>t.entity===second),a);second.hp=0;E.Combat.settleDeaths(s);assert.equal(a.maxHp,75);assert.ok(a.omenGrowthTimer>0);
+ victim.hp=15;E.Combat.settleDeaths(s);assert.ok(!s.units.includes(victim));assert.equal(a.maxHp,60);assert.equal(a.hp,43);assert.equal(b.maxHp,45);assert.equal(b.hp,45);assert.equal(enemyMaz.maxHp,45);
+ E.Combat.settleDeaths(s);assert.equal(a.maxHp,60);assert.equal(a.hp,43);
+ const second=add();E.BadOmen.applyMark(s,E.BadOmen.characters(s).find(t=>t.entity===second),a);second.hp=0;E.Combat.settleDeaths(s);assert.equal(a.maxHp,75);assert.equal(a.hp,58);assert.ok(a.omenGrowthTimer>0);
 });
 test('workers are global targets; marks survive deployment/recall, threshold follows current max HP',()=>{
  const{E,s,cast}=fixture(),m=cast('u-mazzeru'),v=s.players.blue.villages[2],r=E.Economy.addResident(v,s);r.mission='agriculture';r.profession='agriculteur';r.workPosition=77;
@@ -78,8 +80,8 @@ test('pause/preparation freeze arrows, effects and growth; dead targets are not 
 
 test('Bianca prevents execution rewards while protection is active, then marked death pays once',()=>{
  const{E,s,cast,add}=fixture(),m=cast('u-mazzeru'),target=add();s.players.blue.mythologyProtectionUntil=60;
- E.BadOmen.applyMark(s,E.BadOmen.characters(s).find(t=>t.entity===target),m);target.hp=15;E.Combat.settleDeaths(s);assert.equal(target.hp,100);assert.equal(m.maxHp,45);assert.ok(target.badOmen);
- s.elapsed=60;target.hp=15;E.Combat.settleDeaths(s);assert.equal(m.maxHp,60);assert.ok(!s.units.includes(target));
+ E.BadOmen.applyMark(s,E.BadOmen.characters(s).find(t=>t.entity===target),m);target.hp=15;E.Combat.settleDeaths(s);assert.equal(target.hp,100);assert.equal(m.maxHp,45);assert.equal(m.hp,45);assert.ok(target.badOmen);
+ s.elapsed=60;target.hp=15;E.Combat.settleDeaths(s);assert.equal(m.maxHp,60);assert.equal(m.hp,60);assert.ok(!s.units.includes(target));
 });
 test('local resident death by another cause grants max HP; unmarked deaths and dead Mazzeri gain nothing',()=>{
  const{E,s,cast,add}=fixture(),m=cast('u-mazzeru'),dead=cast('u-mazzeru','red',1);dead.hp=0;E.Combat.settleDeaths(s);
@@ -115,12 +117,13 @@ test('marked independent animal execution rewards only once and is never registe
  assert.ok(!v.animals.includes(a));assert.equal(m.maxHp,60);assert.equal(s.mythology.deaths.at(-1).human,false);E.Combat.settleDeaths(s);assert.equal(m.maxHp,60);
 });
 
-test('vampire receives its own +15 max HP after its marked target dies to another cause; allied Mazzeru does not',()=>{
+test('vampire receives +15 maximum and current HP for its own mark even when the target dies to another cause',()=>{
  const {E,s,cast,add}=fixture(),v=cast('u-surpatore');v.hp=0;E.Combat.settleDeaths(s);const m=cast('u-mazzeru'),victim=add();
+ v.hp=23;
  v.position=50;victim.position=52.5;E.Combat.update(s,.05);assert.ok(victim.badOmen);const hp=v.hp;
  assert.ok(victim.badOmen.sourceKey.includes(v.id+':vampire'));
- victim.hp=0;E.Combat.settleDeaths(s);assert.equal(v.maxHp,55);assert.equal(v.hp,hp);assert.equal(m.maxHp,45);assert.ok(v.omenGrowthTimer>0);
- E.Combat.settleDeaths(s);assert.equal(v.maxHp,55);
+ victim.hp=0;E.Combat.settleDeaths(s);assert.equal(v.maxHp,55);assert.equal(v.hp,hp+15);assert.equal(m.maxHp,45);assert.equal(m.hp,45);assert.ok(v.omenGrowthTimer>0);
+ E.Combat.settleDeaths(s);assert.equal(v.maxHp,55);assert.equal(v.hp,hp+15);
 });
 test('a later hit cannot steal the existing mark or grant the reward to both appliers',()=>{
  const {E,s,cast,add}=fixture(),m=cast('u-mazzeru'),v=cast('u-surpatore');v.hp=0;E.Combat.settleDeaths(s);const target=add();

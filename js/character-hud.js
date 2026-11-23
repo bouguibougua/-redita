@@ -7,6 +7,10 @@
   const iconOf = person => person.mythologyLegendId==='u-mazzeru'?'🏹':E.Config.specialAnimals[person.animalType]?.icon || E.Config.professions[person.profession || 'habitant']?.icon || '👤';
 
   const getStats = (state, village, person) => E.Economy.residentStats(state, village, person);
+  function omenGainLabel() {
+    const gain = E.Config.badOmen.maxHpPerDeath;
+    return `+${gain} PV max et +${gain} PV`;
+  }
 
   function init(three) { THREE=three; planeGeometry=new THREE.PlaneGeometry(1,1);omenTexture=new THREE.TextureLoader().load(E.Config.badOmen.icon);omenTexture.colorSpace=THREE.SRGBColorSpace; }
   function texture(canvas) {
@@ -37,12 +41,15 @@
   function drawHealth(hud,hp,maxHp,allied,person) {
     const key=`${Math.ceil(hp)}/${Math.ceil(maxHp)}:${allied}:${Boolean(person.badOmen)}:${Math.ceil((person.omenGrowthTimer||0)*20)}`;if(hud.healthKey===key)return;hud.healthKey=key;
     const c=hud.canvas.getContext('2d'),color=allied?E.Config.characterHud.ally:E.Config.characterHud.enemy;c.clearRect(0,0,256,80);
-    c.font='bold 27px system-ui';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.strokeStyle='#101427';c.lineWidth=7;
-    c.strokeText(`${Math.ceil(Math.max(0,hp))}/${Math.ceil(maxHp)}`,128,22);c.fillStyle='#fff';c.fillText(`${Math.ceil(Math.max(0,hp))}/${Math.ceil(maxHp)}`,128,22);
+    const growing = person.omenGrowthTimer > 0;
+    const healthY = growing ? 29 : 22;
+    const healthLabel = `${Math.ceil(Math.max(0,hp))}/${Math.ceil(maxHp)}`;
+    c.font=growing?'bold 22px system-ui':'bold 27px system-ui';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.strokeStyle='#101427';c.lineWidth=7;
+    c.strokeText(healthLabel,128,healthY);c.fillStyle='#fff';c.fillText(healthLabel,128,healthY);
     c.beginPath();c.roundRect(9,43,238,25,12);c.fillStyle='#17243c';c.fill();c.lineWidth=4;c.strokeStyle='#091322';c.stroke();
     const width=Math.max(0,Math.min(1,hp/maxHp))*230;if(width){c.beginPath();c.roundRect(13,47,Math.max(2,width),17,8);c.fillStyle=color;c.fill();}
     if(person.badOmen){c.fillStyle='#e5232f';c.fillRect(13,47,230*E.Config.badOmen.thresholdRatio,17);c.strokeStyle='#ffbbbd';c.lineWidth=2;c.beginPath();c.moveTo(13+230*E.Config.badOmen.thresholdRatio,44);c.lineTo(13+230*E.Config.badOmen.thresholdRatio,66);c.stroke();}
-    if(person.omenGrowthTimer>0){const pulse=.3+.7*Math.abs(Math.sin(person.omenGrowthTimer*10));c.save();c.globalAlpha=pulse;c.strokeStyle='#ff2839';c.shadowColor='#ff2839';c.shadowBlur=14;c.lineWidth=5;c.strokeRect(8,42,240,27);c.font='bold 18px system-ui';c.fillStyle='#ff5965';c.textAlign='right';c.fillText('+'+E.Config.badOmen.maxHpPerDeath+' PV max',250,10);c.restore();}
+    if(growing){const pulse=.3+.7*Math.abs(Math.sin(person.omenGrowthTimer*10));c.save();c.globalAlpha=pulse;c.strokeStyle='#ff2839';c.shadowColor='#ff2839';c.shadowBlur=14;c.lineWidth=5;c.strokeRect(8,42,240,27);c.font='bold 16px system-ui';c.fillStyle='#ff5965';c.fillText(omenGainLabel(),128,9);c.restore();}
     hud.health.material.map.needsUpdate=true;
   }
   function sync(figure,person,allied) {
@@ -71,7 +78,7 @@
   }
   function html(person,allied) {
     const cfg=E.Config.characterHud,maxHp=Math.max(1,Number(person.maxHp)||1),hp=Math.max(0,Number(person.hp)||0),tool=person.isLegend?0:tierOf(person.tool),armor=person.isLegend?0:tierOf(person.armor,true);
-    return `<span class="character-floor ${allied?'allied':'enemy'} ${person.badOmen?'has-omen':''}" aria-hidden="true"><b>${person.badOmen?`<img class="omen-logo" src="${E.Config.badOmen.icon}" alt="Mauvais Présage">`:iconOf(person)}</b><i class="character-gear">${svg(false,cfg.tiers[tool])}${svg(true,cfg.tiers[armor])}</i></span>${hp>0&&(person.badOmen||hp<maxHp-.0001||person.omenGrowthTimer>0)?`<span class="character-hp ${allied?'allied':'enemy'} ${person.omenGrowthTimer>0?'omen-growth':''}" data-gain="+${E.Config.badOmen.maxHpPerDeath} PV max" role="meter" aria-label="Points de vie" aria-valuenow="${Math.ceil(hp)}" aria-valuemax="${Math.ceil(maxHp)}"><b>${Math.ceil(hp)}/${Math.ceil(maxHp)}</b><i style="width:${Math.min(1,hp/maxHp)*100}%"></i>${person.badOmen?`<em class="omen-threshold" style="width:${E.Config.badOmen.thresholdRatio*100}%"></em>`:""}</span>`:''}`;
+    return `<span class="character-floor ${allied?'allied':'enemy'} ${person.badOmen?'has-omen':''}" aria-hidden="true"><b>${person.badOmen?`<img class="omen-logo" src="${E.Config.badOmen.icon}" alt="Mauvais Présage">`:iconOf(person)}</b><i class="character-gear">${svg(false,cfg.tiers[tool])}${svg(true,cfg.tiers[armor])}</i></span>${hp>0&&(person.badOmen||hp<maxHp-.0001||person.omenGrowthTimer>0)?`<span class="character-hp ${allied?'allied':'enemy'} ${person.omenGrowthTimer>0?'omen-growth':''}" data-gain="${omenGainLabel()}" role="meter" aria-label="Points de vie" aria-valuenow="${Math.ceil(hp)}" aria-valuemax="${Math.ceil(maxHp)}"><b>${Math.ceil(hp)}/${Math.ceil(maxHp)}</b><i style="width:${Math.min(1,hp/maxHp)*100}%"></i>${person.badOmen?`<em class="omen-threshold" style="width:${E.Config.badOmen.thresholdRatio*100}%"></em>`:""}</span>`:''}`;
   }
   E.CharacterHUD={init,getStats,sync,dispose,html,tierOf};
 }());

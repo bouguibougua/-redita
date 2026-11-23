@@ -26,7 +26,12 @@
   }
   function start(state) {
     state.reinforcementEpoch = E.MythologyMatch.newEpoch();
-    if (!online()) { localAuthority = E.MythologyMatch.createAuthority(); localAuthority.sync(state); }
+    if (!online()) {
+      localAuthority = E.MythologyMatch.createAuthority({
+        unlimitedDraws: E.Network.mode === 'solo' && E.Network.unlimitedLegendDraws
+      });
+      localAuthority.sync(state);
+    }
     render(state);
   }
   function update(state) { if (['solo', 'local'].includes(E.Network.mode)) localAuthority?.sync(state); }

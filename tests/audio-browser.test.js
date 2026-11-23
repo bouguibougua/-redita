@@ -69,7 +69,7 @@ async function run() {
     await expectSound(page,'.mythology-roster-card[data-legend-id="u-mazzeru"]','page-turn.wav');
     await expectSound(page,'.mythology-roster-card[data-legend-id="u-magu"]','page-turn.wav');
     const count=await page.evaluate('effectCalls.length');
-    await click(page,'[data-mythology-filter="vision"]');
+    await click(page,'[data-mythology-filter="defense"]');
     await click(page,'[data-mythology-filter="all"]');
     assert.equal(await page.evaluate('effectCalls.length'),count,'Changer de filtre ne joue pas de page automatiquement');
     await page.evaluate('document.querySelector(\'.mythology-roster-card[data-legend-id="u-mazzeru"]\').focus()');
