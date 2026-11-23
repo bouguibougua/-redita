@@ -26,3 +26,7 @@ Fichiers dans `eredita3D` :
 - `logs/vaches-validation.json`, `vaches-build.log`, `vaches-browser-test.log`
 
 `npm run assets:vaches` régénère scènes, exports, aperçus et sprites WebP avec Blender 5.1.1 et Chrome locaux. `npm run test:vaches` vérifie le placement par l’interface, les naissances par le cycle économique, les achats, les trois variantes, les effectifs laitiers, l’abattage, le retrait du dernier animal, les trois biomes, les dimensions, le cache, les sprites 2D et le repli. Le rendu 3D est commun à WebXR ; les performances sur Quest 3 physique restent à mesurer.
+
+## Enclos rond — 23 novembre 2026
+
+Le sol et la clôture carrés ont été remplacés par un disque de 0,60 unité de diamètre (rayon 0,30) et une clôture ronde : 16 piquets, deux lisses circulaires et un portillon sur l’avant. L’enclos remplit ainsi exactement la pastille ronde du slot. L’abri, l’abreuvoir et la mangeoire sont ramenés dans le cercle. Sur un emplacement réservé aux animaux, la vue PC efface la clôture de l’emplacement vide au profit de celle de l’enclos. Le module commun est `eredita3D/scripts/round_plot.py`. Le script vérifie que l’enclos reste dans ce disque. Effectifs, PV, lait et règles restent inchangés.

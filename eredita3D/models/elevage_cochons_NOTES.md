@@ -26,3 +26,7 @@ Fichiers dans `eredita3D` :
 - `logs/cochons-validation.json`, `cochons-build.log`, `cochons-browser-test.log`
 
 `npm run assets:cochons` régénère les scènes, GLB, aperçus et sprites WebP avec Blender 5.1.1 et Chrome locaux. `npm run test:cochons` vérifie le placement via l’interface, les naissances par le cycle économique, les achats, les trois variantes, les compteurs, l’abattage, le retrait du dernier animal, les trois biomes, le cache, les sprites et le repli. Le test des chèvres contrôle aussi leur cohabitation avec les nouveaux cochons. Le rendu 3D est commun à WebXR ; les performances sur Quest 3 physique restent à mesurer.
+
+## Enclos rond — 23 novembre 2026
+
+Le sol et la clôture carrés ont été remplacés par un disque de 0,60 unité de diamètre (rayon 0,30) et une clôture ronde : 16 piquets, deux lisses circulaires et un portillon sur l’avant. L’enclos remplit ainsi exactement la pastille ronde du slot. L’abri, l’abreuvoir et la mangeoire sont ramenés dans le cercle. Sur un emplacement réservé aux animaux, la vue PC efface la clôture de l’emplacement vide au profit de celle de l’enclos. Le module commun est `eredita3D/scripts/round_plot.py`. Le script vérifie que l’enclos reste dans ce disque. Effectifs, PV, lait et règles restent inchangés.

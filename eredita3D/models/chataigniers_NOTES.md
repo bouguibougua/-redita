@@ -25,3 +25,7 @@ Fichiers dans `eredita3D` :
 - `logs/chataigniers-validation.json` : mesures des exports.
 
 Depuis la racine du projet, `npm run assets:chataigniers` régénère les modèles et les sprites WebP avec Blender et Chrome locaux. `npm run test:chataigniers` vérifie les trois tailles, les améliorations N1/N2/N3 indépendantes et le retour au N1 après replantation, les restrictions de biome, la transparence des sprites, la géométrie partagée et le repli si un modèle manque. Les tests XR utilisent une API simulée ; les performances sur Quest 3 physique restent à mesurer.
+
+## Parcelle ronde — 23 novembre 2026
+
+Le socle carré a été remplacé par un disque de 0,60 unité de diamètre (rayon 0,30), qui remplit exactement la pastille ronde du slot sans déborder sur sa bordure de pierres en version PC. Les cailloux, les feuilles et les bogues tombées sont semés dans le cercle. Le module commun est `eredita3D/scripts/round_plot.py`. Le script vérifie que l’emprise reste dans ce disque. Prix, rendement, PV et règles restent inchangés.

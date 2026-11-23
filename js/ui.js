@@ -841,6 +841,10 @@
           const hp = slotButton.querySelector("[data-herd-hp]");
           if (count) count.textContent = slot.content.count;
           if (hp) hp.textContent = Math.ceil(slot.content.hp);
+          // Même jauge circulaire que les cultures (variables CSS partagées --crop-health*).
+          const ratio = slot.content.maxHp > 0 ? Math.max(0, Math.min(1, slot.content.hp / slot.content.maxHp)) : 0;
+          slotButton.style.setProperty('--crop-health', `${ratio * 100}%`);
+          slotButton.style.setProperty('--crop-health-color', ratio > .5 ? '#77d580' : ratio > .25 ? '#eac15a' : '#e86956');
           slotButton.title = `${E.Livestock.get(slot.content.type).label} · ${slot.content.count} animaux · ${Math.ceil(slot.content.hp)} PV`;
         });
       });

@@ -2,39 +2,39 @@
   {
     "variant": "petit",
     "preview_animals": 1,
-    "triangles": 2098,
-    "bytes": 203444,
+    "triangles": 3226,
+    "bytes": 287108,
     "materials": 2,
     "dimensions_three": [
-      0.47200000286102295,
+      0.6000000238418579,
       0.19571469724178314,
-      0.47200000286102295
+      0.6000000238418579
     ],
     "goat_prototype_triangles": 962
   },
   {
     "variant": "moyen",
     "preview_animals": 3,
-    "triangles": 4242,
-    "bytes": 401360,
+    "triangles": 5370,
+    "bytes": 485024,
     "materials": 2,
     "dimensions_three": [
-      0.5019999742507935,
+      0.6000000238418579,
       0.22930000722408295,
-      0.5019999742507935
+      0.6000000238418579
     ],
     "goat_prototype_triangles": 962
   },
   {
     "variant": "grand",
     "preview_animals": 6,
-    "triangles": 7128,
-    "bytes": 672936,
+    "triangles": 8256,
+    "bytes": 756600,
     "materials": 2,
     "dimensions_three": [
-      0.5320000052452087,
+      0.6000000238418579,
       0.22930000722408295,
-      0.5320000052452087
+      0.6000000238418579
     ],
     "goat_prototype_triangles": 962
   }

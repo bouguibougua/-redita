@@ -2,39 +2,39 @@
   {
     "variant": "petit",
     "trees": 1,
-    "triangles": 3484,
-    "bytes": 370868,
+    "triangles": 3756,
+    "bytes": 389264,
     "materials": 2,
     "dimensions_three": [
-      0.5,
+      0.6000000238418579,
       0.4519999921321869,
-      0.5
+      0.6000000238418579
     ],
     "runtime_batches": 2
   },
   {
     "variant": "moyen",
     "trees": 2,
-    "triangles": 5512,
-    "bytes": 579608,
+    "triangles": 5784,
+    "bytes": 598008,
     "materials": 2,
     "dimensions_three": [
-      0.5,
+      0.6000000238418579,
       0.5820000171661377,
-      0.5
+      0.6000000238418579
     ],
     "runtime_batches": 2
   },
   {
     "variant": "grand",
     "trees": 3,
-    "triangles": 7540,
-    "bytes": 788336,
+    "triangles": 7812,
+    "bytes": 806736,
     "materials": 2,
     "dimensions_three": [
-      0.5,
+      0.6000000238418579,
       0.7020000219345093,
-      0.509559839963913
+      0.6000000238418579
     ],
     "runtime_batches": 2
   }

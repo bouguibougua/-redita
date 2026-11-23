@@ -69,7 +69,7 @@ const {startStaticServer, startBrowser} = require('../scripts/export-menu-gif');
         opaque:a.children.every(m=>!m.material.transparent&&!m.material.map&&m.material.vertexColors)};
     })()`);
     assert.ok(geometry.shared && geometry.separate && geometry.opaque);
-    assert.ok(Math.abs(geometry.size[0]-.48)<.0001 && Math.abs(geometry.size[2]-.48)<.0001);
+    assert.ok(Math.abs(geometry.size[0]-.60)<.0001 && Math.abs(geometry.size[2]-.60)<.0001,'Parcelle ronde de la pastille du slot');
     assert.ok(geometry.heights[0]>geometry.heights[1] && geometry.heights[1]>geometry.heights[2]);
     const before = await p.evaluate('JSON.stringify(wState)');
     await p.evaluate('Eredita.Board3D.update(wState,true);Eredita.Board3D.setXRPreview(true);Eredita.Board3D.setXRPreview(false)');

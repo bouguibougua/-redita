@@ -4,8 +4,11 @@ Blender/bpy ; les effectifs, naissances, traite et abattages restent gérés par
 from pathlib import Path
 import bpy, bmesh, math, random, json, struct
 from mathutils import Vector
+import sys
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from round_plot import SOIL_RADIUS,FENCE_RADIUS,disc,scatter,ring_points,outside  # noqa: E402
 for folder in ('models','exports','previews','logs'):(ROOT/folder).mkdir(parents=True,exist_ok=True)
 
 def linear(v):
@@ -95,19 +98,17 @@ def cow(batch):
     tube(batch,points,[.002]*13,(.32,.20,.10),4)
     ellipsoid(batch,(.070,0,.122),(.007,.006,.007),(.64,.48,.23))
 
-def fence(batch,half):
-    wood=(.40,.29,.17)
-    for x in (-half,0,half):
-        for y in (-half,half):
-            tube(batch,[(x,y,.022),(x+.002,y,.13)],[.009,.007],wood,5)
-    for x in (-half,half):
-        tube(batch,[(x,0,.022),(x,0,.13)],[.009,.007],wood,5)
-    for z in (.065,.104):
-        for y in (-half,half):tube(batch,[(-half,y,z),(half,y,z+.003)],[.004,.004],wood,4)
-        for x in (-half,half):tube(batch,[(x,-half,z),(x,half,z)],[.004,.004],wood,4)
-    # Battant de porte sur l'avant, avec son entretoise diagonale.
-    for x in (-.055,.055):tube(batch,[(x,-half-.003,.035),(x,-half-.003,.12)],[.005,.005],(.48,.35,.20),4)
-    tube(batch,[(-.055,-half-.005,.045),(.055,-half-.005,.11)],[.0035,.0035],wood,4)
+def fence(batch):
+    # Clôture ronde : piquets sur le cercle, deux lisses circulaires, portillon sur l'avant.
+    wood=(.40,.29,.17);r=FENCE_RADIUS
+    for i in range(16):
+        a=(i+.5)*math.tau/16;x,y=r*math.cos(a),r*math.sin(a)
+        tube(batch,[(x,y,.022),(x*1.007,y*1.007,.13)],[.009,.007],wood,5)
+    for z in (.065,.104):tube(batch,ring_points(r,z,48),[.004]*49,wood,4)
+    # Battant de porte sur l'avant, posé contre la clôture, avec son entretoise diagonale.
+    gate=lambda a,z:((r+.006)*math.cos(-math.pi/2+a),(r+.006)*math.sin(-math.pi/2+a),z)
+    for a in (-.055/r,.055/r):tube(batch,[gate(a,.035),gate(a,.12)],[.005,.005],(.48,.35,.20),4)
+    tube(batch,[gate(-.055/r,.045),gate(.055/r,.11)],[.0035,.0035],wood,4)
 
 def trough(batch,x,y):
     stone=(.42,.44,.36)
@@ -117,7 +118,8 @@ def trough(batch,x,y):
     box(batch,(x,y,.044),(.073,.039,.005),(.23,.48,.47))
 
 def shelter(batch,large):
-    width=.22 if large else .18;cx=-.10;cy=.165
+    # Abri ramené dans le cercle de la clôture (débord du toit compris).
+    width=.20 if large else .17;cx=-.075;cy=.115
     for dx in (-width/2,width/2):
         for dy in (-.055,.055):tube(batch,[(cx+dx,cy+dy,.022),(cx+dx,cy+dy,.19+dy*.30)],[.009,.007],(.37,.26,.14),5)
     # Couverture de planches avec recouvrement, pente et débord.
@@ -133,21 +135,22 @@ def material(name,roughness):
 
 def point_at(obj,p):obj.rotation_euler=(Vector(p)-obj.location).to_track_quat('-Z','Y').to_euler()
 
-VARIANTS={'petit':(1,.22),'moyen':(3,.235),'grand':(6,.25)}
+VARIANTS={'petit':1,'moyen':3,'grand':6}
 LAYOUT=[(0,0,0),(-.14,-.10,.35),(.14,-.10,2.8),(-.14,.045,-.4),(0,-.14,3.0),(.14,.035,2.6)]
 reports=[];comparison=[]
-for variant_index,(variant,(count,half)) in enumerate(VARIANTS.items()):
+for variant_index,(variant,count) in enumerate(VARIANTS.items()):
     RNG=random.Random(8362+variant_index)
     bpy.ops.wm.read_factory_settings(use_empty=True);bpy.context.preferences.filepaths.save_version=0
     scene=bpy.context.scene;scene.unit_settings.system='METRIC'
     env_col=bpy.data.collections.new('01_Enclos');scene.collection.children.link(env_col)
     animal_col=bpy.data.collections.new('02_Vaches_independantes');scene.collection.children.link(animal_col)
     studio=bpy.data.collections.new('90_Studio_non_exporte');scene.collection.children.link(studio)
-    env=Batch();base=half+.016
-    box(env,(0,0,.009),(base*2,base*2,.018),(.36,.37,.20))
-    fence(env,half)
+    env=Batch()
+    # Sol de l'enclos : disque qui remplit exactement la pastille ronde du slot.
+    env.add(*disc(),(.36,.37,.20))
+    fence(env)
     for _ in range(28):
-        x,y=RNG.uniform(-half+.015,half-.015),RNG.uniform(-half+.015,half-.015)
+        x,y=scatter(RNG,FENCE_RADIUS-.025)
         ellipsoid(env,(x,y,.019),(.006,.004,.0025),RNG.choice([(.47,.44,.29),(.45,.42,.23),(.35,.40,.17)]))
     trough(env,.14,.16)
     if variant!='petit':shelter(env,variant=='grand')
@@ -208,7 +211,8 @@ for variant_index,(variant,(count,half)) in enumerate(VARIANTS.items()):
     assert sum(n.get('extras',{}).get('livestockRole')=='animal' for n in doc['nodes'])==count
     bpy.context.view_layer.update();points=[o.matrix_world@Vector(c) for o in objects for c in o.bound_box]
     bounds=[max(p[i] for p in points)-min(p[i] for p in points) for i in range(3)]
-    assert bounds[0]<.56 and bounds[1]<.56 and bounds[2]<.30
+    assert abs(bounds[0]-2*SOIL_RADIUS)<1e-4 and abs(bounds[1]-2*SOIL_RADIUS)<1e-4 and bounds[2]<.30
+    assert outside(env.vertices,SOIL_RADIUS)<=1e-6,'L’enclos déborde de la pastille ronde'
     reports.append({'variant':variant,'preview_animals':count,'triangles':triangles,'bytes':len(raw),'materials':2,
                     'dimensions_three':[bounds[0],bounds[2],bounds[1]],'cow_prototype_triangles':sum(len(f)-2 for f in batches[1][0].faces)})
 

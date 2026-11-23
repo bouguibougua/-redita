@@ -75,7 +75,7 @@ async function run(){
         opaque:a.children.every(m=>!m.material.transparent&&!m.material.map&&m.material.vertexColors)};
     })()`);
     assert.ok(mesh.shared&&mesh.separate&&mesh.opaque);
-    assert.ok(mesh.size[0]<.60 && mesh.size[2]<.60 && mesh.size[1]>.25 && mesh.size[1]<.35);
+    assert.ok(Math.abs(mesh.size[0]-.60)<.001 && Math.abs(mesh.size[2]-.60)<.001 && mesh.size[1]>.25 && mesh.size[1]<.35);
     const before=await page.evaluate('JSON.stringify(cState)');
     await page.evaluate('Eredita.Board3D.update(cState,true);Eredita.Board3D.setXRPreview(true);Eredita.Board3D.setXRPreview(false)');
     assert.equal(await page.evaluate('JSON.stringify(cState)'),before);

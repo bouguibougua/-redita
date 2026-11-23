@@ -474,7 +474,8 @@
       const look = E.RegionGround?.slotLook?.(THREE, burned ? "burned" : slot.type === "animal" ? "animal" : "crop");
       if (look) {
         marker.userData.boardMaterial = marker.material; marker.userData.strategyMaterial = look.materials;
-        if (look.fence) {
+        // Un élevage apporte sa propre clôture ronde : la clôture de l'emplacement vide est alors retirée.
+        if (look.fence && slot.content?.category !== "livestock") {
           const fence = new THREE.Mesh(look.fence.geometry, look.fence.material);
           fence.name = "slot-pen-fence"; fence.position.set(x, 0, z); fence.castShadow = true; fence.receiveShadow = true;
           fence.userData.strategyOnly = true; fence.userData.sharedGeometry = true; fence.visible = renderMode === "strategy";
@@ -483,17 +484,27 @@
       }
       if (slot.content?.category === "crop") {
         addCrop(group, slot.content.type, x, z, slot.content);
-        const health=new THREE.Group();health.name='crop-health-ring';health.userData.cropHealthSlot=index;
-        health.position.set(x,.145,z);health.rotation.x=-Math.PI/2;
-        const track=new THREE.Mesh(new THREE.RingGeometry(.405,.445,64),new THREE.MeshBasicMaterial({color:0x263329,side:THREE.DoubleSide,depthWrite:false}));
-        const fill=new THREE.Mesh(new THREE.RingGeometry(.409,.441,64),new THREE.MeshBasicMaterial({color:0x77d580,side:THREE.DoubleSide,depthWrite:false}));
-        fill.position.z=.002;fill.rotation.z=Math.PI/2;fill.name='crop-health-fill';health.add(track,fill);group.add(health);
+        addSlotHealthRing(group, "crop", index, x, z);
       }
-      if (slot.content?.category === "livestock") addHerd(group, slot.content.type, slot.content.count, x, z);
+      if (slot.content?.category === "livestock") {
+        addHerd(group, slot.content.type, slot.content.count, x, z);
+        addSlotHealthRing(group, "herd", index, x, z);
+      }
       group.children.slice(first).forEach(object => { object.userData.mapTarget = target; });
       const highlight = selectionOutline(.80,.80);highlight.position.set(x,.16,z);
       highlight.name='map-object-highlight';highlight.userData.highlightTarget=target;group.add(highlight);
     });
+  }
+
+  // Jauge circulaire des PV d'une culture ou d'un élevage, posée autour de la pastille ronde du slot.
+  // Les deux jauges sont identiques ; seuls leurs noms diffèrent (crop-health-* ou herd-health-*).
+  function addSlotHealthRing(group, kind, index, x, z) {
+    const health = new THREE.Group(); health.name = `${kind}-health-ring`; health.userData[`${kind}HealthSlot`] = index;
+    health.position.set(x, .145, z); health.rotation.x = -Math.PI / 2;
+    const track = new THREE.Mesh(new THREE.RingGeometry(.405, .445, 64), new THREE.MeshBasicMaterial({ color: 0x263329, side: THREE.DoubleSide, depthWrite: false }));
+    const fill = new THREE.Mesh(new THREE.RingGeometry(.409, .441, 64), new THREE.MeshBasicMaterial({ color: 0x77d580, side: THREE.DoubleSide, depthWrite: false }));
+    fill.position.z = .002; fill.rotation.z = Math.PI / 2; fill.name = `${kind}-health-fill`;
+    health.add(track, fill); group.add(health);
   }
 
   function addCrop(group, type, x, z, content) {
@@ -1309,11 +1320,12 @@
       if(outline)outline.visible=selected;
       const target=E.MapInteraction?.selection;
       region.traverse(object=>{
-        if(object.userData.cropHealthSlot!==undefined){
-          const crop=state.players[region.userData.playerId].villages[region.userData.lane].slots[object.userData.cropHealthSlot]?.content;
-          const ratio=crop?.category==='crop'?Math.max(0,Math.min(1,crop.hp/crop.maxHp)):0;
+        const herdRing=object.userData.herdHealthSlot!==undefined;
+        if(object.userData.cropHealthSlot!==undefined||herdRing){
+          const content=state.players[region.userData.playerId].villages[region.userData.lane].slots[herdRing?object.userData.herdHealthSlot:object.userData.cropHealthSlot]?.content;
+          const ratio=content?.category===(herdRing?'livestock':'crop')&&content.maxHp>0?Math.max(0,Math.min(1,content.hp/content.maxHp)):0;
           object.visible=ratio>0;object.userData.healthRatio=ratio;
-          const fill=object.getObjectByName('crop-health-fill');
+          const fill=object.getObjectByName(herdRing?'herd-health-fill':'crop-health-fill');
           fill.geometry.setDrawRange(0,Math.ceil(ratio*64)*6);
           fill.material.color.setHex(ratio>.5?0x77d580:ratio>.25?0xeac15a:0xe86956);
         }

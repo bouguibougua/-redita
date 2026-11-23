@@ -5,6 +5,9 @@ Régénération : npm run assets:ble. Aucune texture ni dépendance externe.
 from pathlib import Path
 import bpy, random, math, json, struct
 from mathutils import Vector
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from round_plot import SOIL_RADIUS,disc,chord,outside  # noqa: E402
 ROOT=Path(__file__).resolve().parents[1]
 for name in ('models','exports','previews','logs'):(ROOT/name).mkdir(parents=True,exist_ok=True)
 RNG=random.Random(1745)
@@ -54,11 +57,17 @@ def grain(center,axis,width,length,tint):
 
 
 def point_at(obj,target):obj.rotation_euler=(Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
+# Parcelle ronde : sillons tous les 6 cm, coupés au cercle ; les rangs de blé suivent les sillons.
+FURROWS=tuple(i*.06 for i in range(-4,5));PLANT_RADIUS=.235
 VARIANTS={
- 'petit':dict(rows=3,columns=5,spacing_x=.15,spacing_y=.075,height=(.135,.17),grain=(.84,.70,.35)),
- 'moyen':dict(rows=5,columns=7,spacing_x=.082,spacing_y=.058,height=(.175,.215),grain=(.91,.73,.30)),
- 'grand':dict(rows=7,columns=9,spacing_x=.062,spacing_y=.046,height=(.215,.255),grain=(.97,.76,.28))
+ 'petit':dict(rows=(-.12,0,.12),spacing_y=.085,height=(.135,.17),grain=(.84,.70,.35)),
+ 'moyen':dict(rows=tuple(i*.06 for i in range(-3,4)),spacing_y=.085,height=(.175,.215),grain=(.91,.73,.30)),
+ 'grand':dict(rows=tuple(i*.06 for i in range(-3,4)),spacing_y=.052,height=(.215,.255),grain=(.97,.76,.28))
 }
+def plant_positions(cfg):
+    for row,x in enumerate(cfg['rows']):
+        half=chord(x,PLANT_RADIUS);count=int(2*half/cfg['spacing_y'])+1
+        for column in range(count):yield row,x,(column-(count-1)/2)*cfg['spacing_y']
 reports=[];comparison=[]
 for index,(variant,cfg) in enumerate(VARIANTS.items()):
  RNG=random.Random(1745+index)
@@ -70,27 +79,20 @@ for index,(variant,cfg) in enumerate(VARIANTS.items()):
  SOIL=collection('01_Terre_labouree');STALKS=collection('02_Tiges_et_feuilles');EARS=collection('03_Epis_et_barbes');STUDIO=collection('90_Studio_non_exporte')
  EARTH=material('Terre_labouree_PBR',.98);WHEAT=material('Ble_dore_PBR',.84)
  earth,stems,ears=Batch(),Batch(),Batch()
- # Une butte discrète à angles arrondis, qui tient entièrement dans un slot.
- edge=[]
- for cx,cy,start in [(.205,.205,0),(-.205,.205,90),(-.205,-.205,180),(.205,-.205,270)]:
-     for j in range(4):
-         a=math.radians(start+j*30);edge.append((cx+.035*math.cos(a),cy+.035*math.sin(a)))
- vs=[(x,y,z) for z in (0,.018) for x,y in edge]
- n=len(edge)
- faces=[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]
- earth.append(vs,faces,(.30,.20,.11),.07)
+ # Butte ronde qui remplit exactement la pastille du slot.
+ earth.append(*disc(),(.30,.20,.11),.07)
 
- # Le nombre de sillons suit le niveau de la culture.
- for row in range(cfg['rows']):
-     x=(row-(cfg['rows']-1)/2)*cfg['spacing_x']
-     vs=[(x+dx,y,z) for y in (-.215,.215) for dx,z in [(-.023,.018),(0,.030),(.023,.018)]]
+ # Sillons parallèles coupés au cercle (même labour à tous les niveaux).
+ for x in FURROWS:
+     half=chord(abs(x)+.023,SOIL_RADIUS-.015)
+     vs=[(x+dx,y,z) for y in (-half,half) for dx,z in [(-.023,.018),(0,.030),(.023,.018)]]
      earth.append(vs,[(0,3,4,1),(1,4,5,2),(0,1,2),(5,4,3)],(.39,.27,.15),.08)
 
  # Tiges infléchies, feuilles, grains jumelés et fines barbes, densité propre au niveau.
- for row in range(cfg['rows']):
-     for column in range(cfg['columns']):
-         x=(row-(cfg['rows']-1)/2)*cfg['spacing_x']+RNG.uniform(-.006,.006)
-         y=(column-(cfg['columns']-1)/2)*cfg['spacing_y']+RNG.uniform(-.005,.005)
+ plants=list(plant_positions(cfg))
+ for row,x,y in plants:
+         x=x+RNG.uniform(-.006,.006)
+         y=y+RNG.uniform(-.005,.005)
          h=RNG.uniform(*cfg['height']);angle=RNG.uniform(-.55,.55)+row*.18
          direction=Vector((math.cos(angle),math.sin(angle),0));side=Vector((-math.sin(angle),math.cos(angle),0))
          bend=direction*RNG.uniform(.005,.015)
@@ -147,8 +149,9 @@ for index,(variant,cfg) in enumerate(VARIANTS.items()):
  assert triangles<9000 and len(doc['materials'])==2 and not doc.get('animations') and not doc.get('images')
  bpy.context.view_layer.update();points=[obj.matrix_world@Vector(c) for obj in objects for c in obj.bound_box]
  bounds=[max(p[i] for p in points)-min(p[i] for p in points) for i in range(3)]
- assert bounds[0]<=.50 and bounds[1]<=.50 and bounds[2]<.40
- reports.append(dict(variant=variant,level=index+1,rows=cfg['rows'],plants=cfg['rows']*cfg['columns'],triangles=triangles,
+ assert abs(bounds[0]-2*SOIL_RADIUS)<1e-4 and abs(bounds[1]-2*SOIL_RADIUS)<1e-4 and bounds[2]<.40
+ assert outside(earth.vertices+stems.vertices+ears.vertices,SOIL_RADIUS)<=1e-6,'Le blé déborde de la parcelle ronde'
+ reports.append(dict(variant=variant,level=index+1,rows=len(cfg['rows']),plants=len(plants),triangles=triangles,
   materials=2,textures=0,bytes=length,dimensions_three=[bounds[0],bounds[2],bounds[1]],runtime_batches=2))
 
 # Comparatif à échelle identique.

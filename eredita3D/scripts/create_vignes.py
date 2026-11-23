@@ -9,8 +9,11 @@ import random
 import json
 import struct
 from mathutils import Vector
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from round_plot import SOIL_RADIUS, INNER_RADIUS, disc, scatter, outside  # noqa: E402
 for name in ('models', 'exports', 'previews', 'logs'):
     (ROOT / name).mkdir(parents=True, exist_ok=True)
 
@@ -121,18 +124,13 @@ for index,(variant,rows) in enumerate(VARIANTS.items()):
     collection=bpy.data.collections.new('01_Vignoble_'+variant);scene.collection.children.link(collection)
     studio=bpy.data.collections.new('90_Studio_non_exporte');scene.collection.children.link(studio)
     soil,wood,foliage=Batch(),Batch(),Batch()
-    # Une seule emprise de slot : la densité et le volume évoluent, pas les règles de surface.
-    edge=[]
-    for cx,cy,start in [(.20,.20,0),(-.20,.20,90),(-.20,-.20,180),(.20,-.20,270)]:
-        for j in range(4):
-            a=math.radians(start+j*30);edge.append((cx+.05*math.cos(a),cy+.05*math.sin(a)))
-    n=len(edge);vertices=[(x,y,z) for z in (0,.02) for x,y in edge]
-    soil.add(vertices,[tuple(reversed(range(n))),tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)],(.34,.29,.16))
+    # Une seule emprise ronde, celle de la pastille du slot : la densité et le volume évoluent.
+    soil.add(*disc(height=.02),(.34,.29,.16))
     for _ in range(19):
-        x,y=RNG.uniform(-.225,.225),RNG.uniform(-.225,.225)
+        x,y=scatter(RNG,INNER_RADIUS)
         ellipsoid(soil,(x,y,.022),(.012,.009,.005),RNG.choice([(.42,.37,.25),(.48,.44,.31)]))
     for _ in range(12):
-        x,y=RNG.uniform(-.21,.21),RNG.uniform(-.21,.21)
+        x,y=scatter(RNG,INNER_RADIUS-.02)
         leaf(foliage,(x,y,.025),RNG.uniform(.022,.040),RNG.uniform(0,math.tau),RNG.choice([(.49,.36,.13),(.58,.44,.18),(.39,.43,.12)]),0)
     for row_index,x in enumerate(rows):vine_row(wood,foliage,x,145+index*11+row_index)
     bark=material('Terre_et_palissage_PBR',.94);leaves=material('Feuillage_et_raisin_PBR',.85)
@@ -169,7 +167,8 @@ for index,(variant,rows) in enumerate(VARIANTS.items()):
     assert triangles<8500 and len(doc['materials'])==2 and not doc.get('images') and not doc.get('animations')
     bpy.context.view_layer.update();points=[obj.matrix_world@Vector(c) for obj in objects for c in obj.bound_box]
     bounds=[max(p[i] for p in points)-min(p[i] for p in points) for i in range(3)]
-    assert bounds[0]<.60 and bounds[1]<.60 and bounds[2]<.80
+    assert abs(bounds[0]-2*SOIL_RADIUS)<1e-4 and abs(bounds[1]-2*SOIL_RADIUS)<1e-4 and bounds[2]<.80
+    assert outside(soil.vertices,SOIL_RADIUS)<=1e-6,'La vigne déborde de la parcelle ronde'
     reports.append({'variant':variant,'rows':len(rows),'plants':len(rows)*3,'triangles':triangles,'bytes':len(raw),'materials':2,
                     'dimensions_three':[bounds[0],bounds[2],bounds[1]],'runtime_batches':2})
 

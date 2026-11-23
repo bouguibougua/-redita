@@ -3,31 +3,31 @@
     "variant": "petit",
     "level": 1,
     "rows": 3,
-    "plants": 15,
-    "triangles": 1788,
+    "plants": 16,
+    "triangles": 2210,
     "materials": 2,
     "textures": 0,
-    "bytes": 193764,
+    "bytes": 227696,
     "dimensions_three": [
-      0.47999998927116394,
-      0.25447696447372437,
-      0.47999998927116394
+      0.6000000238418579,
+      0.2539747357368469,
+      0.6000000238418579
     ],
     "runtime_batches": 2
   },
   {
     "variant": "moyen",
     "level": 2,
-    "rows": 5,
-    "plants": 35,
-    "triangles": 4080,
+    "rows": 7,
+    "plants": 36,
+    "triangles": 4490,
     "materials": 2,
     "textures": 0,
-    "bytes": 441812,
+    "bytes": 474660,
     "dimensions_three": [
-      0.47999998927116394,
-      0.2999142110347748,
-      0.47999998927116394
+      0.6000000238418579,
+      0.29950544238090515,
+      0.6000000238418579
     ],
     "runtime_batches": 2
   },
@@ -35,15 +35,15 @@
     "variant": "grand",
     "level": 3,
     "rows": 7,
-    "plants": 63,
-    "triangles": 7284,
+    "plants": 56,
+    "triangles": 6770,
     "materials": 2,
     "textures": 0,
-    "bytes": 788644,
+    "bytes": 721624,
     "dimensions_three": [
-      0.47999998927116394,
-      0.33944323658943176,
-      0.47999998927116394
+      0.6000000238418579,
+      0.33979547023773193,
+      0.6000000238418579
     ],
     "runtime_batches": 2
   }

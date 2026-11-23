@@ -73,7 +73,7 @@ async function run(){
       b.children.forEach(m=>m.material.dispose());return result;
     })()`);
     assert.ok(geometry.shared&&geometry.separate&&geometry.opaque);assert.equal(geometry.shown,6);
-    assert.ok(geometry.size[0]<.56 && geometry.size[2]<.56 && geometry.size[1]<.30);
+    assert.ok(Math.abs(geometry.size[0]-.60)<.001 && Math.abs(geometry.size[2]-.60)<.001 && geometry.size[1]<.30);
     assert.ok(geometry.animalHeight>.18 && geometry.animalHeight<.27,'Orientation verticale correcte après export');
     const before=await page.evaluate('JSON.stringify(gState)');
     await page.evaluate('Eredita.Board3D.update(gState,true);Eredita.Board3D.setXRPreview(true);Eredita.Board3D.setXRPreview(false)');

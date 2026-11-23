@@ -25,3 +25,7 @@ Fichiers dans `eredita3D` :
 Le jeu utilise `assets/models/vignoble_{petit,moyen,grand}.glb` et les sprites transparents `assets/generated/crop-vignoble-{petit,moyen,grand}-v1.webp`. Le bouton de plantation montre le N1. Le rendu simple précédent reste disponible pendant le chargement et si un GLB manque.
 
 Régénérer avec `npm run assets:vignes` (Blender 5.1.1 et Chrome locaux), puis vérifier avec `npm run test:vignes`. Les contrôles couvrent le placement par l’interface, les améliorations, l’indépendance des parcelles, les biomes, la vente et la replantation, les dimensions, le cache et les sprites 2D. Les sources sont déterministes. Le rendu est commun à Three.js et WebXR ; les performances sur Quest 3 physique restent à mesurer.
+
+## Parcelle ronde — 23 novembre 2026
+
+Le socle carré a été remplacé par un disque de 0,60 unité de diamètre (rayon 0,30), qui remplit exactement la pastille ronde du slot sans déborder sur sa bordure de pierres en version PC. Les rangées de vigne tiennent déjà dans le cercle ; les cailloux et les feuilles y sont semés. Le module commun est `eredita3D/scripts/round_plot.py`. Le script vérifie que l’emprise reste dans ce disque. Prix, rendement, PV et règles restent inchangés.

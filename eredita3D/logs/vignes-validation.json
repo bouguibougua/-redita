@@ -3,13 +3,13 @@
     "variant": "petit",
     "rows": 1,
     "plants": 3,
-    "triangles": 3096,
-    "bytes": 337856,
+    "triangles": 3368,
+    "bytes": 356252,
     "materials": 2,
     "dimensions_three": [
-      0.5,
+      0.6000000238418579,
       0.29404741525650024,
-      0.5
+      0.6000000238418579
     ],
     "runtime_batches": 2
   },
@@ -17,13 +17,13 @@
     "variant": "moyen",
     "rows": 2,
     "plants": 6,
-    "triangles": 5368,
-    "bytes": 581756,
+    "triangles": 5640,
+    "bytes": 600156,
     "materials": 2,
     "dimensions_three": [
-      0.5,
+      0.6000000238418579,
       0.29404741525650024,
-      0.5
+      0.6000000238418579
     ],
     "runtime_batches": 2
   },
@@ -31,13 +31,13 @@
     "variant": "grand",
     "rows": 3,
     "plants": 9,
-    "triangles": 7640,
-    "bytes": 825644,
+    "triangles": 7912,
+    "bytes": 844040,
     "materials": 2,
     "dimensions_three": [
-      0.5,
+      0.6000000238418579,
       0.29404741525650024,
-      0.5
+      0.6000000238418579
     ],
     "runtime_batches": 2
   }

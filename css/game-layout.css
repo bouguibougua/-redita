@@ -644,9 +644,9 @@ body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) { top
 #game-screen .slot:focus-visible, #game-screen .terrain-building:focus-visible { outline: 2px solid #ffdc42; }
 @media (max-width:600px) { #game-screen .map-selection { top: 7px; left: 7px; max-width: 210px; padding: 7px; max-height: calc(100% - 14px); } }
 
-/* PV des cultures : jauge circulaire au sol, séparée du contour de sélection. */
-#game-screen .slot.crop { position: relative; overflow: visible; }
-#game-screen .slot.crop::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--crop-health-color,#77d580) var(--crop-health,100%),#263329 0); -webkit-mask: radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0); mask: radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0); pointer-events: none; }
+/* PV des cultures et des élevages : jauge circulaire au sol, séparée du contour de sélection. */
+#game-screen .slot.crop, #game-screen .slot.livestock { position: relative; overflow: visible; }
+#game-screen .slot.crop::after, #game-screen .slot.livestock::after { content: ''; display: block; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--crop-health-color,#77d580) var(--crop-health,100%),#263329 0); -webkit-mask: radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0); mask: radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0); pointer-events: none; }
 #game-screen .hud-crystal.pending-crystal path { stroke: #fff7; stroke-width: .6; }
 #game-screen .hud-crystal .gem-facets { fill: none; stroke: #fff9; }
 
