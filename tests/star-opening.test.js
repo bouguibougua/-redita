@@ -5,13 +5,17 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const root = path.join(__dirname, '..');
 const Core = require('../js/star-opening-core.js');
 
+// Règles du document (1 % de rouge par clic) : les tests de mécanique les fixent, indépendamment du réglage
+// provisoire du jeu (Config.starOpening.mythicChance, TEMP_BALANCE_VALUE), vérifié à part plus bas.
+const DOCUMENT_MYTHIC_CHANCE = .01;
 // Faux navigateur : mêmes fichiers que le jeu, stockage local en mémoire partagé entre « rechargements ».
-function loadGame(storage = new Map()) {
+function loadGame(storage = new Map(), { rules = 'document' } = {}) {
   const context = vm.createContext({ console, crypto: globalThis.crypto, URLSearchParams, location: { search: '', hostname: 'localhost' } });
   context.window = context;
   context.localStorage = { getItem: key => storage.has(key) ? storage.get(key) : null, setItem: (key, value) => storage.set(key, String(value)), removeItem: key => storage.delete(key) };
   for (const file of ['config.js', 'competences-data.js', 'competences-profile.js', 'mythology-data.js', 'star-opening-core.js', 'star-opening-profile.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, 'js', file), 'utf8'), context, { filename: file });
+    if (file === 'config.js' && rules === 'document') context.Eredita.Config.starOpening.mythicChance = DOCUMENT_MYTHIC_CHANCE;
   }
   return { E: context.Eredita, storage, save: () => JSON.parse(storage.get('eredita-player-v5') || '{}') };
 }
@@ -160,5 +164,18 @@ real.E.StarProfile.recover(); real.E.StarProfile.acknowledge();
 assert.deepEqual(real.save().legendCollection, { [legend]: 1 });
 assert.equal(real.E.StarProfile.legendStatus(legend).level, 1);
 assert.equal(real.E.StarProfile.levelEffects(legend, 2), null, 'Effets de niveau à définir : aucun bonus inventé');
+
+// ---- Réglage réel du jeu (provisoire) : le calcul exact et le simulateur concordent, et à 100 % le rouge sort au premier clic ----
+const live = loadGame(new Map(), { rules: 'config' });
+const liveCfg = Core.normalizeConfig(plain(live.E.Config.starOpening));
+assert.ok(liveCfg.mythicChance >= 0 && liveCfg.mythicChance <= 1, 'Probabilité du rouge entre 0 et 100 %');
+const liveExact = Core.exactLegendRate(liveCfg), liveStats = Core.simulate(50000, liveCfg, legendIds, random);
+assert.ok(liveExact >= 0 && liveExact <= 1 && Math.abs(liveStats.legendRate - liveExact) < .006, `Réglage réel : ${liveStats.legendRate} contre ${liveExact}`);
+assert.equal(Core.exactLegendRate({ ...liveCfg, mythicChance: 1 }), 1, 'Rouge à 100 % : une légende à chaque ouverture');
+if (liveCfg.mythicChance >= 1) {
+  live.E.StarProfile.start();
+  const first = live.E.StarProfile.click();
+  assert.deepEqual([first.step.outcome, first.opening.finished, first.opening.clicks, Boolean(first.opening.legendId)], ['mythic', true, 1, true], 'Rouge à 100 % : légende dès le premier clic');
+}
 
 console.log(`Étoile du destin : probabilités, tentatives, récompenses 10/35/85/185/385, rouge depuis chaque rareté, rechargement sans relance, versement unique, bac à sable, niveaux 1/2/5/10 et simulateur (légende ${(exact * 100).toFixed(3)} % par ouverture) validés.`);

@@ -3,14 +3,20 @@
   "size": 448,
   "degreesPerFrame": 5.0,
   "margin": 1.08,
+  "taille": "logo",
   "proportions": {
     "vertical": 1.0,
-    "horizontal": 0.78,
+    "horizontal": 0.84,
     "curve": 0.3,
-    "depth": 0.42,
-    "table": 0.2
+    "girdle": 0.024,
+    "rim_scale": 0.9,
+    "rim_height": 0.07,
+    "apex": 0.27,
+    "inner": 0.24,
+    "inner_bump": 0.022,
+    "samples": 16
   },
-  "triangles": 316,
+  "triangles": 1536,
   "images": [
     "image_000.png",
     "image_001.png",

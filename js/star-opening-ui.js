@@ -248,7 +248,14 @@
   }
 
   // ---- Scénarios du mode développement (tirages forcés, bac à sable) ----
-  const F = .9, U = .1, M = .005;
+  // Issues forcées (échec, amélioration, rouge), converties en tirages selon les probabilités réglées :
+  // les scénarios restent justes même si les probabilités changent (rouge à 100 % par exemple).
+  const F = "fail", U = "upgrade", M = "mythic";
+  function forcedRoll(outcome, cfg) {
+    if (outcome === M) return cfg.mythicChance / 2;
+    if (outcome === U) return cfg.mythicChance + cfg.upgradeChance / 2;
+    return cfg.mythicChance + cfg.upgradeChance + Math.max(.001, (1 - cfg.mythicChance - cfg.upgradeChance) / 2);
+  }
   const scenarios = [
     ["random", "Ouverture entièrement aléatoire", null],
     ["three-fails", "Trois échecs consécutifs", [F, F, F]],
@@ -266,11 +273,16 @@
     ["legend-level", "Passage au niveau supérieur", [U, M], 4],
     ["legend-max", "Doublon au niveau maximal", [M], 10]
   ];
+  function developmentHost() {
+    const dev = E.Config.starOpening.development;
+    return Array.isArray(dev?.allowedHosts) && dev.allowedHosts.includes(location.hostname);
+  }
   function developmentEnabled() {
     const dev = E.Config.starOpening.development;
-    if (!dev?.urlFlag || !Array.isArray(dev.allowedHosts)) return false;
-    return new URLSearchParams(location.search).get("dev") === dev.urlFlag && dev.allowedHosts.includes(location.hostname);
+    return Boolean(dev?.urlFlag) && developmentHost() && new URLSearchParams(location.search).get("dev") === dev.urlFlag;
   }
+  // Triche pour les essais de son : la touche choisit la rareté finale (bac à sable, hôtes de développement seulement).
+  const CHEAT_KEYS = { c: "common", p: "uncommon", r: "rare", e: "epic", l: "legendary", m: "mythic" };
 
   let current = null;
 
@@ -395,6 +407,10 @@
     // ---- Interface ----
     let phase = "boot", opening = null;
     function setPhase(next) { phase = next; root.dataset.phase = next; refreshHud(); }
+    function syncHudPosition() {
+      const { cx, cy, r } = layout();
+      root.style.setProperty("--star-x", cx + "px"); root.style.setProperty("--star-y", cy + "px"); root.style.setProperty("--star-r", r + "px");
+    }
     function setRarity(index, { announce = true } = {}) {
       const rarity = cfg.rarities[index];
       rarityLabel.textContent = rarity.label; rarityLabel.dataset.text = rarity.label;
@@ -428,13 +444,17 @@
       if (shownCount !== null && available !== shownCount) retrigger(countEl, "is-pop");
       shownCount = available;
       sandboxBadge.hidden = !profile.sandbox; sandboxBadge.textContent = `Bac à sable · ${sandboxLabel} · vos données ne changent pas`;
-      const opened = ["appearing", "waiting", "clicking", "failing", "upgrading", "mythic", "distributing"].includes(phase);
-      attemptsEl.hidden = dustEl.hidden = ledger.hidden = !opened;
+      const opened = ["appearing", "waiting", "clicking", "failing", "upgrading", "mythic", "reveal", "distributing"].includes(phase);
+      dustEl.hidden = ledger.hidden = !opened;
+      attemptsEl.hidden = !opened || phase === "reveal";
       head.hidden = !(opened || phase === "done");
-      hit.hidden = !["ready", "waiting", "clicking", "failing", "upgrading", "appearing"].includes(phase);
-      hit.setAttribute("aria-disabled", String(!["ready", "waiting"].includes(phase)));
-      hit.setAttribute("aria-label", phase === "ready" ? `Ouvrir une Étoile du destin (${available} disponible${available > 1 ? "s" : ""})` : `Toucher l’étoile · ${opening?.attempts ?? 0} tentative${(opening?.attempts ?? 0) > 1 ? "s" : ""} restante${(opening?.attempts ?? 0) > 1 ? "s" : ""}`);
+      hit.hidden = !["ready", "waiting", "clicking", "failing", "upgrading", "appearing", "reveal"].includes(phase);
+      hit.setAttribute("aria-disabled", String(!["ready", "waiting", "reveal"].includes(phase)));
+      hit.setAttribute("aria-label", phase === "ready" ? `Ouvrir une Étoile du destin (${available} disponible${available > 1 ? "s" : ""})`
+        : phase === "reveal" ? "Faire éclater l’étoile et découvrir la récompense"
+          : `Toucher l’étoile · ${opening?.attempts ?? 0} tentative${(opening?.attempts ?? 0) > 1 ? "s" : ""} restante${(opening?.attempts ?? 0) > 1 ? "s" : ""}`);
       prompt.textContent = phase === "ready" ? "Touchez l’étoile pour l’ouvrir"
+        : phase === "reveal" ? "Touchez l’étoile pour découvrir votre récompense"
         : phase === "waiting" ? "Touchez l’étoile"
           : phase === "empty" ? `Aucune étoile à ouvrir. Chaque victoire vous en offre ${E.Config.starOpening.victoryStars === 1 ? "une" : E.Config.starOpening.victoryStars}.` : "";
       prompt.hidden = !prompt.textContent;
@@ -448,6 +468,12 @@
       scene.main = freshMain();
       scene.ambientTarget = colorOf(0); ledger.replaceChildren(); final.hidden = true; final.replaceChildren();
       root.classList.remove("is-final", "is-mythic", "is-cinema");
+      // Rien du tirage précédent ne doit rester visible pendant l’apparition suivante.
+      scene.ambient = colorOf(0); scene.dustShown = scene.dustTarget = 0; dustValue.textContent = "0";
+      rarityLabel.textContent = ""; rarityLabel.dataset.text = ""; rarityLabel.classList.remove("is-new");
+      root.style.setProperty("--rarity", cfg.rarities[0].color);
+      setAttempts(cfg.attemptsPerRarity);
+      syncHudPosition(); // l’étoile redevient touchable à sa place dès maintenant, pas à l’image suivante
     }
     // Reconstruit une ouverture en cours (rechargement de page) : anciennes étoiles en orbite, tentatives, gains.
     function rebuild(state) {
@@ -467,9 +493,8 @@
       const snapshot = profile.snapshot();
       opening = snapshot.active;
       if (opening?.finished) {
-        rebuild(opening); scene.orbiters = []; scene.main.scale = 0; scene.focus = 1;
-        scene.exploded = true; scene.nova = .7; scene.novaRgb = colorOf(scene.main.rarity);
-        setPhase("done"); showFinal(opening); return;
+        rebuild(opening); setAttempts(0);
+        tween(scene.main, "scale", opening.mythic ? 1.18 : 1, 600, ease.outBack); enterReveal(); return;
       }
       if (opening) { rebuild(opening); tween(scene.main, "scale", 1, 600, ease.outBack); setPhase("waiting"); return; }
       scene.main.dormant = true; tween(scene.main, "scale", snapshot.count ? .8 : .55, 900, ease.outCubic);
@@ -477,7 +502,7 @@
     }
     // Apparition : la salle s’assombrit, l’étoile endormie implose, les fils de lumière convergent,
     // puis le cristal blanc se forme en tournoyant.
-    function appear() {
+    function appear(then = null) {
       setPhase("appearing");
       const main = scene.main;
       // Reprend l’angle de l’étoile endormie (qui tournait lentement) pour éviter un saut.
@@ -495,7 +520,7 @@
         chime("form"); setRarity(0); setAttempts(cfg.attemptsPerRarity, { relight: true }); addLedger(0);
         setDust(Core().potentialDust(0, cfg));
       });
-      after(1250, () => { tween(scene, "darken", .12, 900); setPhase("waiting"); });
+      after(1250, () => { tween(scene, "darken", .12, 900); if (then) then(); else setPhase("waiting"); });
     }
     function begin() {
       let started;
@@ -528,7 +553,7 @@
       shatter(rgb, 7, .55); shake(.3); chime("fail");
       setAttempts(step.attemptsAfter, { breaking: true });
       announcer.textContent = step.finished ? "Plus de tentative" : `Raté · ${step.attemptsAfter} tentative${step.attemptsAfter > 1 ? "s" : ""} restante${step.attemptsAfter > 1 ? "s" : ""}`;
-      after(step.finished ? 420 : 260, () => step.finished ? finish() : setPhase("waiting"));
+      after(step.finished ? 420 : 260, () => step.finished ? enterReveal() : setPhase("waiting"));
     }
     // L’ancienne étoile garde sa couleur, rétrécit et rejoint l’orbite ; la nouvelle se forme au centre.
     function promote() {
@@ -546,6 +571,8 @@
       after(220, () => {
         // Rupture : arrêt sur image, éclats de l’ancienne coquille, le nouveau cristal surgit en tournoyant.
         hitstop(70); promote();
+        // Rangs intermédiaires traversés d’un coup (triche) : ils rejoignent aussi l’orbite.
+        for (let index = step.rarityBefore + 1; index < next; index += 1) scene.orbiters.push({ rarity: index, rgb: colorOf(index), offset: null, join: { t: 0, duration: .95 * pace(), fromScale: .7 } });
         Object.assign(main, { rarity: next, rgb, targetRgb: rgb, scale: 0, shake: 0, dim: 0, vibrate: 0, grey: 0, white: 1 });
         main.yawOffset = Math.PI * (4 + next); tween(main, "yawOffset", 0, 1500, ease.outQuart);
         tween(main, "scale", 1, 800, ease.outBack); main.glow = 3 + next * .35;
@@ -558,10 +585,11 @@
         tween(scene, "darken", .12, 900);
         if (next >= cfg.topIndex) glitter(rgb, 90);
         chime("upgrade", next);
-        setRarity(next); setAttempts(cfg.attemptsPerRarity, { relight: true }); addLedger(next);
+        setRarity(next); setAttempts(cfg.attemptsPerRarity, { relight: true });
+        for (let index = step.rarityBefore + 1; index <= next; index += 1) addLedger(index);
         setDust(Core().potentialDust(next, cfg));
       });
-      after(520, () => setPhase("waiting"));
+      after(520, () => opening?.finished ? enterReveal() : setPhase("waiting"));
     }
     function mythic(step) {
       setPhase("mythic"); root.classList.add("is-mythic", "is-cinema");
@@ -592,14 +620,22 @@
       });
       // Les anciennes étoiles restent autour du cristal rouge.
       after(2400, () => { tween(scene, "orbitSpeed", 1.1, 900); tween(scene, "darken", .3, 900); });
-      after(2750, () => finish());
+      after(2750, enterReveal);
+    }
+    // Ouverture terminée : le cristal est verrouillé et attend une dernière touche, qui ne tire rien
+    // et sert seulement à le faire éclater pour découvrir la récompense.
+    function enterReveal() {
+      const main = scene.main;
+      main.dim = 0; main.grey = 0; scene.sonar = .25;
+      setPhase("reveal");
+      announcer.textContent = "Touchez l’étoile pour découvrir votre récompense";
     }
     // Fin de chaque ouverture, quel que soit le résultat : les étoiles en orbite rejoignent le cristal,
     // il se fissure et se charge, puis explose ; sa lumière reste et le récapitulatif apparaît.
     function finish() {
       setPhase("distributing");
       const main = scene.main, rgb = colorOf(main.rarity), mythicEnd = main.rarity === cfg.mythic.index;
-      main.dim = 0; main.grey = 0;
+      main.dim = 0; main.grey = 0; main.squash = .8; main.white = .6; chime("tap");
       scene.orbiters.forEach((orbiter, index) => { orbiter.join = null; orbiter.absorb = { t: 0, duration: (.4 + index * .07) * pace() }; });
       scene.crack = { lines: makeCracks(8), amount: 1, grow: 0, rgb: mythicEnd ? [255, 90, 70] : lighten(rgb, .4) };
       tween(scene.crack, "grow", 1, 650, ease.inCubic);
@@ -714,7 +750,16 @@
       opening = null; boot();
     }
 
-    hit.addEventListener("click", () => { if (phase === "ready") begin(); else if (phase === "waiting") tap(); });
+    hit.addEventListener("click", () => { if (phase === "ready") begin(); else if (phase === "waiting") tap(); else if (phase === "reveal") finish(); });
+    // Touches de triche (C, P, R, E, L, M) : actives seulement quand cet écran est affiché.
+    const onCheatKey = event => {
+      if (!cheatsEnabled || event.ctrlKey || event.metaKey || event.altKey || event.repeat || !root.getClientRects().length) return;
+      if (event.target?.closest?.("input, textarea, select, [contenteditable]")) return;
+      const id = CHEAT_KEYS[String(event.key || "").toLowerCase()];
+      if (id && cheat(id)) event.preventDefault();
+    };
+    const cheatsEnabled = developmentHost();
+    document.addEventListener("keydown", onCheatKey);
     hit.addEventListener("pointerenter", () => { scene.hoverTarget = 1; });
     hit.addEventListener("pointerleave", () => { scene.hoverTarget = 0; });
     // Le cristal se tourne légèrement vers le pointeur ; le ciel suit en parallaxe.
@@ -735,7 +780,7 @@
     };
     const observer = new ResizeObserver(resize); observer.observe(root); resize();
     // Position de l’étoile connue dès le montage : l’étoile se touche avant même la première image.
-    { const { cx, cy, r } = layout(); root.style.setProperty("--star-x", cx + "px"); root.style.setProperty("--star-y", cy + "px"); root.style.setProperty("--star-r", r + "px"); }
+    syncHudPosition();
     function update(realDt) {
       // Arrêt sur image : la scène avance au ralenti, l’interface et le pointeur restent fluides.
       const dt = scene.freeze > 0 ? realDt * .05 : realDt;
@@ -760,10 +805,12 @@
       scene.rays.angle += dt * scene.rays.speed;
       const pointer = scene.pointer, follow = 1 - Math.exp(-realDt * 4);
       pointer.x += (pointer.tx - pointer.x) * follow; pointer.y += (pointer.ty - pointer.y) * follow;
-      const hoverable = phase === "ready" || phase === "waiting";
+      const hoverable = phase === "ready" || phase === "waiting" || phase === "reveal";
+      // Cristal verrouillé : il palpite en attendant la dernière touche.
+      if (phase === "reveal") main.glow = Math.max(main.glow, 1.45 + .4 * Math.sin(scene.t * 4.2));
       scene.hover += ((hoverable ? scene.hoverTarget : 0) - scene.hover) * (1 - Math.exp(-realDt * 8));
       // Pulsations d’invitation autour de l’étoile endormie.
-      if (phase === "ready" && !reduced.matches) {
+      if ((phase === "ready" || phase === "reveal") && !reduced.matches) {
         scene.sonar -= dt;
         if (scene.sonar <= 0) { scene.sonar = 1.9; ring(lighten(scene.ambient, .4), { width: 1.5, reach: 2.3, speed: .45, alpha: .35 }); }
       }
@@ -1119,14 +1166,36 @@
       const [, label, rolls, copies] = entry;
       const ids = E.Mythology.all.map(legend => legend.id);
       const legendId = Number.isInteger(copies) ? ids[Math.floor(Math.random() * ids.length)] : null;
+      startSandbox(label, rolls, legendId, copies);
+      // L’ouverture est déjà créée : on rejoue l’apparition sans consommer d’étoile réelle.
+      appear();
+      return true;
+    }
+    function startSandbox(label, outcomes, legendId = null, copies = null) {
       const collection = { ...E.StarProfile.snapshot().collection };
       if (legendId) { if (copies) collection[legendId] = copies; else delete collection[legendId]; }
       profile = E.StarProfile.createSandbox({ destinyStars: { count: 1 }, legendCollection: collection });
       sandboxLabel = label;
-      profile.start({ forced: rolls ? { rolls, legendId } : null });
+      profile.start({ forced: outcomes ? { rolls: outcomes.map(outcome => forcedRoll(outcome, cfg)), legendId } : null });
       resetScene(); opening = profile.snapshot().active;
-      // L’ouverture est déjà créée : on rejoue l’apparition sans consommer d’étoile réelle.
-      appear();
+    }
+    // Triche : le tirage est joué d’avance dans un bac à sable ; le cristal monte seul jusqu’à la rareté choisie,
+    // ne peut plus évoluer et attend la dernière touche (explosion, récapitulatif).
+    function cheat(id) {
+      const target = rarityById[id];
+      if (!target || !["ready", "empty", "waiting", "reveal", "done"].includes(phase)) return false;
+      const mythicTarget = target.index === cfg.mythic.index;
+      startSandbox(`Triche : ${target.label.toLowerCase()}`, mythicTarget ? [M] : [...Array(target.index).fill(U), F, F, F]);
+      let result = null;
+      for (let guard = 0; guard < 40; guard += 1) { result = profile.click(); if (!result || result.opening.finished) break; }
+      if (!result?.opening.finished) { acknowledge(); return false; }
+      appear(() => {
+        opening = result.opening;
+        if (mythicTarget) mythic(result.step);
+        else if (target.index > 0) upgrade({ rarityBefore: 0, rarityAfter: target.index });
+        else enterReveal();
+      });
+      announcer.textContent = `Triche : étoile ${target.label.toLowerCase()}`;
       return true;
     }
     function simulationTable(stats) {
@@ -1149,8 +1218,8 @@
     boot();
     frameId = requestAnimationFrame(frame);
     const instance = {
-      dispose() { disposed = true; cancelAnimationFrame(frameId); observer.disconnect(); final.querySelectorAll("video").forEach(video => { video.pause(); video.removeAttribute("src"); video.load(); }); if (current === instance) current = null; },
-      playScenario,
+      dispose() { disposed = true; cancelAnimationFrame(frameId); observer.disconnect(); document.removeEventListener("keydown", onCheatKey); final.querySelectorAll("video").forEach(video => { video.pause(); video.removeAttribute("src"); video.load(); }); if (current === instance) current = null; },
+      playScenario, cheat,
       diagnostics: () => ({ phase, rarity: scene.main.rarity, attempts: opening?.attempts ?? null, orbiters: scene.orbiters.length,
         orbitersJoining: scene.orbiters.filter(orbiter => orbiter.join).length, dustShown: Math.round(scene.dustShown), sandbox: profile.sandbox,
         finalVisible: !final.hidden, development: Boolean(dev), particles: scene.particles.length, crystal: crystal.ready, exploded: scene.exploded })

@@ -1,19 +1,20 @@
 'use strict';
 // Étoile du destin : rend le cristal dans Blender puis assemble la rotation en une planche WebP
 // (6 × 6 images, de 0° à 175°, en niveaux de gris ; le jeu teinte chaque image avec la couleur de la rareté).
+// v2 : étoile de métal brossé du logo (taille « logo » du script Blender).
 // Usage : npm run assets:etoile   (ajouter --encode-only pour réassembler sans relancer Blender)
 const fs = require('node:fs'), path = require('node:path');
 const { spawn } = require('node:child_process');
 const { startBrowser } = require('./export-menu-gif');
 const root = path.resolve(__dirname, '..');
 const frames = 36, columns = 6, size = 448;
-const output = path.join(root, 'assets/generated/etoile-cristal-v1.webp');
+const output = path.join(root, 'assets/generated/etoile-cristal-v2.webp');
 
 async function run() {
   if (!process.argv.includes('--encode-only')) await new Promise((resolve, reject) => {
     const child = spawn(process.env.EREDITA_BLENDER || '/Applications/Blender.app/Contents/MacOS/Blender',
       ['--background', '--factory-startup', '--python-exit-code', '1', '--python', 'eredita3D/scripts/create_star_crystal.py', '--',
-        '--frames', String(frames), '--size', String(size)], { cwd: root, stdio: 'inherit' });
+        '--frames', String(frames), '--size', String(size), '--taille', 'logo'], { cwd: root, stdio: 'inherit' });
     child.once('error', reject); child.once('exit', code => code === 0 ? resolve() : reject(new Error(`Blender : ${code}`)));
   });
   const sources = Array.from({ length: frames }, (_, index) => {

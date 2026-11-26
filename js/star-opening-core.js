@@ -145,8 +145,11 @@
       if (attempts === 0) return 0;
       const key = rarity * 10 + attempts;
       if (memo.has(key)) return memo.get(key);
-      const up = rarity < cfg.topIndex ? cfg.upgradeChance : 0;
-      const value = cfg.mythicChance + (up ? up * p(rarity + 1, cfg.attemptsPerRarity) : 0) + (1 - cfg.mythicChance - up) * p(rarity, attempts - 1);
+      // Parts réelles des trois issues (un seul tirage : rouge, puis amélioration, puis échec), bornées à 100 %.
+      const mythic = Math.min(1, Math.max(0, cfg.mythicChance));
+      const up = rarity < cfg.topIndex ? Math.max(0, Math.min(cfg.upgradeChance, 1 - mythic)) : 0;
+      const fail = Math.max(0, 1 - mythic - up);
+      const value = mythic + (up ? up * p(rarity + 1, cfg.attemptsPerRarity) : 0) + (fail ? fail * p(rarity, attempts - 1) : 0);
       memo.set(key, value); return value;
     };
     return p(0, cfg.attemptsPerRarity);

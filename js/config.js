@@ -315,8 +315,9 @@
       // Synthèse sonore cristalline (aucun fichier son dédié n’existe) ; coupée avec la sourdine.
       sound: true,
       // Cristal rendu dans Blender (npm run assets:etoile) : demi-rotation en niveaux de gris, teintée en jeu.
-      // margin : l’image couvre 2 × rayon × margin. Sans l’image, le jeu dessine le cristal lui-même.
-      crystal: { src: "assets/generated/etoile-cristal-v1.webp", frames: 36, columns: 6, size: 448, margin: 1.08 },
+      // v2 : étoile de métal brossé du logo. margin : l’image couvre 2 × rayon × margin.
+      // Sans l’image, le jeu dessine le cristal lui-même.
+      crystal: { src: "assets/generated/etoile-cristal-v2.webp", frames: 36, columns: 6, size: 448, margin: 1.08 },
       // Outils de test (scénarios forcés, simulateur) : uniquement avec ?dev=etoiles sur ces hôtes.
       // Vider la liste pour la version publique.
       development: { urlFlag: "etoiles", allowedHosts: ["localhost", "127.0.0.1", ""] }

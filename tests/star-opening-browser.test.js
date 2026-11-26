@@ -24,7 +24,7 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
       while (Date.now() < limit) {
         const state = await p.evaluate(`${D}.phase`);
         if (state === 'done') return;
-        if (state === 'waiting') await p.click('.destiny-star-hit');
+        if (state === 'waiting' || state === 'reveal') await p.click('.destiny-star-hit');
         await delay(150);
       }
       throw new Error('Ouverture non terminée en 120 s');
@@ -66,8 +66,12 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     await p.click('.destiny-star-hit'); await phase('mythic');
     await p.waitFor(`${D}.orbiters===4`, 30000); await delay(300); await shot('mythique');
     assert.equal(await p.evaluate(`${D}.phase`), 'mythic', 'Les quatre étoiles précédentes tournent autour du cristal rouge');
-    // Fin de l’ouverture : les étoiles rejoignent le cristal, qui explose.
-    await phase('distributing'); await p.waitFor(`${D}.exploded`, 30000);
+    // Ouverture terminée : le cristal attend une dernière touche, sans tirage, puis les étoiles le rejoignent et il explose.
+    await phase('reveal');
+    assert.equal(await p.evaluate(`${D}.exploded`), false, 'Le cristal n’explose pas tout seul');
+    const historyBefore = await p.evaluate("Eredita.StarOpeningUI.diagnostics().attempts");
+    await p.click('.destiny-star-hit'); await phase('distributing'); await p.waitFor(`${D}.exploded`, 30000);
+    assert.equal(await p.evaluate(`${D}.attempts`), historyBefore, 'La dernière touche ne tire rien');
     await phase('done');
     // Le total se décompte de 0 à sa valeur ; l’étiquette accessible donne d’emblée la valeur finale.
     assert.equal(await p.evaluate("document.querySelector('.destiny-final-total').getAttribute('aria-label')"), '185 poussières neutres');
@@ -82,11 +86,28 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     await p.click('.destiny-continue'); await phase('empty');
     assert.equal(await p.evaluate(`${D}.sandbox`), false);
 
+    // Triche (essais de son) : E force une étoile épique, verrouillée, qui attend la dernière touche.
+    const key = async letter => { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: letter, text: letter }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: letter }); };
+    await key('e'); await phase('reveal');
+    assert.deepEqual(await p.evaluate(`[${D}.rarity, ${D}.sandbox, ${D}.orbiters, document.querySelectorAll('.destiny-ledger-item').length]`), [3, true, 3, 4], 'Triche épique : rang 3, trois étoiles en orbite, quatre gains');
+    await p.click('.destiny-star-hit'); await phase('done');
+    assert.equal(await p.evaluate("document.querySelector('.destiny-final-kicker').textContent"), 'Étoile épique');
+    await key('m'); await phase('reveal');
+    assert.equal(await p.evaluate(`${D}.rarity`), 5, 'Triche mythique');
+    await p.click('.destiny-star-hit'); await phase('done');
+    assert.ok(await p.evaluate("!!document.querySelector('.destiny-legend-name')"), 'Triche mythique : une légende est révélée');
+    assert.equal(await p.evaluate("localStorage.getItem('eredita-player-v5')"), realBefore, 'La triche ne touche pas la sauvegarde');
+    await p.click('.destiny-continue'); await phase('empty');
+    // Rien du tirage précédent ne reste affiché.
+    assert.deepEqual(await p.evaluate("[document.querySelector('.destiny-rarity').textContent, document.querySelector('.destiny-dust b').textContent]"), ['', '0']);
+
     // Simulateur.
     await p.evaluate("(()=>{const s=document.querySelectorAll('.destiny-dev select')[1];s.value='10000';})()");
     await p.click('.destiny-dev-row:nth-of-type(2) button');
     await p.waitFor("document.querySelectorAll('.destiny-dev-output tr').length>=10", 20000);
-    assert.match(await p.evaluate("document.querySelector('.destiny-dev-output').textContent"), /Légende par ouverture \(théorique\)5,09/);
+    // Valeur théorique calculée depuis le réglage réel (provisoirement 100 % de rouge ; 5,09 % avec les règles du document).
+    const theory = await p.evaluate("(Eredita.StarOpeningCore.exactLegendRate(Eredita.StarOpeningCore.normalizeConfig(Eredita.Config.starOpening))*100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:3})");
+    assert.ok((await p.evaluate("document.querySelector('.destiny-dev-output').textContent")).includes(`Légende par ouverture (théorique)${theory} %`), `Simulateur : ${theory} % attendu`);
 
     // Ouverture réelle : étoile créditée, un clic, rechargement de la page, reprise sans relance, versement unique.
     await p.evaluate("Eredita.StarProfile.grant('test:etoile-1', 1)");
@@ -98,7 +119,7 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     const afterClick = await p.evaluate("JSON.stringify(Eredita.StarProfile.snapshot().active.history)");
     await open('&dev=etoiles');
     await p.click('[data-menu-screen="stars"]');
-    await p.waitFor(`['waiting','done'].includes(${D}.phase)`, 30000);
+    await p.waitFor(`['waiting','reveal'].includes(${D}.phase)`, 30000);
     assert.equal(await p.evaluate("JSON.stringify(Eredita.StarProfile.snapshot().active.history)"), afterClick, 'Le clic déjà joué reste acquis après rechargement');
     await playToEnd();
     assert.equal(await p.evaluate(`${D}.exploded`), true, 'Le cristal explose à la fin, quel que soit le résultat');
