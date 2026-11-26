@@ -281,8 +281,9 @@
     const dev = E.Config.starOpening.development;
     return Boolean(dev?.urlFlag) && developmentHost() && new URLSearchParams(location.search).get("dev") === dev.urlFlag;
   }
-  // Triche pour les essais de son : la touche choisit la rareté finale (bac à sable, hôtes de développement seulement).
-  const CHEAT_KEYS = { c: "common", p: "uncommon", r: "rare", e: "epic", l: "legendary", m: "mythic" };
+  // Triche pour les essais de son (bac à sable, hôtes de développement seulement) : la touche choisit la rareté finale,
+  // ou P le parcours complet (trois touches par rareté, de la commune au rouge).
+  const CHEAT_KEYS = { c: "common", u: "uncommon", r: "rare", e: "epic", l: "legendary", m: "mythic", p: "journey" };
 
   let current = null;
 
@@ -1182,6 +1183,7 @@
     // Triche : le tirage est joué d’avance dans un bac à sable ; le cristal monte seul jusqu’à la rareté choisie,
     // ne peut plus évoluer et attend la dernière touche (explosion, récapitulatif).
     function cheat(id) {
+      if (id === "journey") return journey();
       const target = rarityById[id];
       if (!target || !["ready", "empty", "waiting", "reveal", "done"].includes(phase)) return false;
       const mythicTarget = target.index === cfg.mythic.index;
@@ -1196,6 +1198,18 @@
         else enterReveal();
       });
       announcer.textContent = `Triche : étoile ${target.label.toLowerCase()}`;
+      return true;
+    }
+    // Parcours complet : à chaque rareté, deux échecs puis l’amélioration à la troisième touche ;
+    // au légendaire, deux échecs puis le rouge à la troisième. Le joueur touche lui-même (15 touches).
+    function journey() {
+      if (!["ready", "empty", "waiting", "reveal", "done"].includes(phase)) return false;
+      const outcomes = [];
+      for (let index = 0; index < cfg.topIndex; index += 1) outcomes.push(F, F, U);
+      outcomes.push(F, F, M);
+      startSandbox("Triche : parcours complet", outcomes);
+      appear();
+      announcer.textContent = "Triche : parcours complet, de la commune au rouge";
       return true;
     }
     function simulationTable(stats) {

@@ -88,6 +88,9 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
 
     // Triche (essais de son) : E force une étoile épique, verrouillée, qui attend la dernière touche.
     const key = async letter => { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: letter, text: letter }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: letter }); };
+    await key('p'); await phase('reveal');
+    assert.equal(await p.evaluate(`${D}.rarity`), 1, 'Triche P : peu commune');
+    await p.click('.destiny-star-hit'); await phase('done');
     await key('e'); await phase('reveal');
     assert.deepEqual(await p.evaluate(`[${D}.rarity, ${D}.sandbox, ${D}.orbiters, document.querySelectorAll('.destiny-ledger-item').length]`), [3, true, 3, 4], 'Triche épique : rang 3, trois étoiles en orbite, quatre gains');
     await p.click('.destiny-star-hit'); await phase('done');
@@ -97,6 +100,19 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     await p.click('.destiny-star-hit'); await phase('done');
     assert.ok(await p.evaluate("!!document.querySelector('.destiny-legend-name')"), 'Triche mythique : une légende est révélée');
     assert.equal(await p.evaluate("localStorage.getItem('eredita-player-v5')"), realBefore, 'La triche ne touche pas la sauvegarde');
+    await p.click('.destiny-continue'); await phase('empty');
+    // Triche T : parcours complet, trois touches par rareté (échec, échec, amélioration), rouge à la dernière du légendaire.
+    await key('t'); await phase('waiting');
+    const path = [];
+    for (let tap = 1; tap <= 15; tap += 1) {
+      await p.click('.destiny-star-hit');
+      await p.waitFor(`['waiting','reveal'].includes(${D}.phase)`, 60000);
+      if (tap % 3 === 0) path.push(await p.evaluate(`${D}.rarity`));
+    }
+    assert.deepEqual(path, [1, 2, 3, 4, 5], 'Commune, peu commune, rare, épique, légendaire, puis rouge');
+    assert.equal(await p.evaluate(`${D}.phase`), 'reveal');
+    await p.click('.destiny-star-hit'); await phase('done');
+    assert.ok(await p.evaluate("!!document.querySelector('.destiny-legend-name')"));
     await p.click('.destiny-continue'); await phase('empty');
     // Rien du tirage précédent ne reste affiché.
     assert.deepEqual(await p.evaluate("[document.querySelector('.destiny-rarity').textContent, document.querySelector('.destiny-dust b').textContent]"), ['', '0']);
