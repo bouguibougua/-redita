@@ -91,6 +91,11 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     await key('p'); await phase('reveal');
     assert.equal(await p.evaluate(`${D}.rarity`), 1, 'Triche P : peu commune');
     await p.click('.destiny-star-hit'); await phase('done');
+    // Touche pressée pendant une animation : elle n’est pas perdue, elle s’applique ensuite (ici R remplace L).
+    await key('l'); await phase('appearing'); await key('r');
+    await p.waitFor(`${D}.phase==='reveal' && ${D}.rarity===2`, 60000);
+    assert.match(await p.evaluate("document.querySelector('.destiny-sandbox').textContent"), /Triche : rare/);
+    await p.click('.destiny-star-hit'); await phase('done');
     await key('e'); await phase('reveal');
     assert.deepEqual(await p.evaluate(`[${D}.rarity, ${D}.sandbox, ${D}.orbiters, document.querySelectorAll('.destiny-ledger-item').length]`), [3, true, 3, 4], 'Triche épique : rang 3, trois étoiles en orbite, quatre gains');
     await p.click('.destiny-star-hit'); await phase('done');
@@ -101,8 +106,8 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     assert.ok(await p.evaluate("!!document.querySelector('.destiny-legend-name')"), 'Triche mythique : une légende est révélée');
     assert.equal(await p.evaluate("localStorage.getItem('eredita-player-v5')"), realBefore, 'La triche ne touche pas la sauvegarde');
     await p.click('.destiny-continue'); await phase('empty');
-    // Triche T : parcours complet, trois touches par rareté (échec, échec, amélioration), rouge à la dernière du légendaire.
-    await key('t'); await phase('waiting');
+    // Triche A : parcours complet, trois touches par rareté (échec, échec, amélioration), rouge à la dernière du légendaire.
+    await key('a'); await phase('waiting');
     const path = [];
     for (let tap = 1; tap <= 15; tap += 1) {
       await p.click('.destiny-star-hit');

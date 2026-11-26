@@ -282,8 +282,9 @@
     return Boolean(dev?.urlFlag) && developmentHost() && new URLSearchParams(location.search).get("dev") === dev.urlFlag;
   }
   // Triche pour les essais de son (bac à sable, hôtes de développement seulement) : la touche choisit la rareté finale,
-  // ou P le parcours complet (trois touches par rareté, de la commune au rouge).
-  const CHEAT_KEYS = { c: "common", u: "uncommon", r: "rare", e: "epic", l: "legendary", m: "mythic", p: "journey" };
+  // ou A le parcours complet (trois touches par rareté, de la commune au rouge).
+  const CHEAT_KEYS = { c: "common", p: "uncommon", r: "rare", e: "epic", l: "legendary", m: "mythic", a: "journey" };
+  const CHEAT_PHASES = ["ready", "empty", "waiting", "reveal", "done"];
 
   let current = null;
 
@@ -407,7 +408,14 @@
 
     // ---- Interface ----
     let phase = "boot", opening = null;
-    function setPhase(next) { phase = next; root.dataset.phase = next; refreshHud(); }
+    function setPhase(next) {
+      phase = next; root.dataset.phase = next; refreshHud();
+      // Triche en attente : appliquée hors de la boucle d’animation (elle réinitialise la scène).
+      if (pendingCheat && CHEAT_PHASES.includes(next)) {
+        const id = pendingCheat; pendingCheat = null;
+        setTimeout(() => { if (!disposed && !cheat(id)) pendingCheat = id; }, 0);
+      }
+    }
     function syncHudPosition() {
       const { cx, cy, r } = layout();
       root.style.setProperty("--star-x", cx + "px"); root.style.setProperty("--star-y", cy + "px"); root.style.setProperty("--star-r", r + "px");
@@ -757,8 +765,12 @@
       if (!cheatsEnabled || event.ctrlKey || event.metaKey || event.altKey || event.repeat || !root.getClientRects().length) return;
       if (event.target?.closest?.("input, textarea, select, [contenteditable]")) return;
       const id = CHEAT_KEYS[String(event.key || "").toLowerCase()];
-      if (id && cheat(id)) event.preventDefault();
+      if (!id) return;
+      event.preventDefault();
+      // Pendant une animation, la touche n’est pas perdue : elle s’applique dès que le cristal est de nouveau disponible.
+      if (!cheat(id)) { pendingCheat = id; announcer.textContent = "Triche enregistrée : elle s’appliquera à la fin de l’animation"; }
     };
+    let pendingCheat = null;
     const cheatsEnabled = developmentHost();
     document.addEventListener("keydown", onCheatKey);
     hit.addEventListener("pointerenter", () => { scene.hoverTarget = 1; });
@@ -1185,7 +1197,7 @@
     function cheat(id) {
       if (id === "journey") return journey();
       const target = rarityById[id];
-      if (!target || !["ready", "empty", "waiting", "reveal", "done"].includes(phase)) return false;
+      if (!target || !CHEAT_PHASES.includes(phase)) return false;
       const mythicTarget = target.index === cfg.mythic.index;
       startSandbox(`Triche : ${target.label.toLowerCase()}`, mythicTarget ? [M] : [...Array(target.index).fill(U), F, F, F]);
       let result = null;
@@ -1203,7 +1215,7 @@
     // Parcours complet : à chaque rareté, deux échecs puis l’amélioration à la troisième touche ;
     // au légendaire, deux échecs puis le rouge à la troisième. Le joueur touche lui-même (15 touches).
     function journey() {
-      if (!["ready", "empty", "waiting", "reveal", "done"].includes(phase)) return false;
+      if (!CHEAT_PHASES.includes(phase)) return false;
       const outcomes = [];
       for (let index = 0; index < cfg.topIndex; index += 1) outcomes.push(F, F, U);
       outcomes.push(F, F, M);
