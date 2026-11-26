@@ -11,7 +11,7 @@
     "setProfession", "assignProfessionToAll", "setNextResidentProfession",
     "assignResidentMission", "assignAllResidents", "releaseResident", "releaseAllResidents", "setNextResidentMission",
     "sell", "buyResident", "buyShopItem", "buyAnimal", "buyEquipment", "buySpecialAnimal",
-    "orderAnimal", "slaughterSpecialAnimal", "deploy", "chooseRedirect"
+    "orderAnimal", "slaughterSpecialAnimal", "deploy", "chooseRedirect", "concede"
   ]);
 
   // Adaptateur de vue : relit la référence courante, y compris après un snapshot réseau.
@@ -51,6 +51,8 @@
         if (!this.canControl(args[0])) return false;
       } else if (method === "start" || method === "togglePause") {
         if (E.Network.mode === "guest") return false;
+      } else if (method === "concede") {
+        if (!this.canControl(args[0])) return false;
       } else if (method === "chooseRedirect") {
         if (E.Network.mode !== "local" && !String(args[0]).startsWith(`${this.getPlayerId()}-`)) return false;
       } else if (method !== "selectResident" && !this.canControl(readState().selectedVillage.playerId)) return false;

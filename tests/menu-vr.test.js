@@ -37,7 +37,8 @@ async function run() {
           const value = selector.trim();
           if (value.startsWith("#")) return this.id === value.slice(1);
           if (value === "[data-open-xr]") return this.attributes["data-open-xr"] !== undefined;
-          return value === '[data-menu-screen="tutorial"]' && this.attributes["data-menu-screen"] === "tutorial";
+          const screen = value.match(/^\[data-menu-screen="([^"]+)"\]$/);
+          return Boolean(screen && this.attributes["data-menu-screen"] === screen[1]);
         });
       }
       click() { stats.clicks.push(this.id); this.handlers.click?.(); repaint(); }
@@ -58,6 +59,7 @@ async function run() {
     main.buttons = [
       new Element("jouer", "JOUER", main, { "data-menu-screen": "play" }),
       new Element("legends", "LÉGENDES", main, { "data-menu-screen": "legends" }),
+      new Element("competences", "ARBRE DE COMPÉTENCES", main, { "data-menu-screen": "competences" }),
       new Element("tutorial", "TUTORIEL", main, { "data-menu-screen": "tutorial" }),
       new Element("mr", "RÉALITÉ MIXTE · QUEST 3", main, { "data-open-xr": "" })
     ];
@@ -192,6 +194,13 @@ async function run() {
   await f.E.MenuVR.end();
   assert.equal(f.stats.sessions.filter((item) => item.ended).length, 2, "Repeated sessions end cleanly");
   assert.equal(f.stats.visible, true, "Leaving VR from legends keeps the menu scene active for the visible HTML submenu");
+
+  f.elements["menu-back"].click();
+  await f.E.MenuVR.start(); f.connect(); f.step();
+  f.select("ARBRE DE COMPÉTENCES");
+  await Promise.resolve(); await Promise.resolve();
+  assert.equal(f.E.MenuVR.active, false);
+  assert.equal(f.stats.clicks.at(-1), "competences", "The skill tree opens through the desktop button after leaving VR");
 
   f.stats.denied = true;
   await f.E.MenuVR.start();

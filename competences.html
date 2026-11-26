@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eredità — Arbre de compétences</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/competences.css">
+  <script defer src="js/competences-data.js"></script>
+  <script defer src="js/competences-profile.js"></script>
+  <script defer src="js/competences-match.js"></script>
+  <script defer src="js/competences.js"></script>
+</head>
+<body>
+  <header>
+    <a class="menu-back" href="index.html?intro=0">← Menu principal</a>
+    <h1>Arbre de compétences</h1>
+    <div id="equipped-count" aria-live="polite"></div>
+    <button id="reset" type="button">Réinitialiser</button>
+    <div id="wallet" aria-label="Poussières d’étoiles" aria-live="polite"></div>
+  </header>
+  <main>
+    <p id="tree-hint">Faites glisser l’arbre pour parcourir les branches.</p>
+    <div class="tree-viewport">
+      <svg id="tree" viewBox="0 0 1200 620" role="group" aria-label="Arbre de compétences"></svg>
+    </div>
+    <p class="tree-controls">Survol · détail de la compétence &nbsp;—&nbsp; Clic gauche · +1 niveau &nbsp;—&nbsp; Clic droit ou « Retirer un niveau » · −1 niveau</p>
+    <p class="legend">Gris · verrouillée &nbsp;—&nbsp; Couleur atténuée · déséquipée &nbsp;—&nbsp; Halo · équipée</p>
+    <section id="skill-popup" class="skill-popup" role="dialog" aria-labelledby="skill-name" tabindex="-1" inert></section>
+  </main>
+</body>
+</html>

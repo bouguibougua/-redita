@@ -133,7 +133,7 @@ assert.equal(ui.activate(find(t => t.action?.type === "setup-launch")), true); a
 
 state = E.Board.createState("classic"); state.phase = "running"; state.preparationRemaining = E.Config.preparation.duration;
 ui.close(); ui.render();
-assert.equal(painted.get("clock").title, "1:00"); assert.equal(painted.get("clock").lines[0], "PRÉPARATION");
+assert.equal(painted.get("clock").title, "0:45"); assert.equal(painted.get("clock").lines[0], "PRÉPARATION");
 assert.equal(painted.get("tasks").visible, true, "L’attribution reste accessible pendant la préparation");
 state.preparationRemaining = 0.0625; ui.render(); assert.equal(painted.get("clock").title, "0:01");
 state.preparationRemaining = 0; ui.render(); assert.equal(painted.get("clock").title, "12:30");

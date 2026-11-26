@@ -338,7 +338,7 @@ async function run() {
   await evaluate(`(() => { const {THREE,scene}=Eredita.Board3D.getXRContext(); scene.updateMatrixWorld(true); xrFixture.aim(0,xrFixture.interactions.targets[0].getWorldPosition(new THREE.Vector3()).toArray()); xrFixture.trigger(); xrFixture.sources[0].gamepad.buttons[5].pressed=true; xrFixture.step(); })()`);
   assert.equal(await evaluate("Eredita.XR.diagnostics.selected"), null);
   await evaluate("xrFixture.sources[0].gamepad.buttons[5].pressed=false; xrFixture.step(); xrFixture.button('settings'); xrFixture.button('recenter',0,'a')");
-  assert.equal(await evaluate("Eredita.XR.diagnostics.placed"), false, "Replacer est accessible pendant la minute de préparation");
+  assert.equal(await evaluate("Eredita.XR.diagnostics.placed"), false, "Replacer est accessible pendant la préparation");
   await evaluate("xrFixture.sources[0].gamepad.buttons[5].pressed=true; xrFixture.step(); xrFixture.sources[0].gamepad.buttons[5].pressed=false; xrFixture.step()");
   assert.equal(await evaluate("Eredita.XR.diagnostics.placed"), true, "B restaure le placement précédent");
   await evaluate("xrFixture.button('settings'); xrFixture.button('recenter',1); xrFixture.button('manual'); xrFixture.aim(0,[0.12,0.65,-0.85]); xrFixture.step(); xrFixture.a()");

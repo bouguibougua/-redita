@@ -266,6 +266,7 @@
     const result = { accepted: true, activationId: request.activationId, legendId: legend.id };
     runtime(state).executions[request.activationId] = result;
     state.logs.unshift(`${state.players[request.playerId].name} invoque ${legend.name}.`);
+    if (state.matchStats?.[request.playerId]) state.matchStats[request.playerId].legends += 1;
     return { ...result };
   }
   // Décision du concepteur : les deux camps sont toujours entièrement visibles.

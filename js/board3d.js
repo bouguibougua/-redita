@@ -30,6 +30,9 @@
   // U Stregu : lueurs en orbite autour des champs et élevages bénis (reconstruites avec les régions).
   const streguOrbits = [];
   let streguLook = null, streguTime = 0, lastStreguFrame = null;
+  // Compétences : archers des tours (Défense à distance) et effets courts (Héritage).
+  const towerArchers = [], competenceFx = [], seenCompetenceEffects = new Set();
+  let lastCompetenceFrame = null, plusTexture = null;
   let signViewer, signLocal;
   const handledDeathEffects = new Set();
 
@@ -665,6 +668,7 @@
     tagSelectable(fire, village.ownerId, village.lane);
     fire.userData.mapTarget = {kind:'village',playerId:village.ownerId,lane:village.lane};
     fire.userData.campfireTier = village.level; fire.visible = !village.destroyed;
+    if (village.competenceTower) estate.add(competenceTower(village, width));
     estate.add(fire);
     if (village.destroyed) estate.traverse(item => {
       if (item.material?.color && !item.userData.rampart_section) item.material.color.multiplyScalar(.45);
@@ -878,6 +882,9 @@
       });
     }));
     syncOmenProjectiles(state);
+    syncTowerProjectiles(state);
+    syncTowerArchers(state);
+    syncCompetenceEffects(state);
     syncDeathModels(state, active);
     unitModels.forEach((figure, key) => {
       if (active.has(key)) return;
@@ -886,6 +893,143 @@
       figure.removeFromParent();
       disposeObject(figure);
     });
+  }
+
+  // DEF-12 Défense à distance : tour en bois derrière les remparts, avec un archer (modèle du chasseur).
+  function competenceTower(village, width) {
+    const cfg = E.Config.competences, [x, depth] = cfg.towerPosition, wood = 0x7a5432, dark = 0x5b3d24;
+    const tower = new THREE.Group(); tower.name = "tour-defense-distance";
+    tower.position.set(x * width, E.Config.villagePresentation.elevation, depth);
+    const top = .6, half = .1;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const post = mesh(new THREE.CylinderGeometry(.016, .02, top, 6), dark); post.position.set(sx * half, top / 2, sz * half); tower.add(post);
+      const pillar = mesh(new THREE.CylinderGeometry(.009, .009, .2, 5), dark); pillar.position.set(sx * half, top + .12, sz * half); tower.add(pillar);
+    }
+    // Croisillons sur les quatre faces, plancher, garde-corps et toit de bardeaux.
+    for (const [rx, rz, ry] of [[0, half, 0], [0, -half, 0], [half, 0, Math.PI / 2], [-half, 0, Math.PI / 2]]) {
+      for (const tilt of [.72, -.72]) {
+        const brace = mesh(new THREE.BoxGeometry(.012, .3, .012), wood); brace.position.set(rx, .3, rz); brace.rotation.set(0, ry, tilt); tower.add(brace);
+      }
+    }
+    const floor = mesh(new THREE.BoxGeometry(.27, .03, .27), wood); floor.position.y = top; tower.add(floor);
+    for (const [rx, rz, ry] of [[0, half + .02, 0], [0, -half - .02, 0], [half + .02, 0, Math.PI / 2], [-half - .02, 0, Math.PI / 2]]) {
+      const rail = mesh(new THREE.BoxGeometry(.25, .012, .012), wood); rail.position.set(rx, top + .08, rz); rail.rotation.y = ry; tower.add(rail);
+    }
+    const roof = mesh(new THREE.ConeGeometry(.22, .15, 4), 0x6d4a2e); roof.position.y = top + .29; roof.rotation.y = Math.PI / 4; tower.add(roof);
+    tower.traverse(item => { if (item.isMesh) item.castShadow = item.receiveShadow = true; });
+    const archer = E.HunterModel?.ready ? E.HunterModel.create(village.ownerId) : fallbackArcher(village.ownerId);
+    archer.name = "archer-tour"; archer.scale.multiplyScalar(.85); archer.position.y = top + .015;
+    archer.userData.towerVillage = { playerId: village.ownerId, lane: village.lane }; archer.userData.lastShots = village.competenceTower.shots;
+    archer.visible = !village.destroyed;
+    tower.add(archer); towerArchers.push(archer);
+    tower.userData.mapTarget = { kind: "village", playerId: village.ownerId, lane: village.lane };
+    return tower;
+  }
+  function fallbackArcher(owner) {
+    const figure = new THREE.Group();
+    const body = mesh(new THREE.CylinderGeometry(.03, .04, .13, 7), owner === "red" ? 0x9e4039 : 0x3f7298); body.position.y = .07;
+    const head = mesh(new THREE.SphereGeometry(.03, 8, 6), 0xd8b48c); head.position.y = .17;
+    const bow = mesh(new THREE.TorusGeometry(.06, .005, 4, 10, Math.PI), 0x6b4a2b); bow.position.set(.05, .1, .03); bow.rotation.y = Math.PI / 2;
+    figure.add(body, head, bow);
+    return figure;
+  }
+  // L'archer se tourne vers sa cible et joue son tir à chaque flèche décochée par la simulation.
+  function syncTowerArchers(state) {
+    for (const archer of towerArchers) {
+      const { playerId, lane } = archer.userData.towerVillage, village = state.players[playerId]?.villages[lane], tower = village?.competenceTower;
+      if (!tower) continue;
+      archer.visible = !village.destroyed;
+      if (tower.shots === archer.userData.lastShots) continue;
+      archer.userData.lastShots = tower.shots;
+      const figure = unitModels.get("unit-" + tower.targetId);
+      if (figure && archer.parent) {
+        const target = archer.parent.worldToLocal(figure.getWorldPosition(new THREE.Vector3()));
+        archer.rotation.y = Math.atan2(target.x - archer.position.x, target.z - archer.position.z);
+      }
+      archer.userData.hunter?.attack(tower.shots, null);
+    }
+  }
+  const towerArrows = new Map();
+  function syncTowerProjectiles(state) {
+    const active = new Set(), cfg = E.Config.competences;
+    for (const shot of state.competenceProjectiles || []) {
+      active.add(shot.id);
+      let arrow = towerArrows.get(shot.id);
+      if (!arrow) {
+        arrow = new THREE.Group(); arrow.name = "fleche-tour";
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .2, 5), new THREE.MeshBasicMaterial({ color: 0x8a6a45 })); shaft.rotation.x = Math.PI / 2;
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(.013, .04, 4), new THREE.MeshBasicMaterial({ color: 0xc9c9c0 })); tip.rotation.x = Math.PI / 2; tip.position.z = .12;
+        arrow.add(shaft, tip); unitGroup.add(arrow); towerArrows.set(shot.id, arrow);
+        const sign = shot.ownerId === "red" ? 1 : -1;
+        arrow.userData.from = new THREE.Vector3(laneX(shot.lane) + sign * cfg.towerPosition[0] * terrainWidthScale(), cfg.towerArrowHeight, shot.from.z);
+      }
+      const figure = unitModels.get("unit-" + shot.targetId), point = shot.target;
+      const to = figure ? figure.position.clone().add(new THREE.Vector3(0, .12, 0)) :
+        new THREE.Vector3(laneX(point.lanePosition) + (point.terrainOffset || 0) * terrainWidthScale(), .2, combatZ(point.position));
+      const progress = Math.max(0, Math.min(1, 1 - shot.remaining / shot.duration)), from = arrow.userData.from;
+      arrow.position.copy(from).lerp(to, progress); arrow.position.y += Math.sin(progress * Math.PI) * .12;
+      arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), to.clone().sub(from).normalize());
+    }
+    towerArrows.forEach((arrow, id) => { if (!active.has(id)) { arrow.removeFromParent(); disposeObject(arrow); towerArrows.delete(id); } });
+  }
+
+  // MAL-06 Héritage : onde circulaire au sol, particules de soin et « + » au-dessus des habitants soignés.
+  function syncCompetenceEffects(state) {
+    for (const effect of state.competenceEffects || []) {
+      if (seenCompetenceEffects.has(effect.id)) continue;
+      seenCompetenceEffects.add(effect.id);
+      // Un effet déjà ancien (reconnexion, état reçu en retard) n'est pas rejoué.
+      if (effect.kind === "heritage" && !(state.elapsed - effect.at > 1.5)) spawnHeritage(effect);
+    }
+    if (seenCompetenceEffects.size > 256) [...seenCompetenceEffects].slice(0, 128).forEach(id => seenCompetenceEffects.delete(id));
+  }
+  function healMaterial(map, color) {
+    return new THREE.SpriteMaterial({ map, color, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending });
+  }
+  function spawnHeritage(effect) {
+    if (!plusTexture) {
+      const canvas = document.createElement("canvas"); canvas.width = canvas.height = 64;
+      const context = canvas.getContext("2d"); context.font = "bold 54px system-ui"; context.textAlign = "center"; context.textBaseline = "middle";
+      context.lineWidth = 8; context.strokeStyle = "#103a16"; context.strokeText("+", 32, 34); context.fillStyle = "#9df28c"; context.fillText("+", 32, 34);
+      plusTexture = new THREE.CanvasTexture(canvas); plusTexture.colorSpace = THREE.SRGBColorSpace;
+    }
+    const group = new THREE.Group(); group.name = "heritage-soin";
+    group.position.set(laneX(effect.lanePosition) + (effect.terrainOffset || 0) * terrainWidthScale(), .15, combatZ(effect.position));
+    const wave = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 48), new THREE.MeshBasicMaterial({ color: 0x9df28c, transparent: true, opacity: .8,
+      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    wave.rotation.x = -Math.PI / 2; wave.name = "heritage-onde"; group.add(wave);
+    const sparks = [];
+    for (let i = 0; i < 10; i++) {
+      const spark = new THREE.Sprite(healMaterial(streguMaterials().glow.map, 0x9df28c)), angle = i * 2.399963;
+      const distance = effect.radius * (.25 + .7 * ((i * .618) % 1));
+      spark.position.set(Math.cos(angle) * distance, .05, Math.sin(angle) * distance); spark.scale.setScalar(.06);
+      spark.userData.sharedGeometry = true; group.add(spark); sparks.push(spark);
+    }
+    unitGroup.add(group);
+    const pluses = (effect.healed || []).map(key => unitModels.get(key)).filter(Boolean).map(figure => {
+      const plus = new THREE.Sprite(healMaterial(plusTexture, 0xffffff)); plus.name = "heritage-plus";
+      plus.position.copy(figure.position).add(new THREE.Vector3(0, .42, 0)); plus.scale.setScalar(.11); plus.userData.sharedGeometry = true;
+      unitGroup.add(plus); return plus;
+    });
+    competenceFx.push({ group, wave, sparks, pluses, radius: effect.radius, start: effectClock(), duration: 1100 });
+  }
+  function animateCompetenceFx(now = effectClock()) {
+    // Archers des tours : animation (repos, tir) au rythme de la partie, figée en pause.
+    const delta = lastCompetenceFrame === null ? 0 : Math.max(0, (now - lastCompetenceFrame) / 1000);
+    lastCompetenceFrame = now;
+    const paused = Boolean(latestState?.paused || (latestState?.phase && latestState.phase !== "running"));
+    towerArchers.forEach(archer => archer.userData.hunter?.tick(delta, paused));
+    for (let i = competenceFx.length - 1; i >= 0; i--) {
+      const fx = competenceFx[i], t = Math.min(1, (now - fx.start) / fx.duration), fade = 1 - t;
+      fx.wave.scale.setScalar(fx.radius * (.25 + .75 * Math.sqrt(t))); fx.wave.material.opacity = .8 * fade;
+      fx.sparks.forEach((spark, index) => { spark.position.y = .05 + t * (.25 + (index % 3) * .08); spark.material.opacity = fade; });
+      fx.pluses.forEach(plus => { plus.position.y += .0025; plus.material.opacity = Math.min(1, fade * 1.6); });
+      if (t < 1) continue;
+      // Les textures sont partagées (lueurs, « + ») : seuls les matériaux et la géométrie de l'onde sont libérés.
+      fx.group.removeFromParent(); fx.wave.geometry.dispose(); fx.wave.material.dispose();
+      [...fx.sparks, ...fx.pluses].forEach(sprite => { sprite.removeFromParent(); sprite.material.dispose(); });
+      competenceFx.splice(i, 1);
+    }
   }
 
   const omenArrows = new Map();
@@ -1354,7 +1498,7 @@
   function signature(state) {
     return Object.values(state.players).flatMap((player) => player.villages.map((village) => [
       village.id, village.biome, village.level, village.destroyed,
-      E.MythologyEffects?.terrainVisualKey(village) || "", village.burnUntil > state.elapsed, village.curseUntil > state.elapsed, village.blessingUntil > state.elapsed,
+      E.MythologyEffects?.terrainVisualKey(village) || "", village.burnUntil > state.elapsed, village.curseUntil > state.elapsed, village.blessingUntil > state.elapsed, Boolean(village.competenceTower),
       E.MythologyEffects?.vision(state, viewerId(state), village)?.fraction ?? 1,
       village.buildings.map((building) => `${building.type}${building.level}`).join(","),
       `${village.maritime?.barque || 0}:${village.maritime?.voilier || 0}:${village.maritime?.filet || 0}`,
@@ -1371,6 +1515,7 @@
     if (force || nextSignature !== structureSignature) {
       structureSignature = nextSignature;
       constructionSigns.length = 0; streguOrbits.length = 0;
+      towerArchers.forEach(archer => archer.userData.hunter?.dispose()); towerArchers.length = 0;
       clearGroup(terrainGroup);
       Object.values(state.players).forEach((player) => player.villages.forEach(terrainTile));
       applyTerrainVisibility(); syncEnvironment();
@@ -1601,6 +1746,7 @@
     applyRenderMode();
     animateUnitEffects();
     animateStreguOrbits();
+    animateCompetenceFx();
     if (!E.XR?.active) { syncEnvironment(); updateCamera(timestamp); }
     const viewCamera = E.XR?.active ? renderer.xr.getCamera() : camera;
     faceConstructionSigns(viewCamera);

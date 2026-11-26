@@ -1,0 +1,360 @@
+/* Eredità — passe UX du 25 novembre 2026.
+   Menu de partie, fin de partie, fil d’événements, objectifs, tâches en lignes lisibles,
+   habillage bois sombre / liseré doré repris de la boutique, écrans d’avant-partie.
+   Le plancher de lecture des textes est porté par --ui-min-font (12 px par défaut). */
+:root {
+  --ui-min-font: 12px;
+  --wood-top: #2c231a;
+  --wood-bottom: #17120d;
+  --wood-edge: #8c7149;
+  --wood-edge-bright: #c9a86b;
+  --parchment: #f1e2c2;
+  --wood-grain: repeating-linear-gradient(92deg, #ffffff04 0 2px, transparent 2px 9px, #00000010 9px 10px, transparent 10px 17px);
+  --wood-panel: var(--wood-grain), linear-gradient(180deg, var(--wood-top), var(--wood-bottom));
+  --wood-bevel: inset 0 1px 0 #f3d9a326, inset 0 0 0 1px #0000004d, 0 8px 22px #0000006b;
+}
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Habillage commun de l’écran de partie ---------- */
+#game-screen .panel-card, #game-screen .character-panel,
+#game-screen .map-camp-summary, #game-screen .map-village-popup {
+  background: var(--wood-panel);
+  border: 1px solid var(--wood-edge);
+  box-shadow: var(--wood-bevel);
+}
+#game-screen .management-context { background: linear-gradient(180deg, #4a3922b3, #2a2015b3); border-bottom-color: #8c714966; }
+#game-screen .management-context strong { font: 400 16px/1.2 Georgia, serif; color: var(--parchment); }
+#game-screen .management-column h3, #game-screen .side-panel h3, #game-screen #building-panel h3 {
+  font: 400 15px/1.3 Georgia, serif; color: var(--parchment); letter-spacing: .01em;
+  padding-bottom: 4px; border-bottom: 1px solid #8c714955;
+}
+#game-screen h3 small { font: 12px/1.3 system-ui, sans-serif; color: #c4b18d; }
+#game-screen .map-camp-summary header strong, #game-screen .map-village-popup header strong { font-family: Georgia, serif; font-weight: 400; color: var(--parchment); }
+#game-screen .map-village-popup.red, #game-screen .map-camp-summary.red { border-top: 3px solid #b8664c; }
+#game-screen .map-village-popup.blue, #game-screen .map-camp-summary.blue { border-top: 3px solid #6d8ea3; }
+#game-screen .map-village-popup.selected { border-color: #f0cf86; box-shadow: var(--wood-bevel), 0 0 0 1px #f0cf86, 0 0 16px #f0cf8640; }
+#game-screen .map-village-popup { position: relative; cursor: pointer; transition: border-color .15s, transform .15s; }
+#game-screen .map-village-popup:hover { border-color: var(--wood-edge-bright); transform: translateY(-1px); }
+#game-screen .map-village-popup.is-concealed dd, #game-screen .map-village-popup.is-concealed [data-map-population],
+#game-screen .map-village-popup.is-concealed [data-map-available] { color: #8f8169; }
+#game-screen .battlefield { border: 1px solid var(--wood-edge); box-shadow: inset 0 0 0 1px #00000066, 0 10px 28px #0008; }
+#game-screen .button-primary.shop-open-button {
+  font: 400 16px/1.2 Georgia, serif; letter-spacing: .02em; min-height: 40px;
+  box-shadow: inset 0 1px 0 #fff6, 0 4px 14px #0007;
+}
+#game-screen .layout-resizer { opacity: .65; }
+
+/* ---------- Tâches : une ligne par tâche, deux actions groupées nettes ---------- */
+#game-screen .management-tasks .mission-grid,
+#game-screen .management-tasks .mission-grid:is(*) { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+#game-screen .management-tasks .mission-hint { margin: 0 0 4px; color: #c4b18d; font-size: 12px; line-height: 1.35; }
+#game-screen .management-tasks .mission-hint b { color: var(--parchment); font-weight: 600; }
+#game-screen .management-tasks .mission-command {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: 4px;
+}
+#game-screen .management-tasks .mission-command .mission-button {
+  min-height: 36px; padding: 6px 9px; font-size: 13px; line-height: 1.15; border-radius: 6px;
+}
+#game-screen .management-tasks .command-actions {
+  display: grid; grid-auto-flow: column; grid-template-columns: none; gap: 4px; height: auto;
+}
+#game-screen .management-tasks .command-actions button,
+#game-screen .management-tasks .mission-command[data-mission-kind] .command-actions button {
+  min-width: 0; min-height: 36px; height: auto; padding: 0 8px; font-size: 12px; line-height: 1.1;
+  border-radius: 6px; white-space: nowrap; width: auto;
+}
+#game-screen .mission-command[data-mission-kind="attaque"] { --mission-color: #8e3a2b; --mission-ink: #fff0e6; --mission-accent: #e08c6e; --mission-star: #ffe088; }
+#game-screen .mission-command[data-mission-kind="defense"] { --mission-color: #45596a; --mission-ink: #eef6ff; --mission-accent: #9fb9cc; --mission-star: #ffe088; }
+#game-screen .mission-command[data-mission-kind="defenseur"] { --mission-color: #3c4a57; --mission-ink: #eef6ff; --mission-accent: #9fb9cc; --mission-star: #ffe088; }
+#game-screen .management-tasks .combat-profession-picker {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 0 2px;
+  padding-top: 6px; border-top: 1px solid #8c714955; font-size: 12px; color: #c4b18d;
+}
+#game-screen .management-tasks .combat-profession-picker select { min-height: 32px; font-size: 13px; }
+#game-screen .selected-resident { font-size: 13px; }
+#game-screen .resident-card { min-height: 46px; }
+
+/* ---------- Bouton et fenêtre du menu de partie ---------- */
+.game-menu-button { display: none; }
+.app-shell:has(#game-screen:not([hidden])) .game-menu-button {
+  position: absolute; top: -3px; right: 0; z-index: 40; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 28px; padding: 2px 10px; border: 1px solid var(--wood-edge); border-radius: 6px;
+  color: var(--parchment); background: var(--wood-panel); font: 13px/1 system-ui, sans-serif; cursor: pointer;
+}
+.game-menu-button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.game-menu-button kbd { padding: 1px 4px; border: 1px solid #8c714999; border-radius: 3px; color: #c4b18d; font: 11px system-ui, sans-serif; }
+.game-menu-button:hover, .game-menu-button:focus-visible { border-color: var(--wood-edge-bright); outline: none; box-shadow: 0 0 0 2px #f0cf8655; }
+.game-menu { z-index: 1400; }
+.game-menu .game-menu-panel { width: min(400px, calc(100vw - 32px)); text-align: center; background: var(--wood-panel); border: 1px solid var(--wood-edge-bright); }
+.game-menu h2 { margin: 2px 0 16px; font: 400 30px/1.15 Georgia, serif; color: var(--parchment); }
+.game-menu-main, .game-menu-settings { display: grid; gap: 10px; }
+.game-menu-audio { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.game-menu .game-menu-audio .button { padding-inline: 8px; font-size: 14px; line-height: 1.2; }
+.game-menu-settings { margin: 6px 0; padding: 10px 0; border-block: 1px solid #8c714955; }
+.game-menu .button { width: 100%; min-height: 44px; font-size: 15px; }
+.game-menu .graphics-quality {
+  position: static; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised);
+  font: 15px system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: var(--ink);
+}
+.game-menu .graphics-quality select { min-height: 32px; font: 15px system-ui, sans-serif; color: var(--parchment); }
+.game-menu-confirm p { margin: 0 0 16px; font-size: 15px; line-height: 1.45; }
+.game-menu-confirm .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- Fin de partie ---------- */
+#result-dialog .result-dialog { width: min(560px, calc(100vw - 32px)); text-align: center; background: var(--wood-panel); border: 1px solid var(--wood-edge-bright); }
+#result-dialog h2 { margin: 2px 0 6px; font: 400 44px/1.1 Georgia, serif; }
+#result-dialog .result-dialog[data-outcome="victory"] h2 { color: #ffd98a; text-shadow: 0 0 24px #f0b84f66; }
+#result-dialog .result-dialog[data-outcome="defeat"] h2 { color: #e39a85; }
+#result-dialog .result-dialog[data-outcome="red"] h2 { color: #f0a58b; }
+#result-dialog .result-dialog[data-outcome="blue"] h2 { color: #a9c7dc; }
+#result-copy { margin: 0 0 14px; font-size: 16px; color: var(--ink); }
+.result-stats { margin: 0 0 14px; }
+.result-duration { margin: 0 0 8px; color: #c4b18d; font-size: 14px; }
+.result-duration b { color: var(--parchment); font: 400 18px Georgia, serif; margin-left: 6px; }
+.result-stats table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.result-stats th, .result-stats td { padding: 7px 8px; border-bottom: 1px solid #8c714940; }
+.result-stats thead th { font: 400 15px Georgia, serif; color: var(--parchment); }
+.result-stats thead th.red { color: #f0a58b; }
+.result-stats thead th.blue { color: #a9c7dc; }
+.result-stats tbody th { text-align: left; font-weight: 400; color: #c4b18d; }
+.result-stats td { text-align: center; color: var(--parchment); font-variant-numeric: tabular-nums; }
+.result-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.result-actions .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; font-size: 14px; }
+.result-actions .button[hidden] { display: none; }
+.result-wait { margin: 10px 0 0; color: #c4b18d; font-size: 13px; }
+@media (max-width: 560px) { .result-actions { grid-template-columns: 1fr; } }
+
+/* ---------- Fil d’événements et alertes ---------- */
+#game-screen .game-feed {
+  position: absolute; left: 12px; bottom: 12px; z-index: 30; display: flex; flex-direction: column; gap: 6px;
+  width: min(330px, calc(100% - 24px)); margin: 0; padding: 0; list-style: none; pointer-events: none;
+}
+.game-feed-item {
+  --tone: #c9a86b; pointer-events: none; display: block; padding: 7px 11px; border: 1px solid #8c714999; border-left: 4px solid var(--tone);
+  border-radius: 6px; color: var(--parchment); background: linear-gradient(180deg, #2c231af0, #17120df0); box-shadow: 0 6px 18px #0009;
+  font: 13px/1.35 system-ui, sans-serif; animation: feed-in .25s ease-out;
+}
+.game-feed-item button { all: unset; display: block; width: 100%; cursor: pointer; pointer-events: auto; }
+.game-feed-item button::after { content: " · voir"; color: #c4b18d; font-size: 12px; }
+.game-feed-item:has(button:focus-visible) { outline: 2px solid #f0cf86; }
+.game-feed-item.tone-danger { --tone: #e0674b; }
+.game-feed-item.tone-warning { --tone: #e8a24f; }
+.game-feed-item.tone-success { --tone: #9cc27a; }
+.game-feed-item.tone-legend { --tone: #b58be0; }
+@keyframes feed-in { from { opacity: 0; transform: translateX(-12px); } }
+.hud-float {
+  position: absolute; right: 10px; top: 4px; z-index: 3; pointer-events: none;
+  color: #ff9a7d; font: 700 16px Georgia, serif; text-shadow: 0 1px 0 #000, 0 0 8px #e0674b99;
+  animation: hud-float 1.4s ease-out forwards;
+}
+@keyframes hud-float { from { opacity: 1; transform: translateY(6px) scale(1.15); } to { opacity: 0; transform: translateY(-14px) scale(1); } }
+#game-screen .map-village-popup.hud-alert { animation: hud-alert .5s ease-in-out 3; }
+@keyframes hud-alert { 50% { border-color: #ff6f4f; box-shadow: var(--wood-bevel), 0 0 0 2px #ff6f4f, 0 0 20px #ff6f4f88; } }
+@media (prefers-reduced-motion: reduce) {
+  .game-feed-item, .hud-float, #game-screen .map-village-popup.hud-alert { animation-duration: .01s; animation-iteration-count: 1; }
+}
+
+/* ---------- Objectifs des premières parties ---------- */
+#game-screen .game-objectives {
+  position: absolute; right: 12px; top: 12px; z-index: 30; width: min(268px, calc(100% - 24px));
+  padding: 10px 12px; border: 1px solid var(--wood-edge-bright); border-radius: 8px;
+  color: var(--parchment); background: linear-gradient(180deg, #2c231af2, #17120df2); box-shadow: 0 8px 24px #000a;
+  font: 13px/1.4 system-ui, sans-serif;
+}
+#game-screen .game-objectives[hidden] { display: none; }
+.game-objectives header { display: flex; align-items: center; gap: 8px; }
+.game-objectives header strong { flex: 1; font: 400 16px Georgia, serif; }
+.game-objectives header span { color: #c4b18d; font-size: 12px; }
+.game-objectives header button {
+  width: 28px; height: 28px; padding: 0; border: 1px solid #8c714999; border-radius: 5px;
+  color: var(--parchment); background: #2a2015; font: 16px/1 system-ui, sans-serif; cursor: pointer;
+}
+.game-objectives ol { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.game-objectives li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; }
+.game-objectives li span { width: 16px; height: 16px; margin-top: 1px; border: 1.5px solid #c9a86b; border-radius: 50%; }
+.game-objectives li.done { color: #a99a7e; text-decoration: line-through; text-decoration-color: #c9a86b88; }
+.game-objectives li.done span { background: radial-gradient(circle, #f0cf86 45%, transparent 50%); border-color: #f0cf86; }
+.game-objectives.collapsed ol { display: none; }
+.game-objectives.complete { border-color: #f0cf86; box-shadow: 0 0 24px #f0cf8655, 0 8px 24px #000a; }
+
+/* ---------- Choix du territoire ---------- */
+body:has(#setup-screen:not([hidden])) {
+  background: linear-gradient(180deg, #0b0806d9, #0b0806f2), url('../assets/play-armory.webp') center / cover fixed, #120e0a;
+}
+#setup-screen:not([hidden]) { max-width: 1320px; margin: 0 auto; padding-top: 12px; }
+#setup-screen .intro-panel h2 { font: 400 clamp(30px, 3vw, 42px)/1.15 Georgia, serif; color: var(--parchment); }
+#setup-screen .intro-panel p:not(.step-label) { font-size: 15px; color: #cbb99a; }
+#setup-screen .setup-player { padding: 20px 22px; background: var(--wood-panel); border: 1px solid var(--wood-edge); box-shadow: var(--wood-bevel); }
+#setup-screen .setup-player.red { border-top: 3px solid #b8664c; }
+#setup-screen .setup-player.blue { border-top: 3px solid #6d8ea3; }
+#setup-screen .setup-player.confirmed { border-color: var(--wood-edge-bright); }
+#setup-screen .setup-player-head h3 { font: 400 24px Georgia, serif; color: var(--parchment); }
+#setup-screen .biome-choice { min-height: clamp(150px, 22vh, 230px); font-size: 14px; }
+#setup-screen .biome-choice strong { font: 400 22px Georgia, serif; }
+#setup-screen .biome-choice:not(:disabled):hover { outline: 2px solid #f0cf8699; outline-offset: 2px; }
+#setup-screen .biome-choice.selected { outline: 3px solid #f0cf86; outline-offset: 2px; }
+#setup-screen .setup-help, #setup-screen .setup-waiting { margin: 12px 0 0; color: #cbb99a; font-size: 14px; line-height: 1.45; }
+#setup-screen .setup-waiting { padding: 12px; border: 1px dashed #8c714966; border-radius: 8px; text-align: center; }
+#setup-screen .setup-actions .button { min-height: 42px; font-size: 14px; }
+#setup-screen .setup-footer { background: var(--wood-panel); border: 1px solid var(--wood-edge); }
+#setup-screen #setup-hint { font-size: 15px; }
+#setup-screen #start-game { min-height: 48px; padding-inline: 28px; font: 400 18px Georgia, serif; }
+#setup-screen #start-game:disabled { filter: grayscale(.6) brightness(.7); }
+#setup-screen #start-game:not(:disabled) { box-shadow: 0 0 0 2px #f0cf8655, 0 0 26px #f0b84f55; }
+
+/* ---------- Armurerie : détails des modes ---------- */
+.play-mode-details { margin: 22px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; color: #d8c6a4; font: 14px/1.45 system-ui, sans-serif; }
+.play-mode-details li { position: relative; padding-left: 16px; }
+.play-mode-details li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; transform: rotate(45deg); background: var(--mode-accent); }
+.play-mode-format { display: inline-block; margin-top: 16px; padding: 4px 10px; border: 1px solid #d0a76755; border-radius: 999px; color: var(--mode-accent); font: 12px/1.4 system-ui, sans-serif; }
+.play-format-note { margin: 14px 0 0; color: #cbb99a; font: 14px/1.45 system-ui, sans-serif; }
+.play-mode-action { margin-top: auto; }
+
+/* ---------- Ajustements après captures (1440×900 et 1280×720) ---------- */
+.app-shell:has(#game-screen:not([hidden])) .game-menu-button { position: fixed; top: 4px; right: 12px; }
+/* Fiches du bandeau : chiffres au plancher de lecture, sans unités relatives résiduelles. */
+#game-screen .game-topbar :is(.hud-global-row, .map-village-stats span, .map-village-stats b, .map-village-popup dl div, .map-village-popup dt, .map-village-popup dd, .hud-village-equipment small, .hud-legend-count, .hud-legend-count b, .map-village-popup header span) { font-size: 12px; }
+#game-screen .game-topbar .map-village-popup header strong, #game-screen .game-topbar .map-camp-summary header strong { font-size: 14px; }
+#game-screen .game-topbar .map-village-popup dl div { line-height: 1.2; }
+body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) > .board-clock span { font-size: 11px; letter-spacing: .06em; white-space: nowrap; }
+/* Liste des habitants : hauteur suivant le texte (plus de chevauchement à 12 px). */
+#game-screen .resident-list { grid-auto-rows: max-content; }
+#game-screen .resident-card { height: auto; min-height: 48px; overflow: visible; }
+#game-screen .resident-card small { line-height: 1.3; }
+/* Bâtiments : l’action Construire / Améliorer suit directement le titre, toujours visible. */
+@container buildings (min-width: 501px) {
+  #game-screen #building-panel .building-table-row > th { display: contents; }
+  #game-screen #building-panel .building-row-title { order: 1; padding: 6px 7px 4px; }
+  #game-screen #building-panel .building-action-cell { order: 2; margin: 0 7px 6px; padding: 0; border-top: 0; }
+  #game-screen #building-panel .building-professions { order: 3; margin: 0 7px 4px; }
+  #game-screen #building-panel .building-bonuses { order: 4; margin: 0 7px 4px; }
+  #game-screen #building-panel .building-table-row details { order: 5; margin: 0 7px 6px; }
+  #game-screen #building-panel .building-buy-button, #game-screen #building-panel .building-action-cell .upgrade-button { min-height: 36px; flex-direction: row; gap: 8px; }
+}
+/* Fiche globale : les paliers V1/V2 tiennent sur une ligne, même en 1280×720. */
+#game-screen .game-topbar .hud-equipment { display: flex; flex-wrap: nowrap; gap: 8px; overflow: hidden; }
+#game-screen .game-topbar .hud-village-equipment { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+#game-screen .game-topbar .hud-pip { width: 10px; height: 10px; }
+#game-screen .game-topbar .map-camp-summary { justify-content: space-between; }
+/* Le menu de partie se retire derrière l’écran de fin. */
+body:has(#result-dialog:not([hidden])) .game-menu-button { display: none !important; }
+/* Téléphone en portrait : le bandeau des six fiches garde un plancher de 10 px pour rester entier. */
+@media (max-width: 500px) and (orientation: portrait) {
+  #game-screen .game-topbar { --ui-min-font: 10px; }
+  #game-screen .game-topbar :is(.hud-global-row, .map-village-stats span, .map-village-stats b, .map-village-popup dl div, .map-village-popup dt, .map-village-popup dd, .hud-village-equipment small, .hud-legend-count, .hud-legend-count b, .map-village-popup header span) { font-size: 10px; }
+  #game-screen .game-topbar .map-village-popup header strong, #game-screen .game-topbar .map-camp-summary header strong { font-size: 12px; }
+  #game-screen .game-feed { width: calc(100% - 16px); left: 8px; bottom: 8px; }
+}
+/* Écrans de 1400 px de large ou moins : les trois chiffres d’une fiche de village passent à 11 px pour rester entiers. */
+@media (max-width: 1400px) and (min-width: 501px) {
+  #game-screen .game-topbar .map-village-stats { gap: 2px; }
+  #game-screen .game-topbar :is(.map-village-stats span, .map-village-stats b) { font-size: 11px; gap: 2px; padding-inline: 0; }
+}
+
+/* ---------- Parcours avant la partie (25 novembre 2026) ----------
+   Fil d’étapes commun (Mode → Territoire → Préparation → Combat), écran multijoueur
+   aux couleurs de l’armurerie, territoire lancé en un clic avec retour aux modes. */
+.flow-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; margin: 0; padding: 0; list-style: none; font: 13px/1.2 system-ui, sans-serif; color: #a8977a; }
+.flow-steps li { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.flow-steps li + li::before { content: ""; width: 22px; height: 1px; margin-right: 4px; background: linear-gradient(90deg, #c9a86b33, #c9a86b88); }
+.flow-steps b { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid #8c714999; border-radius: 50%; font: 600 12px/1 system-ui, sans-serif; color: #a8977a; background: #0d0a07b3; }
+.flow-steps li.is-done { color: #cdb68a; }
+.flow-steps li.is-done b { border-color: #c9a86b; color: #1d140a; background: #c9a86b; }
+.flow-steps li.is-current { color: #f6e2b6; font-weight: 600; }
+.flow-steps li.is-current b { border-color: #f0cf86; color: #1d140a; background: linear-gradient(180deg, #f6dc9d, #d4ab5c); box-shadow: 0 0 0 3px #f0cf8626, 0 0 14px #f0b84f55; }
+
+/* Armurerie : consigne au-dessus des quatre panneaux, mode conseillé, flèches de suite. */
+.play-intro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin: 0 0 20px; padding: 10px 16px; border: 1px solid #b9945c40; border-radius: 6px; background: #0d0a07b8; backdrop-filter: blur(8px); }
+.play-intro p { margin: 0; color: #e9d5b0; font: 15px/1.4 Georgia, serif; }
+.play-mode-badge { position: absolute; top: 16px; right: 16px; padding: 4px 10px; border: 1px solid #b2c4bc80; border-radius: 999px; color: #dce5d4; background: #2c3a2fcc; font: 600 12px/1.3 system-ui, sans-serif; letter-spacing: .02em; }
+.play-mode-card:hover .play-mode-action > span, .play-mode-card:focus-visible .play-mode-action > span { transform: translateX(4px); }
+
+/* Multijoueur : même habillage que l’armurerie, deux choix clairs (sur ce PC / en ligne). */
+.connection-screen .connection-card { width: min(900px, 100%); padding: 22px 28px 20px; border-color: #b9945c73; border-radius: 8px; background: radial-gradient(ellipse at 50% 0%, #b26e2924, transparent 60%), linear-gradient(150deg, #2a1d12f2, #100c09f7); box-shadow: 0 30px 90px #000c; }
+.connection-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-bottom: 18px; }
+.connection-card .connection-head .connection-back { margin: 0; color: #ead7b5; background: #100c08b8; font-size: 13px; cursor: pointer; }
+.connection-card h2 { margin: 0 0 4px; }
+.connection-card > .connection-intro { margin: 0 0 18px; color: #cbb99a; font: 15px/1.45 Georgia, serif; }
+.connection-format { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.connection-label { color: #b39a6c; font: 600 12px/1 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+.connection-card .connection-format .match-formats { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.connection-card .connection-format .match-formats .button { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 12px; }
+.connection-card .connection-format .match-formats .button strong { font: 400 18px Georgia, serif; }
+.connection-card .connection-format .match-formats .button span { font-size: 12px; opacity: .8; }
+.connection-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; }
+.connection-option { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px; border: 1px solid #b9945c4d; border-radius: 6px; background: #0b080699; }
+.connection-option h3 { margin: 0; color: #f6dfb5; font: 400 22px/1.2 Georgia, serif; }
+.connection-option p { margin: 0; color: #cbb99a; font: 14px/1.45 system-ui, sans-serif; }
+.connection-option .connection-actions { display: block; margin: auto 0 0; }
+.connection-option .button { width: 100%; min-height: 46px; font-size: 14px; }
+.connection-option #play-local { background-color: #5a3d22; border-color: #c9a86b99; color: #f6e2b6; }
+.connection-option .join-room { margin-top: 4px; grid-template-columns: minmax(0, 1fr) auto; border-top-color: #b9945c33; }
+.connection-option .join-room label { color: #cbb99a; font-size: 13px; }
+.connection-option .join-room input { min-height: 46px; background: #0d0a07; border-color: #8c7149; }
+.connection-option .join-room .button { width: auto; padding-inline: 18px; }
+.connection-card.is-hosting .is-local, .connection-card.is-hosting #create-online, .connection-card.is-hosting .join-room, .connection-card.is-hosting .connection-foot { display: none; }
+.connection-card.is-hosting .connection-options { grid-template-columns: 1fr; }
+.connection-option .created-room { margin-top: 0; border-color: #c9a86b; background: #1a120a99; }
+.created-room-code { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.created-room-code strong { color: #f0cf86; }
+.created-room-code .button { width: auto; min-height: 40px; padding-inline: 16px; }
+.created-room-wait { display: flex; align-items: center; justify-content: center; gap: 8px; color: #cbb99a; font-size: 14px; }
+.wait-dot { width: 9px; height: 9px; border-radius: 50%; background: #f0cf86; animation: flow-wait 1.2s ease-in-out infinite; }
+.created-room.is-ready .wait-dot { animation: none; background: #8fd18a; }
+@keyframes flow-wait { 50% { opacity: .25; transform: scale(.7); } }
+.connection-card .online-status { margin: 12px 0 0; color: #cbb99a; font-size: 13px; }
+.connection-card .online-status:empty { display: none; }
+.connection-foot { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #b9945c33; color: #a8977a; font: 13px system-ui, sans-serif; }
+.connection-foot .button { min-height: 44px; padding-inline: 16px; font-size: 13px; }
+
+/* Territoire : retour aux modes, fil d’étapes, rappel du mode, suite du parcours. */
+#setup-screen:not([hidden]) { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - 90px); padding-bottom: 12px; }
+#setup-screen .setup-players { flex: 0 0 auto; }
+.setup-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin-bottom: 16px; }
+.setup-nav[hidden], .setup-back[hidden], #setup-steps[hidden] { display: none; }
+#setup-screen .setup-back { min-height: 44px; padding: 10px 16px; border: 1px solid #d9bd774d; border-radius: 4px; color: #ead7b5; background: #100c08b8; font-size: 13px; cursor: pointer; }
+#setup-screen .setup-back:hover { border-color: #d8b774; background: #302315; }
+.setup-mode { display: inline-block; margin-left: 10px; padding: 3px 10px; border: 1px solid #c9a86b66; border-radius: 999px; color: #e9d5b0; background: #1a120acc; font: 600 12px/1.3 system-ui, sans-serif; letter-spacing: .02em; text-transform: none; vertical-align: 1px; }
+.setup-mode[hidden] { display: none; }
+#setup-screen .biome-choice { position: relative; }
+#setup-screen .biome-choice .biome-swap-tag { position: absolute; top: 12px; left: 12px; margin: 0; width: auto; z-index: 2; padding: 3px 9px; border-radius: 999px; color: #1d140a; background: #f0cf86; font: 700 12px/1.3 system-ui, sans-serif; box-shadow: 0 2px 8px #000a; }
+#setup-screen .setup-footer { flex-wrap: wrap; }
+.setup-hint-block { flex: 1 1 320px; min-width: 0; }
+.setup-hint-block #setup-hint { margin: 0; }
+.setup-next { margin: 4px 0 0; color: #a8977a; font: 13px/1.4 system-ui, sans-serif; }
+.setup-next:empty { display: none; }
+/* Le rappel du mode remplace la ligne d’état en solo et à deux sur ce PC. */
+.app-shell:has(#setup-screen:not([hidden])[data-mode="solo"]) .masthead,
+.app-shell:has(#setup-screen:not([hidden])[data-mode="local"]) .masthead { display: none; }
+/* Armurerie en deux colonnes ou empilée : panneaux de même hauteur, sans contenu rogné. */
+@media (max-width: 1050px) { .play-layout { grid-auto-rows: minmax(340px, 1fr); } }
+@media (max-width: 760px) {
+  /* Le bouton de lancement reste à portée de pouce pendant le défilement des deux camps. */
+  #setup-screen .setup-footer { position: sticky; bottom: 0; z-index: 5; gap: 10px; padding: 12px 14px; box-shadow: 0 -12px 28px #000d; }
+  #setup-screen .setup-footer [data-open-xr], #setup-screen .setup-next { display: none; }
+  #setup-screen #start-game { width: 100%; }
+  #setup-screen .setup-hint-block { flex: 0 0 auto; }
+  #setup-screen #setup-hint { font-size: 14px; }
+  #setup-screen .setup-player-head { flex-wrap: wrap; }
+  .play-intro { margin-bottom: 14px; }
+  .flow-steps { font-size: 12px; }
+  .flow-steps li + li::before { width: 10px; }
+  .flow-steps li:not(.is-current) span { display: none; }
+  .connection-screen .connection-card { padding: 18px 16px; }
+  .connection-options { grid-template-columns: 1fr; }
+  .connection-format { flex-direction: column; align-items: stretch; gap: 8px; }
+  .connection-card .connection-format .match-formats .button { flex-direction: column; align-items: center; gap: 2px; }
+  #setup-screen:not([hidden]) { min-height: 0; }
+  .setup-mode { display: table; margin: 6px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .wait-dot { animation: none; } }
+
+/* ---------- Étoile du destin : lien Tutoriel de l’armurerie et ligne de fin de partie (26 novembre 2026) ---------- */
+.play-intro .play-tutorial-link { flex: 1 0 100%; justify-self: start; min-height: 32px; margin: 0; padding: 0; border: 0; background: none; color: #cbb99a; font: 14px/1.3 system-ui, sans-serif; text-align: left; cursor: pointer; }
+.play-intro .play-tutorial-link b { color: #f0cf86; font-weight: 600; text-decoration: underline; text-decoration-color: #f0cf8666; text-underline-offset: 3px; }
+.play-intro .play-tutorial-link:hover b, .play-intro .play-tutorial-link:focus-visible b { color: #fff0c4; text-decoration-color: #f0cf86; }
+.destiny-result { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0 0; color: #e8ddc6; font: 15px system-ui, sans-serif; }
+.destiny-result b { color: #fff4dc; }
+.destiny-result-star { width: 22px; height: 22px; background: radial-gradient(circle, #fff 0 18%, #e8e8f0 40%, #b7b4d8); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); filter: drop-shadow(0 0 6px #fff); }
+.destiny-result .button { min-height: 36px; padding: 6px 16px; }

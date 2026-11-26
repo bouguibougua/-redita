@@ -64,7 +64,7 @@
     if(unit.mythologyLegendId==='u-mazzeru')return E.Config.combat.professionAttackRanges.chasseur;
     const professionRange = !unit.animalType && !unit.isLegend && !unit.mythologyLegendId &&
       E.Config.combat.professionAttackRanges[unit.profession || unit.role];
-    return professionRange || E.Config.combat.attackRange;
+    return (professionRange || E.Config.combat.attackRange) + (unit.competenceRange || 0);
   }
 
   function unitDistance(state,a,b) {
@@ -95,6 +95,50 @@
   function attackInterval(unit) {
     if(unit.mythologyLegendId==='u-mazzeru')return E.Config.badOmen.shotInterval;
     return (unit.animalType || unit.role) === "chien" ? E.Config.specialAnimals.chien.attackInterval : E.Config.combat.attackInterval;
+  }
+
+  function combatSkill(state, unit, name) {
+    if (!unit.residentId || unit.isLegend) return 0;
+    return E.CompetenceMatch?.bonus(state.players[unit.ownerId]?.villages[unit.originLane], name) || 0;
+  }
+
+  // Renvoie false si l'attaque est différée (Rage : premier coup d'une nouvelle cible à la cadence normale).
+  function queueAttack(state, events, unit, event, key) {
+    const critical = combatSkill(state, unit, "criticalChance");
+    const firstHit = combatSkill(state, unit, "firstHitRatio");
+    const rage = combatSkill(state, unit, "rage");
+    const interval = attackInterval(unit);
+    if (rage && unit.competenceTarget !== key) {
+      // ATQ-16 Rage : changement de cible (ou cible morte) → compteur remis à zéro, et le premier coup
+      // attend l'intervalle normal compté depuis le dernier coup, sans profiter des cumuls précédents.
+      unit.competenceTarget = key; unit.competenceStreak = 0; unit.rageStacks = 0;
+      const wait = (unit.rageLastAttackAt ?? -Infinity) + interval - (state.elapsed || 0);
+      if (wait > 1e-9) { unit.attackCooldown = wait; return false; }
+    }
+    if (critical && Math.random() < critical) event.amount *= E.Config.competences.criticalMultiplier;
+    if (firstHit) {
+      unit.competenceHits ||= [];
+      if (!unit.competenceHits.includes(key)) {
+        unit.competenceHits.push(key);
+        event.amount *= 1 + firstHit;
+      }
+    }
+    let cooldown = interval;
+    if (rage) {
+      // Chaque coup porté sur la même cible ajoute un cumul, plafonné (10) : intervalle normal / (1 + cumuls × bonus).
+      unit.competenceStreak = (unit.competenceStreak || 0) + 1;
+      unit.rageStacks = Math.min(unit.competenceStreak, combatSkill(state, unit, "rageMaxStacks") || 10);
+      unit.rageLastAttackAt = state.elapsed || 0;
+      cooldown = interval / (1 + rage * unit.rageStacks);
+    }
+    unit.attackCooldown = cooldown;
+    events.push({ ...event, source: unit });
+    return true;
+  }
+
+  function queueThorns(events, unit, village) {
+    const amount = E.CompetenceMatch?.bonus(village, "economicThorns");
+    if (amount) events.push({ type: "unit", target: unit, amount });
   }
 
   function isBoar(unit) {
@@ -149,8 +193,11 @@
     if (unit.attackCooldown <= 0) {
       if(unit.mythologyLegendId==='u-mazzeru' && E.BadOmen){
         const target=E.BadOmen.characters(state).find(t=>t.kind==='unit'&&t.entity===enemyUnit);if(target)E.BadOmen.shoot(state,unit,target);
-      }else{triggerAttackVisual(unit, enemyUnit);damageEvents.push({ type: "unit", target: enemyUnit, amount: unit.damage });}
-      unit.attackCooldown = attackInterval(unit);
+        unit.attackCooldown = attackInterval(unit);
+      } else {
+        if (queueAttack(state, damageEvents, unit, { type: "unit", target: enemyUnit, amount: unit.damage }, "unit:" + (enemyUnit.residentId || enemyUnit.id)))
+          triggerAttackVisual(unit, enemyUnit);
+      }
     }
     return true;
   }
@@ -174,7 +221,8 @@
     if (Math.abs(unit.position - position) <= E.Config.combat.attackRange) {
       if (unit.attackCooldown <= 0) {
         triggerAttackVisual(unit);
-        damageEvents.push({ type: "crop", target: slot.content, amount: unit.damage + (ravager ? E.Config.units.ravageur.villageDamageBonus || 0 : 0) });
+        damageEvents.push({ type: "crop", target: slot.content, amount: unit.damage });
+        queueThorns(damageEvents, unit, village);
         unit.attackCooldown = attackInterval(unit);
       }
     } else moveToward(state, unit, position, delta);
@@ -218,9 +266,11 @@
       if(unit.aiGoal)moveToFieldPoint(state,unit,{offset:unit.aiGoal.terrainOffset,position:unit.aiGoal.position},delta);
     }
     else if(unit.attackCooldown<=0) {
-      triggerAttackVisual(unit,{position:target.position,lanePosition:village.lane,terrainOffset:target.offset});
-      events.push({type:target.slot.content.category,target:target.slot.content,amount:unit.damage+(E.Config.units.ravageur.villageDamageBonus||0)});
-      unit.attackCooldown=attackInterval(unit);
+      if (queueAttack(state, events, unit, { type: target.slot.content.category, target: target.slot.content,
+        amount: unit.damage + (E.Config.units.ravageur.villageDamageBonus || 0) }, key)) {
+        triggerAttackVisual(unit,{position:target.position,lanePosition:village.lane,terrainOffset:target.offset});
+        queueThorns(events, unit, village);
+      }
     }
     return true;
   }
@@ -253,6 +303,20 @@
         !state.units.some(other=>other.ownerId!==unit.ownerId&&other.hp>0&&!other.structuresOnly&&
           unitDistance(state,unit,other)<=Math.max(E.Config.combat.detectionRange,attackRange(other))))completed.push(unit);
     }
+  }
+
+  // DEF-05 Défenseur : garde le territoire de son village, attaque les ennemis qui y entrent,
+  // ne les poursuit pas au-delà et revient à son poste. Village détruit : comportement de défense ordinaire.
+  function guardVillage(state,unit,events,delta) {
+    const village=state.players[unit.ownerId]?.villages[unit.originLane];
+    if(!village||village.destroyed)return false;
+    const enemy=state.units.filter(other=>other.ownerId!==unit.ownerId&&other.hp>0&&E.CompetenceMatch.inTerritory(village,other))
+      .sort((a,b)=>unitDistance(state,unit,a)-unitDistance(state,unit,b)||String(a.id).localeCompare(String(b.id)))[0];
+    if(enemy){if(!tryAttackUnit(state,unit,enemy,events,delta))moveTowardEnemy(state,unit,enemy,delta);return true;}
+    const post=E.CompetenceMatch.defenderPost(state,village,unit.residentId);
+    if(unitDistance(state,unit,post)>E.Config.characterAI.arrivalEpsilon/E.Config.boardProjection.positionScale)
+      moveToFieldPoint(state,unit,{position:post.position,offset:post.terrainOffset},delta);
+    return true;
   }
 
   function vampireTurn(state,unit,events,delta) {
@@ -319,6 +383,7 @@
       if(unit.mythologyLegendId==='u-mazzeru' && E.BadOmen?.mazzeruTurn(state,unit))return;
       if(unit.mythologyLegendId==='u-surpatore' && unit.mythologyForm==='vampire' && vampireTurn(state,unit,damageEvents,delta))return;
       if(unit.autoDefense){defendLocally(state,unit,damageEvents,completedDefenses,delta);return;}
+      if(unit.villageGuard&&guardVillage(state,unit,damageEvents,delta))return;
       const enemyUnit = nearestEnemyUnit(state, unit);
       if (unit.stance === "defense") {
         tryAttackUnit(state,unit,enemyUnit,damageEvents,delta);
@@ -359,10 +424,14 @@
           unit.retaliationCooldown = 1;
         }
         if (unit.attackCooldown <= 0) {
-          if(unit.mythologyLegendId==='u-mazzeru'&&E.BadOmen)E.BadOmen.shoot(state,unit,E.BadOmen.villageTarget(state,targetVillage.ownerId,targetLane));
-          else {triggerAttackVisual(unit, { position: villagePosition, lanePosition: targetLane });
-          damageEvents.push({ type: "village", target: targetVillage, amount: unit.damage + (E.Config.units[unit.role].villageDamageBonus || 0) });}
-          unit.attackCooldown = attackInterval(unit);
+          if (unit.mythologyLegendId === 'u-mazzeru' && E.BadOmen) {
+            E.BadOmen.shoot(state, unit, E.BadOmen.villageTarget(state, targetVillage.ownerId, targetLane));
+            unit.attackCooldown = attackInterval(unit);
+          } else {
+            if (queueAttack(state, damageEvents, unit, { type: "village", target: targetVillage,
+              amount: unit.damage + (E.Config.units[unit.role].villageDamageBonus || 0) }, "village:" + targetVillage.id))
+              triggerAttackVisual(unit, { position: villagePosition, lanePosition: targetLane });
+          }
         }
         return;
       }
@@ -375,11 +444,24 @@
       } else moveToward(state, unit, villagePosition, delta);
     });
 
+    E.CompetenceMatch?.updateTowers(state, delta, damageEvents);
+    const slayers = new Map();
     damageEvents.forEach((event) => {
       if(event.type==='omen'){E.BadOmen.hit(state,event.source,event.key,event.amount);return;}
-      event.target.hp = Math.max(0, event.target.hp - event.amount);
+      const target = event.target;
+      // Last Stand réduit le coup avant la vérification de mort et avant Immortel.
+      if (event.type === "unit") event.amount = E.CompetenceMatch?.incomingDamage(state, target, event.amount) ?? event.amount;
+      const village = event.type === "unit" && target.residentId && !target.isLegend
+        ? state.players[target.ownerId]?.villages[target.originLane] : null;
+      const chance = E.CompetenceMatch?.bonus(village, "survivalChance");
+      const survives = chance && target.hp > E.Config.competences.survivalHp && target.hp <= event.amount && Math.random() < chance;
+      if (event.type === "unit" && event.source && target.hp > 0 && target.hp <= event.amount && !survives) slayers.set(target, event.source);
+      target.hp = survives ? E.Config.competences.survivalHp : Math.max(0, target.hp - event.amount);
       if (event.type === "unit" && event.amount > 0) triggerHitVisual(event.target);
-      if (event.type === "village" && event.amount > 0) event.target.damageSmoke = E.Config.visualEffects.structureSmokeDuration;
+      if (event.type === "village" && event.amount > 0) {
+        target.damageSmoke = E.Config.visualEffects.structureSmokeDuration;
+        E.CompetenceMatch?.damageVillage(state, target);
+      }
     });
 
     Object.values(state.players).forEach((player) => player.villages.forEach((village) => {
@@ -389,22 +471,28 @@
     }));
 
     E.CharacterAI.resolve(state);
-    settleDeaths(state);
+    settleDeaths(state, slayers);
     completedDefenses.filter(unit=>unit.hp>0&&state.units.includes(unit)).forEach(unit=>E.Economy.finishProximityDefense(state,unit));
     completedRecalls.filter(unit => unit.hp > 0 && state.units.includes(unit)).forEach(unit => E.Economy.completeRecall(state, unit));
   }
 
-  function settleDeaths(state) {
+  function settleDeaths(state, slayers) {
     E.BadOmen?.enforce(state);
     state.units.filter((unit) => unit.hp <= 0).forEach((unit) => {
       const originVillage = state.players[unit.ownerId].villages[unit.originLane];
       if (!originVillage) return;
       if (E.MythologyEffects?.preventDeath(state, unit)) return;
+      const slayer = slayers?.get(unit);
+      const healing = slayer?.hp > 0 ? combatSkill(state, slayer, "healOnKill") : 0;
+      if (healing) slayer.hp = Math.min(slayer.maxHp, slayer.hp + healing);
       queueDeathVisual(state, unit);
+      const lost = state.matchStats?.[unit.ownerId];
+      if (lost) lost.lost += 1;
       if (E.MythologyEffects?.onUnitDeath(state, unit)) return;
       if (unit.drowned) state.logs.unshift(`${unit.residentId ? "Un habitant" : "Une unité"} du village ${unit.originLane + 1} s’est noyé faute de place dans une embarcation.`);
       if (["chien", "sanglier"].includes(unit.animalType || unit.role)) E.Animals?.onUnitDeath(state, unit);
       else if (unit.residentId) {
+        E.CompetenceMatch?.heritage(state, unit);
         if (!E.Economy.removeResident(state, unit.ownerId, unit.originLane, unit.residentId)) E.MythologyEffects?.recordDeath(state, originVillage, { ...unit, id: unit.residentId });
       }
       else if (!unit.isLegend) originVillage.population = Math.max(0, originVillage.population - 1);
@@ -422,6 +510,7 @@
           (village.animals||[]).filter(a=>!a.unitId).forEach(a=>E.BadOmen?.onDeath(state,a,player.id));
           E.Animals?.onVillageDestroyed(village);
           village.destroyed = true;
+          E.CompetenceMatch?.onVillageDestroyed(state, village);
           village.population = 0;
           village.residents = [];
           village.jobs = { agriculture: 0, elevage: 0, peche: 0, chasse: 0 };
@@ -446,6 +535,7 @@
       player.villages.forEach((village) => {
         if (!village.destroyed) {
           village.hp = Math.max(0, village.hp - village.maxHp * E.Config.overtime.damagePercent);
+          E.CompetenceMatch?.damageVillage(state, village);
         }
       });
     });

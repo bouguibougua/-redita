@@ -60,7 +60,7 @@
   }
  }
  function hit(s,source,targetKey,amount){const t=find(s,targetKey);if(!t)return false;
-  const hp=stats(s,t).hp;if(t.kind==='village'){t.entity.hp=Math.max(0,hp-amount);t.entity.damageSmoke=E.Config.visualEffects.structureSmokeDuration;return true;}applyMark(s,t,source);setHp(s,t,hp-amount);
+  const hp=stats(s,t).hp;if(t.kind==='unit')amount=E.CompetenceMatch?.incomingDamage(s,t.entity,amount)??amount;if(t.kind==='village'){t.entity.hp=Math.max(0,hp-amount);t.entity.damageSmoke=E.Config.visualEffects.structureSmokeDuration;if(amount>0)E.CompetenceMatch?.damageVillage(s,t.entity);return true;}applyMark(s,t,source);setHp(s,t,hp-amount);
   t.entity.visualHitSequence=(t.entity.visualHitSequence||0)+1;t.entity.visualHitTimer=E.Config.visualEffects.unitHitFlashDuration;
   if(t.kind!=='unit'&&hp-amount<=0){
    if(t.kind==='resident'&&E.MythologyEffects?.protectWorker(s,t.village,t.entity)&&E.MythologyEffects.protectionActive(s,t.ownerId)){delete t.entity.combatHealthRatio;return true;}

@@ -3,8 +3,8 @@
   const E = window.Eredita;
   const labels = { ble: "Blé", chataigne: "Châtaigne", raisin: "Raisin", viande: "Viande", poisson: "Poisson", lait: "Lait" };
   const buildingLabels = { village: "Village principal", bergerie: "Bergerie", artisanat: "Artisanat", boucherie: "Boucherie" };
-  const missionLabels = { agriculture: "Agriculture", elevage: "Élevage", peche: "Pêche", chasse: "Chasse", attaque: "Attaquer", defense: "Défendre", disponible: "Disponible" };
-  const missionIcons = { agriculture: "🌾", elevage: "🐑", peche: "🎣", chasse: "🏹", attaque: "⚔", defense: "🛡", disponible: "👤" };
+  const missionLabels = { agriculture: "Agriculture", elevage: "Élevage", peche: "Pêche", chasse: "Chasse", attaque: "Attaquer", defense: "Défendre", defenseur: "Défenseur", disponible: "Disponible" };
+  const missionIcons = { agriculture: "🌾", elevage: "🐑", peche: "🎣", chasse: "🏹", attaque: "⚔", defense: "🛡", defenseur: "🛡", disponible: "👤" };
   const portraitIndices = { habitant: 0, agriculteur: 1, berger: 2, pecheur: 3, guerrier: 4, chasseur: 5, ravageur: 6 };
   const panelLabels = { modal: "Menu et paramètres", residents: "Habitants", tasks: "Tâches", jobs: "Bâtiments", buildings: "Gestion du village",
     ...Object.fromEntries(["red", "blue"].flatMap((team) => [0, 1, 2, 3].map((lane) => [`${team}${lane}`, `${team === "red" ? "Rouge" : "Bleu"} · Village ${lane + 1}`]))),
@@ -50,6 +50,10 @@
       if (village()?.destroyed) return "Ce village est détruit.";
       return "";
     }
+    // La tâche Défenseur n'apparaît que si la compétence est équipée (limite propre au village).
+    function missionKeys() {
+      return Object.keys(missionLabels).filter(key => key !== "defenseur" || E.CompetenceMatch?.defenderLimit(village()));
+    }
     function missionReason(key, scope = "single", resident = selectedResident()) {
       const locked = lockedReason(); if (locked) return locked;
       const v = village(), s = state(), id = selection().playerId;
@@ -64,14 +68,14 @@
         if (!E.Economy.jobRequirementMet(v, key)) return E.Economy.jobRequirementReason(v,key);
         const allowed = scope === "all" ? E.Economy.canAssignJob(s, id, v.lane, key) : E.Economy.canAssignResidentJob(s, id, v.lane, resident.id, key);
         if (!allowed) return "Aucun habitant disponible pour cette tâche.";
-      } else if (!["attaque", "defense"].includes(key)) return "Tâche inconnue.";
+      } else if (!E.Economy.isCombatMission(key)) return "Tâche inconnue.";
       else if (scope === "all" && E.Economy.getAvailableResidents(s, id, v.lane) < 1) return "Aucun habitant disponible.";
       return "";
     }
     function missionButton(key, scope = "single") {
       const resident = selectedResident(), reason = missionReason(key, scope);
       const selected = scope === "next" ? (village().nextResidentMission || "disponible") === key : scope === "single" && (resident?.pendingMission || resident?.mission) === key;
-      const choice = ['attaque','defense'].includes(key) ? E.Economy.combatProfession(resident) : undefined;
+      const choice = E.Economy.isCombatMission(key) ? E.Economy.combatProfession(resident) : undefined;
       const profession = E.Economy.professionForMission(resident,key,choice);
       let action;
       if (scope === "next") action = command("setNextResidentMission", key, choice);
@@ -84,6 +88,7 @@
       const q = E.Buildings.buildQuote(state(),selection().playerId,village().lane,type);
       return lockedReason() || (q?.reason === 'Or insuffisant' ? `Il faut ${q.gold} or global.` : q?.reason) || (!q ? "Bâtiment inconnu." : "");
     }
+    const buildCost = type => E.Buildings.buildQuote(state(),selection().playerId,village().lane,type)?.gold;
     function upgradeInfo(index, resource) {
       const s = state(), v = village(), p = s.players[selection().playerId];
       const resources = index === "village" ? [E.Config.resources[0]] : resource ? [resource] : E.Config.resources;
@@ -152,7 +157,7 @@
         title = name === "missions" ? `Mission · ${selectedResident()?.name || "habitant"}` : "Mission du prochain habitant";
         const scope = name === "missions" ? "single" : "next";
         if (scope === "next") lines = ["Choix appliqué à chaque arrivée, si ses conditions sont réunies."];
-        entries = Object.keys(missionLabels).map((key) => missionButton(key, scope));
+        entries = missionKeys().map((key) => missionButton(key, scope));
       } else if (name === 'combat-profession') {
         title = 'Métier de combat';
         entries = E.Config.combatProfessions.map(key=>button(E.Config.professions[key].label,
@@ -161,10 +166,10 @@
       } else if (name === "all-missions") {
         title = "Mission pour tous les disponibles";
         lines = ["Attribution progressive aux habitants sans tâche."];
-        entries = Object.keys(missionLabels).map((key) => missionButton(key, "all"));
+        entries = missionKeys().map((key) => missionButton(key, "all"));
       } else if (name === "build") {
         title = "Construire"; lines = [`Or : ${Math.floor(p.gold)} · places ${v.buildings.length}/${E.Config.building.slots}`];
-        entries = E.Config.building.types.map((type) => button(buildingLabels[type], command("build", type), !buildReason(type), { icon: E.Config.villageShops[type].icon, detail: `Construire · ${E.Config.building.T1.gold} or`, reason: buildReason(type) }));
+        entries = E.Config.building.types.map((type) => button(buildingLabels[type], command("build", type), !buildReason(type), { icon: E.Config.villageShops[type].icon, detail: `Construire · ${buildCost(type)} or`, reason: buildReason(type) }));
       } else if (name === "upgrade-list") {
         title = "Améliorer un bâtiment";
         entries = v.buildings.map((building, index) => { const q = upgradeInfo(index); return button(`${buildingLabels[building.type]} T${building.level}`, open("upgrade", index), !q.reason, { detail: q.cost, reason: q.reason }); });
@@ -291,10 +296,10 @@
           { action: { type: "select-village", playerId: id, lane }, selected: sel.playerId === id && sel.lane === lane }));
       }
       const preparing = s.preparationRemaining > 0;
-      if (preparing && !wasPreparing) feedback("Préparation : une minute pour attribuer vos tâches et organiser vos villages.");
+      const remaining = preparing ? Math.ceil(s.preparationRemaining) : Math.max(0, E.Config.normalDuration - s.elapsed);
+      if (preparing && !wasPreparing) feedback(`Il reste ${remaining} s pour préparer vos villages et attribuer les tâches.`);
       if (!preparing && wasPreparing && s.phase === "running") feedback("La préparation est terminée. Le combat commence !");
       wasPreparing = preparing;
-      const remaining = preparing ? Math.ceil(s.preparationRemaining) : Math.max(0, E.Config.normalDuration - s.elapsed);
       const overtime = s.elapsed >= E.Config.normalDuration;
       dashboard.paint("clock", s.phase === "setup" ? "PRÉPARATION" : `${Math.floor(remaining / 60)}:${String(Math.floor(remaining % 60)).padStart(2, "0")}`, [s.paused ? "PAUSE" : s.phase === "ended" ? "TERMINÉ" : preparing ? "PRÉPARATION" : overtime ? "OVERTIME" : "TEMPS RESTANT"], [], inGame);
       dashboard.paint("gear", "⚙", [], [], inGame, { action: open("settings") });
@@ -304,7 +309,7 @@
       const pairs = (items) => { const rows = []; for (let i = 0; i < items.length; i += 2) rows.push(items.slice(i, i + 2)); return rows; };
       dashboard.paint("tasks", "Tâches à assigner", [resident?.name || "Aucun habitant"], [
         row(button(`Combat · ${E.Config.professions[E.Economy.combatProfession(resident)].label}`,open('combat-profession'),own && !resident?.isLegend)),
-        ...pairs(Object.keys(missionLabels).map((key) => missionButton(key))),
+        ...pairs(missionKeys().map((key) => missionButton(key))),
         row(button("À tous", open("all-missions"), own, { reason: lockedReason() }), button("Aux prochains", open("next-mission"), own, { reason: lockedReason() }))
       ], managerVisible);
       const villageQuote = upgradeInfo("village");
@@ -315,7 +320,7 @@
         if (!builtItems.length) {
           const reason = buildReason(type);
           buildingRows.push(row(button(buildingLabels[type], command("build", type), !reason,
-            { icon: E.Config.villageShops[type].icon, detail: `Construire · ${E.Config.building.T1.gold} or`, reason })));
+            { icon: E.Config.villageShops[type].icon, detail: `Construire · ${buildCost(type)} or`, reason })));
         } else builtItems.forEach((built) => {
           const q = upgradeInfo(built.index);
           buildingRows.push(row(button(`${buildingLabels[type]} · T${built.level}`, open("upgrade", built.index), !q.reason,

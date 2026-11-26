@@ -45,14 +45,16 @@ function createGame(mode = "local") {
 }
 
 const game = createGame(), { E, controller } = game;
-assert.equal(E.Config.preparation.duration, 60);
+const preparationDuration = 45;
+assert.equal(E.Config.preparation.duration, preparationDuration);
 assert.equal(controller.start(), false, "Les deux territoires doivent être confirmés");
 game.start();
 assert.equal(game.state.phase, "running");
-assert.equal(game.state.preparationRemaining, 60);
+assert.equal(game.state.preparationRemaining, preparationDuration);
+assert.match(game.state.logs[0], /45 secondes/);
 assert.equal(game.state.elapsed, 0);
 assert.equal(game.sounds.at(-1), "game", "La musique de combat démarre dès la préparation");
-assert.equal(controller.start(), false, "Relancer ne réinitialise pas la minute");
+assert.equal(controller.start(), false, "Relancer ne réinitialise pas la préparation");
 const village = game.state.players.red.villages[0];
 village.biome = "plaine"; village.slots = E.Biomes.createSlots("plaine");
 const [farmer, soldier] = village.residents;
@@ -69,9 +71,9 @@ assert.ok(unit); assert.equal(farmer.profession, "agriculteur");
 E.Combat.update(game.state, 1);
 assert.equal(unit.position, 0, "Le combat refuse aussi les mises à jour directes pendant la préparation");
 game.advance(1);
-assert.equal(game.state.preparationRemaining, 59);
+assert.equal(game.state.preparationRemaining, preparationDuration - 1);
 assert.equal(village.residents.filter(item => item.mission === "chasse").length, 3, "Les commandes groupées avancent toutes les 0,5 seconde");
-game.advance(58);
+game.advance(preparationDuration - 2);
 assert.equal(game.state.preparationRemaining, 1); assert.equal(game.state.elapsed, 0);
 assert.equal(unit.position, 0); assert.equal(farmer.workPosition, farmerStart);
 assert.equal(village.resources.ble, 0); assert.equal(village.resources.viande, 0);
@@ -101,7 +103,7 @@ restarted.controller.assignAllResidents("chasse");
 restarted.controller.restart();
 assert.equal(restarted.state.phase, "setup"); assert.equal(restarted.state.preparationRemaining, 0);
 restarted.start(); restarted.advance(1);
-assert.equal(restarted.state.preparationRemaining, 59);
+assert.equal(restarted.state.preparationRemaining, preparationDuration - 1);
 assert.ok(restarted.state.players.red.villages[0].residents.every(item => item.mission === "disponible"));
 
 // L'option provisoire permet la production, sans avancer le combat ni la génération.
@@ -118,7 +120,7 @@ assert.equal(productionVillage.populationTimer, 0); assert.equal(production.stat
 
 // L'IA prépare son économie avec le même compteur et sans faire avancer ses troupes.
 const solo = createGame("solo"); solo.start(); solo.advance(15);
-assert.equal(solo.state.preparationRemaining, 45);
+assert.equal(solo.state.preparationRemaining, preparationDuration - 15);
 assert.ok(solo.state.players.blue.villages.every(item => item.buildings.some(building => building.type === "artisanat")));
 assert.equal(solo.state.elapsed, 0);
 assert.ok(solo.state.units.every(item => item.position === (item.ownerId === "blue" ? 100 : 0) || item.stance === "defense"));
@@ -134,7 +136,7 @@ host.handlers.onCommand({
 });
 assert.equal(blueResident.mission, "chasse");
 assert.equal(JSON.stringify(host.state.selectedVillage), hostView);
-assert.equal(host.snapshot.preparationRemaining, 60);
+assert.equal(host.snapshot.preparationRemaining, preparationDuration);
 host.advance(0.5);
 const guest = createGame("guest");
 guest.state.selectedVillage = { playerId: "blue", lane: 0 };
@@ -150,7 +152,7 @@ assert.equal(guest.state.selectedVillage.playerId, "blue");
 const tutorial = createGame("tutorial"); tutorial.start();
 assert.equal(tutorial.state.preparationRemaining, 0, "Le tutoriel conserve sa préparation scénarisée");
 tutorial.advance(0.0625); assert.equal(tutorial.state.elapsed, 0.0625);
-console.log("Préparation : 60 s, tâches et métiers, groupes, pause, production, IA, transition précise, reprise, réseau et tutoriel validés.");
+console.log("Préparation de 45 s, tâches et métiers, groupes, pause, production, IA, transition précise, reprise, réseau et tutoriel validés.");
 
 // Un ordre individuel remplace aussi une tâche à distance et annule un retrait groupé en attente.
 const recallHost=createGame("host");recallHost.start();recallHost.state.preparationRemaining=0;

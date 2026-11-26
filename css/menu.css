@@ -56,6 +56,7 @@
 .cinematic-menu .menu-button-primary { color: #f1d7a0; font-size: clamp(29px, 3.2vw, 44px); min-height: 78px; }
 .cinematic-menu .menu-button-primary i { width: 350px; filter: drop-shadow(0 0 5px #e4ac49a8); }
 .cinematic-menu .menu-button-primary i::after { border-color: #f4d49a; }
+.cinematic-menu [data-menu-screen="competences"] span { font-size: .83em; white-space: nowrap; }
 .cinematic-menu .menu-button-xr { font-size: clamp(16px, 1.65vw, 24px); white-space: nowrap; }
 .cinematic-menu .menu-button:hover, .cinematic-menu .menu-button:focus-visible {
   background: transparent; color: #ffe6af; transform: translateY(-2px);
@@ -92,6 +93,12 @@ body:has(#main-menu:not([hidden])) { overflow: hidden; }
   .menu-tools { gap: 4px 14px; bottom: 12px; }
   .menu-status { bottom: 72px; }
 }
+@media (min-width: 601px) and (min-height: 601px) and (max-height: 800px) {
+  .cinematic-menu .menu-panel { width: min(780px, 72vw); }
+  .cinematic-menu .menu-panel h1 { margin-bottom: 26px; }
+  .cinematic-menu .menu-button { min-height: 56px; gap: 9px; }
+  .cinematic-menu .menu-button-primary { min-height: 66px; }
+}
 @media (max-height: 600px) and (min-width: 601px) {
   .cinematic-menu .menu-panel { width: min(540px, 60vw); }
   .cinematic-menu .menu-panel h1 { margin-bottom: 16px; }
@@ -100,12 +107,23 @@ body:has(#main-menu:not([hidden])) { overflow: hidden; }
   .cinematic-menu .menu-button-primary { min-height: 55px; font-size: 29px; }
   .cinematic-menu .menu-button-xr { font-size: 16px; }
 }
-@media (max-height: 480px) and (max-width: 600px) {
-  .cinematic-menu .menu-panel { width: 80vw; }
-  .cinematic-menu .menu-panel h1 { margin-bottom: 12px; }
-  .cinematic-menu .menu-button { min-height: 42px; font-size: 18px; gap: 7px; }
-  .cinematic-menu .menu-button-primary { min-height: 46px; font-size: 24px; }
+@media (max-height: 620px) and (max-width: 600px) {
+  .cinematic-menu .menu-panel h1 { margin-bottom: 18px; }
+  .cinematic-menu .menu-button { min-height: 48px; gap: 8px; }
+  .cinematic-menu .menu-button-primary { min-height: 56px; }
+}
+@media (max-height: 480px) {
+  .main-menu.cinematic-menu { padding: 12px 16px 68px; }
+  .cinematic-menu .menu-panel { width: min(400px, 90vw); }
+  .cinematic-menu .menu-panel h1 { max-width: min(320px, 64vh); margin: 0 auto 6px; }
+  .cinematic-menu .main-menu-actions { gap: 3px; }
+  .cinematic-menu .menu-button { min-height: 34px; font-size: 18px; gap: 5px; padding-block: 3px 5px; }
+  .cinematic-menu .menu-button-primary { min-height: 40px; font-size: 24px; }
   .cinematic-menu .menu-button-xr { font-size: 14px; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .menu-status { bottom: 42px; }
+  .menu-tools { bottom: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cinematic-menu .menu-panel { animation: none; }

@@ -53,10 +53,10 @@
     const village = player?.villages[lane];
     const animal = get(type);
     if (!village || !animal) return null;
-    const gold = animal.purchaseGold;
+    const baseGold = E.CompetenceMatch?.shopGold(village, animal.purchaseGold) ?? animal.purchaseGold;
     const quantity = animal.purchaseCount;
     const requiredTier = animal.requiredTier;
-    if (!Number.isFinite(gold) || gold < 0 || !Number.isInteger(quantity) || quantity < 1 ||
+    if (!Number.isFinite(baseGold) || baseGold < 0 || !Number.isInteger(quantity) || quantity < 1 ||
       !Number.isInteger(requiredTier) || requiredTier < 1) return null;
 
     const existing = [];
@@ -69,6 +69,8 @@
     });
     // Le devis ne tire pas de destination : seul l'achat autoritaire consomme l'aléatoire.
     const slotIndices = existing.length ? existing : empty;
+    const enclosureDiscount = existing.length ? 0 : E.CompetenceMatch?.bonus(village, "enclosureDiscount") || 0;
+    const gold = E.CompetenceMatch?.discounted(baseGold, enclosureDiscount) ?? baseGold;
     const buildingLevel = Math.max(0, ...village.buildings
       .filter((building) => building.type === "bergerie")
       .map((building) => building.level));

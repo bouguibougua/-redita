@@ -131,7 +131,7 @@ Le format **Simplifié** est proposé sur écran et dans le casque pour l’entr
 
 Au tirage initial, chaque joueur reçoit deux biomes différents. L’ensemble des quatre régions contient obligatoirement au moins une Plaine, une Montagne et un Littoral. La répartition et l’ordre des régions sont aléatoires. Chaque joueur peut ensuite conserver son tirage ou échanger **une seule région**, une seule fois avant confirmation. Choisir une autre région déplace la sélection en un clic. Le nouveau biome est aléatoire parmi les autres types, même si le joueur possède déjà ce biome : les contraintes initiales ne sont pas réappliquées après échange.
 
-Le format reste dans l’état autoritaire et les snapshots réseau ; un redémarrage conserve le format choisi. Les coûts, ressources, métiers, tâches, statistiques, minute de préparation, 12:30 de combat, Overtime et règles de génération par nombre de villages vivants restent identiques. La carte 2D/3D, les fiches et la navigation ne montrent que les villages existants. Les unités progressent sur deux lignes et sont redirigées vers l’autre village vivant suivant les règles existantes.
+Le format reste dans l’état autoritaire et les snapshots réseau ; un redémarrage conserve le format choisi. Les coûts, ressources, métiers, tâches, statistiques, préparation de 45 secondes, 12:30 de combat, Overtime et règles de génération par nombre de villages vivants restent identiques. La carte 2D/3D, les fiches et la navigation ne montrent que les villages existants. Les unités progressent sur deux lignes et sont redirigées vers l’autre village vivant suivant les règles existantes.
 
 TEMP_BALANCE_VALUE — présentation : en 3D et en réalité mixte, les terrains du format à deux camps sont élargis de 15 % pour équilibrer les proportions du plateau. Le socle, les bordures, le littoral et les positions des éléments suivent cette largeur, sans étirer les modèles. Cette valeur visuelle est centralisée dans `Config.board.simplifiedWidthScale` et ne change pas les distances logiques ou les règles de jeu.
 
@@ -149,13 +149,13 @@ Une situation où les deux joueurs perdent leur dernier village simultanément p
 
 # 5. DURÉE NORMALE D'UNE PARTIE
 
-## 5.1 Préparation des villages — 1 minute
+## 5.1 Préparation des villages — 45 secondes
 
-Après la confirmation des biomes des deux camps et le lancement de la partie, une préparation commune de **60 secondes** permet de sélectionner les villages, construire, acheter, attribuer les tâches et les métiers et définir les préférences des futurs habitants. Les coûts, prérequis et restrictions de contrôle restent identiques.
+Après la confirmation des biomes des deux camps et le lancement de la partie, une préparation commune de **45 secondes** permet de sélectionner les villages, construire, acheter, attribuer les tâches et les métiers et définir les préférences des futurs habitants. Les coûts, prérequis et restrictions de contrôle restent identiques.
 
 La musique de combat commence **dès le lancement de cette préparation**, sur ordinateur et dans le casque. L’invité réseau adopte cette musique dès la réception de l’état de préparation de l’hôte. Le passage au combat ne relance pas le morceau.
 
-Les ordres d’attaque et de défense peuvent être donnés pendant cette minute ; les troupes attendent la fin du compte à rebours avant tout déplacement ou combat. Les attributions groupées continuent à leur cadence habituelle de 0,5 seconde. L’IA prépare également ses villages.
+Les ordres d’attaque et de défense peuvent être donnés pendant la préparation ; les troupes attendent la fin du compte à rebours avant tout déplacement ou combat. Les attributions groupées continuent à leur cadence habituelle de 0,5 seconde. L’IA prépare également ses villages.
 
 Le compte à rebours est visible sur écran et en réalité mixte. À zéro, le combat commence automatiquement. En réseau, seul l’hôte fait avancer ce compte à rebours et l’invité reçoit ses snapshots ; la pause de l’hôte suspend également la préparation. Un nouveau lancement n’est pas possible pendant une partie déjà commencée.
 
@@ -163,7 +163,7 @@ TEMP_BALANCE_VALUE : par défaut, la production attend la fin de la préparation
 
 ## 5.2 Temps de combat
 
-La minute de préparation s’ajoute au temps de combat. Les 12:30 et le seuil d’Overtime sont comptés **à partir de la fin de la préparation**.
+Les 45 secondes de préparation s’ajoutent au temps de combat. Les 12:30 et le seuil d’Overtime sont comptés **à partir de la fin de la préparation**.
 
 La phase normale dure :
 
@@ -391,7 +391,7 @@ Une culture peut toujours être remplacée directement par une autre culture com
 
 ## 14.2 Correction des placements pendant la préparation
 
-Pendant la minute de préparation des villages (`phase === "running"` et `preparationRemaining > 0`), le joueur peut libérer un slot depuis son bouton **Slot** :
+Pendant la préparation des villages (`phase === "running"` et `preparationRemaining > 0`), le joueur peut libérer un slot depuis son bouton **Slot** :
 
 * une culture propose **Vendre le terrain**, à gauche, avec remboursement intégral de l’or réellement investi dans cette culture : 75, 225 ou 525 or selon son niveau ;
 * un élevage propose **Retirer l’élevage**, gratuitement et sans produire de viande ;
@@ -1738,6 +1738,11 @@ dans le sens normal, avec reprise directe au début.
 Les autres légendes restent illustrées par leur image. Le mouvement réduit
 conserve les images et supprime le flash et la lecture automatique.
 
+**Ajout du concepteur — 25 novembre 2026 : bibliothèque des légendes.**
+LÉGENDES ouvre une **bibliothèque** : un meuble en noyer à quatre étagères, une par classe (Attaque, Défense, Enchantement, Ressource et utilitaire), qui remplacent les filtres et la galerie. Chaque légende est **un livre** relié en cuir de sa couleur principale, avec un médaillon de son illustration, son nom au dos (lu de bas en haut) et l’icône de sa classe ; il se soulève au survol et au focus. Cliquer un livre (ou Entrée/Espace) le sort de l’étagère : il vient se poser ouvert au bas de l’écran, puis **la fiche du grimoire s’élève hors de ses pages** dans un halo de sa couleur. Cette fiche est l’interface précédente, inchangée : texte, illustration en parallélogramme, cristal individuel qui bascule entre pouvoir et histoire avec ses éclairs, ses vidéos et ses flashs décrits ci-dessus. Les pages du livre ouvert ne portent aucun texte : elles restent libres pour accueillir plus tard les **modèles 3D des légendes en réalité virtuelle** (emplacement `.legend-book-stage`, exposé par `mountCollection().bookStage`). Les flèches « Livre précédent / suivant » (ou ← →) font redescendre la fiche dans le livre et en font sortir celle du livre voisin ; changer de livre annule la bascule en cours. Échap, la croix ou un clic hors de la fiche referment le livre et le rangent, le focus revenant sur son dos. Ouvrir, changer de livre et ranger jouent les sons de papier existants, selon la sourdine. En mouvement réduit, sur téléphone ou sur petite hauteur, la fiche apparaît directement, sans livre animé, et défile ; les flèches restent en bas d’écran. La consultation ne modifie toujours pas la partie. Fichiers : `mountCollection` dans `js/mythology-ui.js`, styles `css/legend-library.css` (la fiche garde ceux de `css/mythology.css`).
+
+**Ajout du concepteur — 25 novembre 2026 : décor de la bibliothèque.** L’image de fond peinte (`assets/deck-library.webp`) n’est plus affichée : c’est la bibliothèque elle-même qui en reprend la direction artistique, entièrement dessinée en CSS. Mur de pierre sombre éclairé par deux appliques de laiton à bougie, meuble de noyer avec corniche à denticules, pilastre cannelé et socle, plaques de laiton vissées pour les classes. Les livres des légendes sont en cuir patiné de leur couleur, avec des nerfs à filets d’or vieilli. Des livres anonymes, des piles couchées et une bougie par étagère (flamme qui vacille, lueur chaude) remplissent les rayons ; ce décor n’est pas cliquable et se cache derrière les montants quand la place manque. Le livre ouvert est posé sur un pupitre de noyer entre deux bougies, la bibliothèque restant devinée dans la pénombre. Sur téléphone et petite hauteur, les appliques, livres anonymes, bougies et pupitre sont retirés. En mouvement réduit, les flammes ne vacillent plus.
+
 ---
 
 # 60. OBTENTION DES RENFORTS
@@ -1875,6 +1880,75 @@ Les valeurs confirmées et provisoires sont centralisées dans
 d’« extrêmement lent », « rapide » et « très rapide », cadence et quantité de
 vol des follets, positions d’invocation. Les teintes échantillonnées d’après
 la planche restent provisoires, pas des couleurs définitivement validées.
+
+## Arbre de compétences et équipement
+
+L’arbre comporte 64 compétences, réparties en Attaque, Défense, Maléfice et Bénéfice.
+Le clic gauche ou le bouton d’amélioration du popup ajoute un niveau et équipe
+automatiquement la compétence. Quand les 32 places sont occupées, seules les
+compétences déjà équipées peuvent être améliorées.
+Le clic droit ou le bouton de retrait du popup enlève un niveau. Le retour au niveau zéro
+libère l’emplacement d’équipement. Chaque retrait rembourse le prix du niveau retiré
+dans la réserve de sa branche, quelle que soit la poussière utilisée à l’achat.
+
+L’achat utilise d’abord la poussière de la branche, puis une poussière neutre pour
+chaque unité manquante. Chaque réserve spécialisée est utilisable dans sa propre branche.
+La sauvegarde locale `eredita-player-v5` enregistre les niveaux, la sélection équipée et les cinq réserves.
+
+Au lancement de la partie, les effets raccordés utilisent uniquement les compétences
+équipées et leur rang. En solo, le profil est attribué au camp Rouge. En local sur
+un même navigateur, les deux camps partagent le profil. En ligne, le camp Bleu
+joint sa sélection à sa confirmation et l’hôte vérifie les identifiants, les rangs
+et la limite d’équipement. Le tutoriel conserve ses statistiques scénarisées.
+
+Le catalogue `js/competences-data.js` conserve les valeurs du prototype. Le tableau
+`effects` dans `js/competences-match.js` indique les effets raccordés à la simulation.
+Les fiches restantes sont signalées dans l’arbre. Le détail, compétence par compétence,
+est tenu dans `COMPETENCES_IMPLEMENTATION.md`.
+
+**Décisions du concepteur — 24 novembre 2026 : validation définitive de sept compétences.**
+Elles remplacent les anciennes indications ambiguës ; les valeurs affichées dans les popups
+viennent du registre central.
+
+* **Chasse + (BEN-03)** : chaque récolte de chasse ou de pêche ajoute un nombre entier
+  aléatoire de ressources du même type, bornes comprises : **+0–2 / +1–3 / +2–4**. Le bonus
+  s’ajoute à la récolte normale, dans la banque du village ; ni l’agriculture ni l’élevage.
+  Tirage par l’autorité de la partie. Prix 25 / 50 / 75.
+* **Last Stand (DEF-08)** : une troupe dont les PV actuels sont **strictement inférieurs à
+  50 %** de ses PV maximums reçoit **−10 % / −20 % / −30 %** de dégâts. Le bonus disparaît
+  dès 50 % et peut se réactiver. Appliqué avant la vérification de mort et avant Immortel.
+  Prix 150 / 300 / 450.
+* **Rage (ATQ-16)** : chaque coup réussi sur une même cible ajoute un cumul, **10 au
+  maximum** ; intervalle = intervalle normal / (1 + cumuls × **2 % / 4 % / 6 %**), soit
+  +60 % au plus au rang 3. Le premier coup garde la cadence normale. Remise à zéro au
+  changement de cible, à la mort de la cible ou de la troupe, et en fin de partie. Ni
+  déplacement ni dégâts ; les dégâts réfléchis, soins et dégâts passifs ne comptent pas.
+  Une interruption temporaire du combat **reste à confirmer** : aujourd’hui le compteur est
+  conservé si la troupe reprend la même cible. Prix 250 / 500 / 750.
+* **Défenseur (DEF-05)** : débloque la tâche **Défenseur**, **1 / 3 / 6 par village** (limite
+  propre à chaque village). Le défenseur reste sur le territoire de son village (sa moitié
+  de colonne), attaque les ennemis qui y entrent, ne les poursuit pas au-delà et reprend
+  son poste devant les remparts. Il reste un habitant (population, réaffectation) ; sa place
+  se libère à sa mort ou dès qu’il reçoit une autre tâche. Il combat avec le mode de combat
+  choisi, comme en mission Défendre. Compteur affiché sur la tâche (ex. 2/3). Prix 50 / 100 / 150.
+* **Héritage (MAL-06)** : à la mort définitive d’un habitant, soin unique de **5 / 10 / 15 PV**
+  des habitants alliés vivants dans un rayon égal à la **largeur réelle d’un champ**
+  (2 × rayon de champ, réglable). PV plafonnés ; ni ennemis, ni bâtiments, ni villages ;
+  rien si Immortel l’a sauvé. Onde au sol, particules et « + » au-dessus des soignés.
+  Prix 50 / 100 / 150.
+* **Défense à distance (DEF-12)** : une tour en bois derrière les remparts, avec un archer,
+  apparaît au lancement si la compétence est équipée. Flèche de **10 dégâts** (avant
+  protections) toutes les **9 / 6 / 3 s**, uniquement sur une cible valide, la plus proche de
+  la tour. Portée : de la tour jusqu’au bord extérieur de la **deuxième rangée de champs**
+  (comptée depuis le village ; la seule rangée du Littoral), plus une marge réglable, calculée
+  sur les emplacements théoriques et non sur les champs présents. Hors population ; inactive
+  si le village est détruit. Prix 200 / 400 / 600.
+* **Réincarnation (MAL-13)** : chaque village adverse détruit définitivement rapporte
+  **2 / 6 / 10 poussières neutres**, une seule fois par village, au solde neutre (jamais au
+  solde Maléfice). Récompense enregistrée par l’autorité de la partie, créditée une fois par
+  poste même après reconnexion, notifiée en jeu et rappelée en fin de partie ; sans
+  multiplicateur de Noble victoire, sans effet sur les compétences équipées de la partie
+  en cours. Prix 100 / 200 / 300.
 
 ---
 
@@ -2267,6 +2341,29 @@ Le **Vignoble 3D V1** dispose de trois modèles `assets/models/vignoble_{petit,m
 
 **U Surpatore 3D** : seule sa seconde forme, le vampire, utilise le nouveau fichier `u surpatore 3d.glb` fourni par le concepteur, préparé dans `assets/models/surpatore_vampire.glb`. Le sanglier initial est conservé et ce modèle apparaît dès sa mort. Le squelette fourni est conservé, avec ses os de torsion et ses doigts ; un os de mâchoire ajouté ferme la bouche au repos et l’ouvre pendant le coup de griffe. Les clips sont `Repos`, `Marche`, `Griffe` et `Mort`. Le GLB contient 8 156 triangles, une texture de 2 048 pixels et 81 joints exportés. Le vampire conserve **40 PV de base et 11 dégâts**, ainsi que sa vitesse existante. La mort du sanglier possède sa figurine distincte afin de ne pas retirer le vampire qui vient d’apparaître. Les événements de mort conservent aussi la forme mythologique pour les clients recevant l’événement tardivement. `npm run test:surpatore` vérifie la provenance du modèle chargé, la transformation, la mâchoire, la marche, l’attaque, la pause et le nettoyage. Les animations sont réalisées dans Blender par script, sans simulation du manteau ; les performances sur Quest 3 physique restent à mesurer.
 
+
+**Ajout du concepteur — 25 novembre 2026 : passe d’ergonomie de l’écran de partie et des écrans d’avant-partie.** Elle complète cette section sans retirer ses fiches, panneaux ni actions.
+
+- **Menu de partie.** Un bouton discret « Menu · Échap » en haut à droite et la touche Échap ouvrent : Reprendre, Son, Qualité graphique (le sélecteur quitte la carte), Abandonner la partie et Retour au menu principal ; les deux dernières actions demandent confirmation. Échap garde d’abord ses usages existants (boutique, fiche de carte, redirection, redimensionnement, dialogue du tutoriel). Aucun bouton Pause ne revient à l’écran : le jeu n’est figé que pendant l’ouverture du menu, en solo et en local ; en ligne et en tutoriel, la partie continue. L’abandon est une commande d’autorité (`concede`) relayée par l’hôte : l’adversaire l’emporte aussitôt. Il n’est pas proposé en local partagé.
+- **Fin de partie.** Le titre est « Victoire » ou « Défaite » pour le joueur (« Rouge l’emporte » / « Bleu l’emporte » en local partagé). La raison suit le format réel (deux ou quatre villages) ou l’abandon. Un récapitulatif public indique la durée du combat, les villages encore debout, les pertes, les légendes invoquées et l’or restant ; pertes et invocations sont comptées par l’autorité dans `state.matchStats`. Trois sorties : Rejouer (réservé à l’hôte en ligne), Arbre de compétences, Menu principal. Le récapitulatif Réincarnation est conservé.
+- **Fil d’événements.** En bas à gauche de la carte, quatre messages au plus, effacés après 8 s et figés en pause : invocations, villages détruits, début du combat, Overtime, noyades, Réincarnation et tâches devenues indisponibles, reformulés pour le joueur. Les confirmations de ses propres actions (achats, plantations, missions) n’y apparaissent pas, et seuls les messages liés à un village captent le clic. « Votre village N est attaqué » apparaît au plus toutes les 10 s par village, hors préparation, avec un court cor synthétisé (muet si le son est coupé) et un clignotement de la fiche du village. Les pertes du joueur sont regroupées. Un message lié à un village centre la caméra dessus. Les fiches du bandeau affichent brièvement les PV perdus (« −N ») ; un clic sur une fiche centre la carte et sélectionne le village s’il appartient au joueur. Aucune information privée supplémentaire n’est révélée.
+- **Objectifs « Premiers pas ».** En entraînement contre l’IA uniquement, une petite fiche repliable en haut à droite de la carte coche seule cinq étapes : envoyer 2 habitants récolter, planter une culture ou un élevage, construire un bâtiment, donner l’ordre Attaquer, choisir une légende. « × » la masque pour de bon ; elle disparaît définitivement une fois complétée (`localStorage` `eredita-objectives-v1`). Ce n’est pas le message de préparation retiré plus haut.
+- **Lisibilité.** Aucun texte d’interface sous **12 px** (variable CSS `--ui-min-font`), sauf la touche « Échap » et l’étiquette du chrono (11 px). Chaque tâche occupe une ligne : la tâche, puis « Tous » et « Prochains » (« Retirer tous » pour Rendre disponible), avec la couleur de l’activité, y compris Attaquer, Défendre et Défenseur. Une ligne rappelle « Tous : habitants disponibles · Prochains : futurs habitants ». Dans les fiches Bâtiments, le bouton Construire / Améliorer suit directement le titre.
+- **Habillage.** Les panneaux, les six fiches du bandeau, le choix du territoire, le menu et la fin de partie reprennent le bois sombre, le liseré doré et les titres Georgia de la boutique.
+- **Avant-partie.** L’armurerie garde ses quatre panneaux de même taille ; Format y est présenté comme un réglage commun, et chaque mode détaille son déroulé (durées lues dans `config.js`) et le format choisi. Le choix du territoire explique comment échanger un biome, affiche « Échange : n/1 biome choisi » et ne montre les boutons que pour le camp contrôlé ; le camp de l’IA ou de l’adversaire affiche son état.
+- **Arbre de compétences.** L’aide et la légende restent collées au bas de l’écran (l’arbre garde sa taille) ; l’aide rappelle le survol et le bouton « Retirer un niveau ».
+- **Ton.** L’interface vouvoie le joueur ; le narrateur du tutoriel, dont la voix est enregistrée, garde le tutoiement.
+
+La réalité mixte et le plateau VR/MR ne sont pas modifiés.
+
+**Ajout du concepteur — 25 novembre 2026 : parcours depuis JOUER.** Le chemin jusqu’à la partie est balisé et raccourci, sans changer les règles de préparation.
+
+- **Fil d’étapes.** L’armurerie, l’écran multijoueur et le choix du territoire affichent le même fil : 1 Mode de jeu, 2 Territoire, 3 Préparation (durée lue dans `config.js`), 4 Combat (durée du temps normal). L’étape en cours est dorée, les étapes passées sont cochées ; sur téléphone, seul le libellé de l’étape en cours reste écrit.
+- **Armurerie.** Une consigne « Réglez le format, puis choisissez votre mode de jeu » surmonte les quatre panneaux, toujours de même taille (y compris en deux colonnes et sur téléphone, où plus aucun contenu n’est rogné). Entraînement porte la mention « Conseillé pour débuter ». Les accès se terminent par une flèche de suite : « Sur ce PC ou en ligne », « Choisir mon territoire ».
+- **Multijoueur.** L’écran reprend l’habillage de l’armurerie : rappel du format (modifiable), puis deux choix côte à côte, « Sur ce PC » (jouer à deux en local) et « En ligne » (créer un salon, ou rejoindre avec un code ; Entrée valide le code). Un salon créé affiche son code avec un bouton Copier et l’état d’attente du joueur Bleu, puis « Continuer vers le territoire ». « S’entraîner contre l’IA » reste proposé en pied d’écran. Conformément à la règle de l’armurerie, « ← Modes de jeu » ferme un éventuel salon et ramène à l’armurerie (et non plus au menu principal).
+- **Territoire.** « ← Modes de jeu » permet de changer d’avis : la partie en préparation est abandonnée et l’armurerie s’affiche (le salon éventuel est fermé). Une pastille rappelle le mode et le format (« Entraînement · 2 camps », « Légende », « À deux sur ce PC », « En ligne · salon CODE ») ; elle remplace la ligne d’état en solo et en local. Un biome sélectionné porte l’étiquette « À échanger ». Comme en réalité mixte, **« Lancer la partie » confirme d’un seul clic** le tirage gardé ou applique l’échange sélectionné (« Échanger et lancer ») pour chaque camp contrôlé encore ouvert, puis démarre. En ligne, l’hôte lance quand Bleu a confirmé (« En attente de Bleu… ») ; l’invité confirme son camp et attend l’hôte. Les boutons « Échanger la sélection » et « Garder ce tirage » restent disponibles pour voir le tirage final avant de lancer. Le pied d’écran annonce la suite : préparation puis combat. Sur téléphone, ce pied d’écran reste collé en bas pendant le défilement. Le tutoriel garde son déroulé guidé (ni retour, ni fil d’étapes, ni lancement en un clic).
+- **Début de partie.** Hors tutoriel, le fil d’événements rappelle « Préparation : N s pour organiser vos villages avant le combat ».
+
 ---
 
 # 80. TEMPS RÉEL
@@ -2583,7 +2680,7 @@ Les éléments suivants doivent être considérés comme des règles actuelles :
 * propositions privées de deux légendes, une au départ puis toutes les 120 secondes de combat ;
 * file FIFO sans remplacement, sélection par clic sur le cristal ;
 * renfort obtenu activable une seule fois depuis LÉGENDES ;
-* préparation des villages = 60 secondes après le choix des biomes ;
+* préparation des villages = 45 secondes après le choix des biomes ;
 * durée normale de combat = 12:30, après cette préparation ;
 * ensuite Overtime ;
 * combat automatique en temps réel ;
@@ -2861,6 +2958,7 @@ boutique et les interfaces VR, jouent uniquement ce son d’épée inversé.
 Le texte des menus ne peut pas être sélectionné ; les champs de recherche et
 de saisie de code restent éditables et sélectionnables.
 Le réglage Son coupe à la fois les musiques et les effets.
+**Ajout du concepteur — 26 novembre 2026 :** deux réglages séparés s’ajoutent au réglage Son, dans les outils du menu principal et dans le menu Échap de la partie : **Musique** (coupe seulement les musiques du menu et du combat) et **Effets sonores** (coupe seulement les effets : interface, pages, boutique, invocations, cor du fil d’événements, sons de l’Étoile du destin, confirmations VR). Ils sont mémorisés dans le navigateur (`eredita-audio-v1`) et restent synchronisés entre les deux menus ; le réglage Son reste prioritaire et n’est pas mémorisé, comme avant. À noter : les voix du tutoriel ne passent encore par aucun réglage, pas même Son.
 Les volumes et la limite de sons simultanés sont centralisés dans `Config.audio`.
 
 L’accueil conserve sa composition ; le drapeau reprend la tête noire avec le
@@ -2880,7 +2978,7 @@ Le joueur confirme lui-même le placement sur sa table avec la gâchette de l’
 
 Un mode manipulation explicite, ouvert par les réglages, permet déplacement, rotation, taille et recentrage du plateau. En dehors de ce mode, les préhensions et joysticks ne déplacent pas le plateau. Une préhension déplace le plateau ; deux préhensions permettent rotation et redimensionnement. Sur les profils Touch reconnus, les deux gâchettes index et A ont exactement le même rôle : valider le placement, activer le bouton visé ou sélectionner le village visé ; B revient ou annule une saisie, X masque/affiche la gestion et Y ouvre/ferme la boutique. En partie, le joystick gauche vertical parcourt les habitants du village sélectionné (haut : précédent, bas : suivant), le joystick droit horizontal change de village dans le camp actuellement sélectionné (droite et gauche : village dans la direction physique correspondante sur le plateau, en tenant compte de son orientation Rouge/Bleu et de la rotation choisie). Ces raccourcis fonctionnent aussi dans la boutique. Dans les autres menus, les joysticks servent à la navigation. Les commandes système ne sont pas utilisées.
 
-Les quatre fenêtres de gestion sont Habitants en haut à gauche, Tâches en bas à gauche, Bâtiments en haut à droite et Gestion du village en bas à droite. Bâtiments réunit les trois constructions et leurs améliorations. Gestion du village réunit les stocks locaux, le feu de camp, les habitants et les accès aux parcelles, ventes et boutique. Toutes les fenêtres apparaissent par défaut dans un même plan vertical centré au-dessus du plateau, à hauteur du regard, parallèle au joueur. Elles ne sont ni inclinées vers la table, ni orientées en éventail. Les fenêtres de gestion, menus, fiches de village, ors, chronomètre, paramètres, notifications et panneau de placement/manipulation possèdent tous une poignée supérieure saisissable avec la préhension. Les poses personnalisées restent conservées pendant la session. La saisie d’une fenêtre de réglage neutralise la manipulation du plateau pendant le geste. La main déplace et oriente la fenêtre ; pendant la saisie, le joystick vertical ajuste sa distance et l’horizontal sa taille. B annule la pose en cours. Les clics sont neutralisés pendant la saisie et brièvement après relâchement. Les poses restent stables dans l’espace durant la session, sans suivi permanent de la tête. Les paramètres et X maintenu permettent de récupérer les fenêtres devant soi. Dès le menu « Choisir une partie », pendant le choix des biomes, pendant la minute de préparation et en partie, les paramètres proposent « Agrandir les fenêtres », « Réduire les fenêtres » et « Replacer le plateau » sur un seul écran. L’échelle globale agrandit aussi les espacements pour préserver la disposition ; l’ajustement individuel inclut le menu et les paramètres. Réinitialiser restaure la taille et la disposition initiales. Le replacement demande une nouvelle validation ; B restaure la pose précédente. Ces réglages spatiaux n’altèrent pas la préparation ni le temps de combat, qui continuent selon l’état de pause existant. Le thème reprend les couleurs du site : surfaces sombres, accents dorés et cartes de biome colorées.
+Les quatre fenêtres de gestion sont Habitants en haut à gauche, Tâches en bas à gauche, Bâtiments en haut à droite et Gestion du village en bas à droite. Bâtiments réunit les trois constructions et leurs améliorations. Gestion du village réunit les stocks locaux, le feu de camp, les habitants et les accès aux parcelles, ventes et boutique. Toutes les fenêtres apparaissent par défaut dans un même plan vertical centré au-dessus du plateau, à hauteur du regard, parallèle au joueur. Elles ne sont ni inclinées vers la table, ni orientées en éventail. Les fenêtres de gestion, menus, fiches de village, ors, chronomètre, paramètres, notifications et panneau de placement/manipulation possèdent tous une poignée supérieure saisissable avec la préhension. Les poses personnalisées restent conservées pendant la session. La saisie d’une fenêtre de réglage neutralise la manipulation du plateau pendant le geste. La main déplace et oriente la fenêtre ; pendant la saisie, le joystick vertical ajuste sa distance et l’horizontal sa taille. B annule la pose en cours. Les clics sont neutralisés pendant la saisie et brièvement après relâchement. Les poses restent stables dans l’espace durant la session, sans suivi permanent de la tête. Les paramètres et X maintenu permettent de récupérer les fenêtres devant soi. Dès le menu « Choisir une partie », pendant le choix des biomes, pendant la préparation et en partie, les paramètres proposent « Agrandir les fenêtres », « Réduire les fenêtres » et « Replacer le plateau » sur un seul écran. L’échelle globale agrandit aussi les espacements pour préserver la disposition ; l’ajustement individuel inclut le menu et les paramètres. Réinitialiser restaure la taille et la disposition initiales. Le replacement demande une nouvelle validation ; B restaure la pose précédente. Ces réglages spatiaux n’altèrent pas la préparation ni le temps de combat, qui continuent selon l’état de pause existant. Le thème reprend les couleurs du site : surfaces sombres, accents dorés et cartes de biome colorées.
 
 Un clic à la gâchette directement sur un village ou sa fiche le sélectionne et affiche les quatre fenêtres de gestion, avec les scores et le chronomètre en haut. Les menus XR donnent accès aux missions individuelles et collectives avec métier automatique, au choix du rôle de combat, aux constructions et améliorations, cultures, élevages, ventes, achats et compagnons, sous réserve des mêmes conditions que sur desktop. Après placement, le menu « Choisir une partie » propose de grands boutons centrés et « Quitter le mode VR ». Le menu propose les boutons « 2 camps » et « 4 camps », avec « 2 camps » sélectionné par défaut. L’entraînement ouvre un seul écran de préparation avec deux ou quatre cartes de biome selon le format, « Retour » en bas à gauche et « Lancer la partie » en bas à droite. Lancer confirme le tirage conservé ou applique les échanges sélectionnés, puis démarre lorsque les deux camps sont prêts. Le local prépare chaque joueur successivement ; l’invité réseau confirme son tirage et attend le lancement de l’hôte. Le bouton d’échange permet aussi de consulter le tirage final avant lancement. Ces actions utilisent les commandes existantes et conservent toutes les restrictions de préparation. Les données se mettent à jour depuis la même simulation ou les mêmes snapshots réseau que le desktop. La position et l'orientation spatiales restent propres à chaque casque ; la largeur choisie par l'hôte est communiquée à l'invité sans modifier les unités logiques du jeu. L'invité peut placer localement son plateau mais ne peut pas le redimensionner ni entrer dans sa manipulation.
 
@@ -3026,3 +3124,33 @@ sur la droite de l’enclos et derrière la barrière. La barque agrandie se tro
 au premier plan, plus bas devant la table inclinée de la Boucherie. Les deux pièges agrandis
 sont décalés vers la droite sur la table. Les enseignes en bois portent les
 noms Bergerie, Artisanal et Boucherie.
+
+---
+
+# 96. ÉTOILE DU DESTIN — OUVERTURE DES RÉCOMPENSES
+
+**Ajout du concepteur — 26 novembre 2026.** L’Étoile du destin remplace les coffres de récompense. Elle prend la place de TUTORIEL dans le menu principal ; le tutoriel reste accessible depuis l’armurerie (« Première partie ? Suivre le tutoriel »). Une pastille dorée sur le bouton du menu indique le nombre d’étoiles à ouvrir.
+
+**Raretés et récompenses cumulées.** Commune (blanc, 10 poussières), Peu commune (vert, 25), Rare (bleu, 50), Épique (violet, 100), Légendaire (doré, 200), Mythique (rouge, une légende). Chaque rareté traversée ajoute sa récompense : 10, 35, 85, 185, 385 poussières. Les raretés non traversées ne rapportent rien. Toutes les poussières sont **neutres** et vont au véritable solde neutre de l’arbre de compétences (Attaque, Défense, Maléfice, Bénéfice), sans toucher aux réserves de branche ni à leur règle d’achat.
+
+**Ouverture.** Elle commence toujours par une étoile blanche, 10 poussières potentielles et **trois tentatives**. Chaque clic sur l’étoile tire **un seul nombre** : moins de 1 % → étoile mythique ; moins de 26 % → rareté supérieure (seulement sous le doré) ; sinon la tentative est perdue. Au doré : 1 % de légende, 99 % d’échec. On ne redescend jamais. **Chaque amélioration rend les trois tentatives.** Une ouverture compte donc de 1 à 15 clics ; elle se termine à la troisième tentative perdue d’affilée sur une même rareté, ou à l’étoile rouge.
+
+**Étoile mythique.** 1 % par clic, depuis n’importe quelle rareté ; puis une légende tirée parmi **toutes les légendes du catalogue** (`mythology-data.js`), chacune avec la même probabilité. Elle termine l’ouverture : les tentatives restantes sont annulées et les poussières déjà gagnées sont toujours versées en plus de la légende (jusqu’à 385 poussières + 1 légende). Probabilité d’obtenir une légende par ouverture complète : **5,09 %** (calcul exact vérifié par le simulateur).
+
+**Présentation.** Fond nocturne, crêtes corses à l’horizon, cristal lumineux à quatre branches incurvées, à facettes, halo de la couleur de la rareté, flottement et particules. Les anciennes étoiles ne disparaissent jamais : elles gardent leur couleur, rétrécissent et rejoignent une orbite inclinée, régulièrement répartie, autour de l’étoile principale ; seule l’étoile centrale se touche. Apparition (assombrissement, particules qui convergent, formation), clic (contraction, impulsion, éclats), échec (tremblement, halo atténué, une tentative s’éteint), amélioration (impulsion, l’étoile part en orbite, la nouvelle se forme dans une gerbe de sa couleur, tentatives rallumées, compteur qui défile) ; l’intensité croît avec la rareté. Mythique : vibration, obscurité, convergence, orbites qui accélèrent, lumière rouge, onde qui traverse l’écran, puis révélation de l’illustration réelle de la légende (et de sa vidéo du grimoire si elle en possède une), de son nom, de son niveau et des poussières. Récapitulatif final : étoiles obtenues avec leur récompense, total, et pour une légende la mention « Nouvelle légende », « Niveau supérieur » ou « Exemplaire supplémentaire » avec sa progression. Son cristallin synthétisé (aucun fichier son dédié), coupé avec la sourdine. Mouvement réduit : animations raccourcies et allégées.
+
+**Ajout du concepteur — 26 novembre 2026 : mise en scène plus stylée.** Le cristal est un **vrai cristal 3D taillé** (taille brillant : couronne de facettes en zigzag et table centrale) rendu dans Blender (`eredita3D/scripts/create_star_crystal.py`, `npm run assets:etoile`) : une demi-rotation de 36 images en niveaux de gris, que le jeu teinte à la couleur de chaque rareté en gardant les reflets blancs et les facettes sombres ; il pivote légèrement vers le pointeur et tournoie lorsqu’il se forme. Sans l’image, le cristal dessiné sert de secours. Autour : rayons de lumière tournants (plus nombreux à chaque rareté), traînée anamorphique, ciel vivant (nébuleuses, étoiles filantes, poussières en suspension, parallaxe), traînées de comète derrière les étoiles en orbite, pulsations d’invitation avant l’ouverture. Clic : impulsion, le cristal chauffé à blanc vacille. Échec : fissures lumineuses, éclats de verre qui retombent, la tentative se brise. Amélioration : charge (vibration, fils de lumière aspirés), arrêt sur image, éclats de l’ancienne coquille, colonne de lumière, onde de couleur sur tout l’écran, anneau à décalage chromatique, secousse proportionnelle à la rareté, titre qui claque avec un reflet ; pluie de paillettes au doré. Mythique : bandes cinéma, battements de cœur, fissures rouges qui s’étendent, puis explosion (éclair, éclats, onde rouge, braises qui montent). Révélation : carte en perspective avec bordure de lumière qui tourne, illustration ouverte en fente lumineuse puis balayée d’un reflet métallisé, mention tamponnée, nom écrit lettre par lettre, total qui se décompte. Mouvement réduit : ni secousse, ni arrêt sur image, ni bandes, total affiché directement.
+
+**Ajout du concepteur — 26 novembre 2026 : explosion finale et touches rapides.** À la fin de chaque ouverture, **quel que soit le résultat** (tentatives épuisées ou mythique), le cristal explose : les étoiles en orbite le rejoignent une à une (elles restaient en orbite jusque-là), il se fissure, vibre et se charge, puis vole en éclats aux couleurs de toutes les raretés traversées (éclair, onde de choc, rayons) ; sa lumière reste à sa place au-dessus du récapitulatif, qui apparaît ensuite. Au mythique, c’est le cristal rouge qui explose et révèle la légende. Une ouverture terminée rouverte après un rechargement montre directement cette lumière et le récapitulatif. Latence réduite entre deux touches : l’issue d’un clic tombe en 0,09 s et le cristal redevient touchable pendant que les effets se terminent, environ 0,35 s après un échec (0,9 s auparavant) et 0,6 s après une amélioration (1,9 s auparavant) ; les touches reçues pendant l’animation restent ignorées (pas de double clic). Le décor lent, les rayons et la vignette sont mis en cache pour garder une cadence fluide sur téléphone.
+
+**Légendes : collection et niveaux.** Chaque légende obtenue est enregistrée dans la collection du joueur (nombre d’exemplaires). Seuils d’exemplaires cumulés : **1, 2, 5, 10** pour les niveaux 1 à 4 ; les niveaux montent seuls. La bibliothèque des légendes affiche le niveau de chaque livre (quatre repères) et, dans le livre ouvert, la progression vers le niveau suivant (« 3 exemplaires · encore 2 pour le niveau 3 »). Une légende non obtenue reste consultable dans la bibliothèque et jouable en partie comme avant : la collection ne change pas les tirages du cristal en partie.
+
+**Obtention des étoiles — décision provisoire du concepteur (TEMP_BALANCE_VALUE).** Le projet ne comportait ni coffres ni récompense de victoire. Une étoile est créditée par **victoire** en solo (Entraînement et Légende) et en ligne (chaque poste pour son camp), une seule fois par partie ; ni en local partagé, ni en tutoriel. Elle est annoncée dans l’écran de fin avec un bouton « Ouvrir ». Valeur : `Config.starOpening.victoryStars`. **Ajout du concepteur — 26 novembre 2026 : un nouveau profil commence avec 100 étoiles à ouvrir** (`Config.starOpening.initialStars`, TEMP_BALANCE_VALUE), données une seule fois.
+
+**Sauvegarde et triche.** Étoiles, ouverture en cours et collection vivent dans la sauvegarde du joueur (`eredita-player-v5`). Chaque clic est enregistré avant son animation, et le tirage de chaque clic découle d’une graine propre à l’ouverture : fermer, recharger ou perdre la connexion ne permet ni de retenter un clic, ni de dupliquer une récompense, ni de perdre des gains déjà validés ; l’ouverture reprend où elle en était. Les poussières et la légende sont versées une seule fois (clés anti-doublon). Le jeu n’a pas de compte joueur côté serveur : le profil reste local, comme l’arbre de compétences (voir les décisions en attente).
+
+**Mode de développement.** Avec `?dev=etoiles` sur un hôte autorisé (`localhost`, `127.0.0.1`, fichier local) uniquement : scénarios forcés (aléatoire, trois échecs, chaque amélioration, rouge depuis chaque rareté, nouvelle légende, doublon, niveau supérieur, doublon au niveau maximal) et simulateur de 100 à 100 000 ouvertures (fins par rareté, légendes obtenues et leur répartition, taux mesuré et théorique, clics et poussières moyens, total distribué). Tout se joue dans un bac à sable qui ne modifie jamais la sauvegarde. Vider `development.allowedHosts` pour la version publique.
+
+**Décisions encore attendues.** Effets de chaque niveau de légende (architecture prête : `Config.legendLevels.effects[légende][niveau]`, aucun bonus appliqué) ; compensation des exemplaires obtenus après le niveau 4 (conservés, sans conversion) ; conditions définitives d’obtention des étoiles ; validation côté serveur si des comptes joueurs sont créés (la logique `js/star-opening-core.js` fonctionne déjà dans Node).
+
+Fichiers : `js/star-opening-core.js` (probabilités, tentatives, récompenses, légendes, simulateur), `js/star-opening-profile.js` (sauvegarde), `js/star-opening-ui.js` et `css/star-opening.css` (écran), cristal `assets/generated/etoile-cristal-v1.webp` (planche 6 × 6, `Config.starOpening.crystal`), réglages `Config.starOpening` ; tests `npm run test:etoiles`.

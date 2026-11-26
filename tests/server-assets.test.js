@@ -20,6 +20,12 @@ async function run() {
     }
     assert.ok(plain,"The server starts"); assert.equal(plain.status,200);
     const html=fs.readFileSync(path.join(project,"index.html")); assert.deepEqual(plain.body,html);
+    const tree=await request("/competences.html");
+    assert.equal(tree.status,200);
+    assert.match(tree.headers["content-type"],/^text\/html/);
+    const icon=await request("/assets/competences/attaque/01.png");
+    assert.equal(icon.status,200);
+    assert.equal(icon.headers["content-type"],"image/png");
     const zipped=await request("/",{ "Accept-Encoding":"br, gzip;q=0.8, deflate" });
     assert.equal(zipped.headers["content-encoding"],"gzip"); assert.deepEqual(gunzipSync(zipped.body),html);
     assert.ok(zipped.body.length<html.length/2,"Gzip materially reduces the transferred HTML");

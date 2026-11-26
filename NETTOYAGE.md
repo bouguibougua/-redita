@@ -33,8 +33,9 @@ et se choisissent par argument ou avec `EREDITA_ASSET_SOURCES`.
 - Les effets visuels actifs du plateau résident dans `mythology.css`.
 
 Les seize illustrations actuelles, leurs animations, les cristaux, les choix
-FIFO et le stock LÉGENDES sont conservés. Le fond `deck-library.webp` est toujours
-utilisé par le grimoire : son nom historique n’en fait pas un fichier inutilisé.
+FIFO et le stock LÉGENDES sont conservés. Le fond `deck-library.webp` n’est plus
+affiché depuis le 25 novembre 2026 (décor de la bibliothèque dessiné en CSS) ; il
+reste dans `assets/` comme référence de direction artistique.
 Les villages, banques, embarcations, tâches, boutiques et pouvoirs gardent leurs
 règles existantes. Aucune dépendance n’a été ajoutée.
 

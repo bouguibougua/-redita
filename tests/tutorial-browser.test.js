@@ -36,7 +36,9 @@ async function run() {
   await send("Page.enable");
   await send("Page.navigate", { url: "http://127.0.0.1:8765/?intro=0" });
   await waitFor("document.readyState === 'complete'");
-  await click('[data-menu-screen="tutorial"]');
+  // Accès au tutoriel depuis l’armurerie (l’Étoile du destin occupe sa place dans le menu principal).
+  await click('[data-menu-screen="play"]');
+  await click('.play-lobby [data-menu-screen="tutorial"]');
   await waitFor("Eredita.Tutorial.dialogueActive");
   for (let count = 0; count < 3; count += 1) await dialogue(true);
   await waitFor("Eredita.Tutorial.stage === 'exchange'");

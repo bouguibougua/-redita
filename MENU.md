@@ -26,17 +26,21 @@ immédiatement le logo statique. Architecture, paramètres et tests :
 
 Il n'y a pas de routeur : `Network.init()` conserve les handlers des boutons
 `data-menu-screen` et `data-open-xr`. JOUER ouvre les formats et le choix
-Multijoueur, Entraînement ou Légende ; LÉGENDES ouvre le grimoire ; TUTORIEL lance
-son parcours guidé ; RÉALITÉ MIXTE ouvre le dialogue du plateau existant.
+Multijoueur, Entraînement ou Légende ; LÉGENDES ouvre la bibliothèque des légendes ; ÉTOILE DU DESTIN
+(26 novembre 2026, à la place de TUTORIEL) ouvre les étoiles gagnées, avec une pastille indiquant leur
+nombre ; le tutoriel se lance depuis l’armurerie ; RÉALITÉ MIXTE ouvre le dialogue du plateau existant.
+Détails de l’Étoile du destin : GAME_DESIGN.md §96.
 
 ## Présentation et animations
 
-Le grimoire des légendes réutilise le fond de bibliothèque
-(`assets/deck-library.webp`, provenance et prompt dans
-[`assets/deck-library-source.md`](assets/deck-library-source.md)). Il présente
-les seize légendes, leurs pouvoirs et leurs histoires depuis le catalogue unique.
-Les cristaux permettent de basculer entre récit et pouvoir, avec les animations
-facultatives et le mode de mouvement réduit décrits dans [MYTHOLOGY.md](MYTHOLOGY.md).
+La bibliothèque des légendes (25 novembre 2026) n’affiche plus d’image de fond :
+le mur de pierre, les appliques, le meuble de noyer et les bougies sont dessinés
+en CSS dans la direction artistique de l’ancien fond peint
+(`assets/deck-library.webp`, conservé avec sa provenance dans
+[`assets/deck-library-source.md`](assets/deck-library-source.md)). Un meuble à
+quatre étagères (une par classe) range un livre par légende ; ouvrir un livre
+le pose au bas de l’écran et en fait sortir la fiche du grimoire (cristal
+pouvoir/histoire, vidéos). Détails dans [MYTHOLOGY.md](MYTHOLOGY.md) et GAME_DESIGN.md.
 L’ancien constructeur de decks et ses fichiers sont supprimés.
 
 L’onglet Jouer est habillé comme une armurerie, avec son propre fond optimisé
@@ -50,8 +54,11 @@ défile sur les petits écrans. Le fond, créé avec imagegen, est documenté da
 [`assets/play-armory-source.md`](assets/play-armory-source.md). Les commandes
 de préparation, de local et de salons restent celles de `js/network.js`.
 L’écran multijoueur reprend le fond d’armurerie et se trouve au-dessus du décor
-du menu (z-index 130, contre 110 pour le décor). Retour ferme le salon et remet
-le réseau en attente pour permettre un autre choix. `npm run test:play` vérifie
+du menu (z-index 130, contre 110 pour le décor). « ← Modes de jeu » ferme le salon,
+remet le réseau en attente et ramène à l’armurerie. Depuis le 25 novembre 2026, un
+fil d’étapes (Mode de jeu → Territoire → Préparation → Combat) relie l’armurerie,
+le multijoueur (choix « Sur ce PC » / « En ligne ») et le territoire, qui propose
+aussi « ← Modes de jeu » et lance la partie en un clic (détails dans GAME_DESIGN.md §79). `npm run test:play` vérifie
 les dimensions des quatre panneaux, les pixels visibles d’un bouton multijoueur,
 les clics réels, le clavier, le mobile, l’annulation d’un salon et une connexion
 hôte/invité sur le vrai serveur local.
@@ -62,7 +69,8 @@ Les effets d’interface utilisent les WAV fournis par le concepteur dans
 et du multijoueur. Les boutons Retour jouent l’épée inversée, avec priorité sur
 le son d’épée normal : un seul effet par activation. Les retours HTML sont
 repérés par `data-ui-back` ; les retours VR utilisent la même source sonore.
-Les boutons désactivés restent silencieux. Le bouton Son arrête aussi les effets en cours. `Config.audio`
+Les boutons désactivés restent silencieux. Le bouton Son arrête aussi les effets en cours. Les boutons Musique et Effets sonores
+(`data-audio-toggle`, aussi dans le menu Échap) coupent chacun seulement leur part, et sont mémorisés (`eredita-audio-v1`). `Config.audio`
 centralise les sources, volumes et la limite de lectures simultanées.
 `npm run test:audio` vérifie les vrais fichiers audio dans le navigateur,
 la sourdine et le tactile ; il compare aussi les échantillons des deux sons inversés.

@@ -342,34 +342,175 @@
       }
     };
   }
+  // Bibliothèque des légendes : une étagère par classe, un livre par légende.
+  // Ouvrir un livre le sort de l’étagère et l’ouvre, posé au bas de l’écran ; la fiche du grimoire
+  // (texte, illustration, cristal pouvoir/histoire) s’élève alors hors de ses pages. Les pages restent
+  // libres pour accueillir plus tard les modèles 3D (réalité virtuelle).
   function mountCollection(host) {
-    const codex = element('section', 'mythology-codex');
-    codex.setAttribute('aria-label', 'Le grimoire des légendes de Corse');
-    const intro = element('div', 'mythology-codex-intro');
-    intro.append(element('p', '', `${E.Mythology.all.length} présences. Une île. Des pouvoirs à découvrir.`),
-      element('span', 'mythology-codex-seal', `${E.Mythology.all.length} · LÉGENDES`));
+    const legends = E.Mythology.all, total = legends.length;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const timings = E.Config.mythology.codex;
+    const compact = matchMedia('(max-width: 760px), (max-height: 560px)');
+    // Mouvement réduit, téléphone ou petite hauteur : le livre s’ouvre sans animation 3D.
+    const reduced = () => motion.matches || compact.matches;
+    const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'][n] || String(n);
+    const heights = [97, 90, 100, 93, 88], widths = [82, 74, 90, 78, 70];
+    const collectionStatus = id => E.StarProfile?.legendStatus(id) || { owned: false, level: 0, progress: 0, maxed: false, copies: 0 };
+    function paintCollectionLine(id) {
+      const status = collectionStatus(id);
+      const pips = element('span', 'legend-collection-pips'); pips.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 4; i += 1) pips.append(element('i', status.level > i ? 'is-on' : ''));
+      const bar = element('span', 'legend-collection-bar'); const fill = element('b', '');
+      fill.style.setProperty('--p', String(status.maxed ? 1 : status.owned ? status.progress : 0)); bar.append(fill);
+      bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
+      bar.setAttribute('aria-valuenow', String(Math.round((status.maxed ? 1 : status.owned ? status.progress : 0) * 100)));
+      bar.setAttribute('aria-label', 'Progression vers le niveau suivant');
+      const label = status.owned ? `Niveau ${status.level}` : 'Non obtenue';
+      const detail = E.StarOpeningUI?.progressLabel(status) || '';
+      collectionLine.replaceChildren(pips, element('strong', '', label), bar,
+        element('span', '', status.owned ? detail : 'Une Étoile du destin mythique peut la révéler'));
+      collectionLine.classList.toggle('is-owned', Boolean(status.owned));
+    }
+    const library = element('section', 'legend-library');
+    library.setAttribute('aria-label', `Bibliothèque des ${total} légendes de Corse`);
+    const intro = element('p', 'legend-library-intro', `${total} légendes, une île. Choisissez un livre pour l’ouvrir.`);
+    const bookcase = element('div', 'legend-bookcase');
+    const books = new Map();
+    const order = [];
+    // Décor (non interactif) : livres anonymes de part et d’autre des légendes, pile couchée et bougie.
+    const leathers = ['#4a1c14', '#2b3a2a', '#232a3b', '#5a3b1e', '#3a2416', '#6b4a24', '#3d1e2a', '#2f2b21'];
+    const candle = side => {
+      const node = element('span', 'legend-candle is-' + side); node.setAttribute('aria-hidden', 'true');
+      node.append(element('span', 'legend-candle-flame'));
+      return node;
+    };
+    function shelfFiller(seed, side, stacked) {
+      const group = element('span', 'legend-shelf-filler is-' + side); group.setAttribute('aria-hidden', 'true');
+      const spines = Array.from({ length: 6 }, (_, i) => {
+        const k = seed * 11 + i * 3 + (side === 'right' ? 5 : 0);
+        const spine = element('i', 'legend-filler-spine');
+        spine.style.setProperty('--w', 15 + (k * 7) % 13 + 'px');
+        spine.style.setProperty('--h', 56 + (k * 13) % 32 + '%');
+        spine.style.setProperty('--c', leathers[(k * 5) % leathers.length]);
+        return spine;
+      });
+      // Le livre le plus proche des légendes penche contre ses voisins.
+      spines[side === 'left' ? spines.length - 1 : 0].classList.add('is-leaning');
+      group.append(...spines);
+      if (stacked) {
+        const stack = element('span', 'legend-filler-stack');
+        [58, 66, 52].forEach((width, i) => {
+          const flat = element('i', ''); flat.style.setProperty('--w', width + 'px'); flat.style.setProperty('--c', leathers[(seed + i * 3) % leathers.length]);
+          stack.append(flat);
+        });
+        // Pile couchée contre les livres de légendes, côté opposé à la bougie.
+        side === 'left' ? group.append(stack) : group.prepend(stack);
+      }
+      return group;
+    }
+    let shelfIndex = 0;
+    for (const category of E.Mythology.categories) {
+      const members = legends.filter(legend => legend.gameplay.category === category);
+      if (!members.length) continue;
+      const shelf = element('section', 'legend-shelf'); shelf.dataset.category = category;
+      const plaque = element('header', 'legend-shelf-plaque');
+      const titleId = 'legend-shelf-' + category;
+      const title = element('h3', '', categoryLabel(category)); title.id = titleId;
+      plaque.append(categoryIcon(category), title, element('span', '', `${members.length} livre${members.length > 1 ? 's' : ''}`));
+      shelf.setAttribute('aria-labelledby', titleId);
+      const row = element('div', 'legend-shelf-books');
+      // Bougie du côté extérieur du meuble, pile de livres couchés du côté du pilastre central.
+      const candleSide = shelfIndex % 2 ? 'right' : 'left';
+      shelf.dataset.candle = candleSide;
+      row.append(shelfFiller(shelfIndex, 'left', candleSide === 'right'));
+      members.forEach((legend, index) => {
+        const number = legends.indexOf(legend) + 1;
+        const book = element('button', 'legend-book'); book.type = 'button';
+        book.dataset.legendId = legend.id; book.dataset.category = category;
+        book.style.setProperty('--book-color', legend.visuals.primaryColor);
+        book.style.setProperty('--book-accent', legend.visuals.secondaryColor || '#d8b46a');
+        book.style.setProperty('--book-height', heights[(number + index) % heights.length] + '%');
+        book.style.setProperty('--book-width', widths[(number * 3 + index) % widths.length] + 'px');
+        book.setAttribute('aria-label', `Ouvrir le livre de ${legend.name} · ${categoryLabel(category)}`);
+        const cameo = element('span', 'legend-book-cameo');
+        const art = legend.visuals.normal;
+        const img = document.createElement('img'); img.src = art.src; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+        img.style.objectPosition = `${art.focusX ?? 50}% 30%`;
+        cameo.append(img);
+        // Collection (Étoile du destin) : quatre repères de niveau et progression vers le suivant.
+        const levelMark = element('span', 'legend-book-level'); levelMark.setAttribute('aria-hidden', 'true');
+        const status = collectionStatus(legend.id);
+        for (let i = 0; i < 4; i += 1) levelMark.append(element('i', status.level > i ? 'is-on' : ''));
+        const levelBar = element('b', ''); levelBar.style.setProperty('--p', String(status.owned && !status.maxed ? status.progress : status.maxed ? 1 : 0)); levelMark.append(levelBar);
+        book.classList.toggle('is-owned', status.owned);
+        book.title = `${legend.name} · ${categoryLabel(category)} · ${status.owned ? 'niveau ' + status.level : 'non obtenue'}`;
+        book.setAttribute('aria-label', `Ouvrir le livre de ${legend.name} · ${categoryLabel(category)} · ${status.owned ? 'niveau ' + status.level : 'non obtenue'}`);
+        const spineTitle = element('span', 'legend-book-title'); spineTitle.append(element('span', '', legend.name));
+        book.append(element('span', 'legend-book-band'), cameo, spineTitle,
+          levelMark, element('span', 'legend-book-band is-bottom'));
+        books.set(legend.id, book); order.push(legend.id); row.append(book);
+      });
+      row.append(shelfFiller(shelfIndex, 'right', candleSide === 'left'));
+      shelf.append(plaque, row, element('div', 'legend-shelf-plank'), candle(candleSide));
+      bookcase.append(shelf);
+      shelfIndex++;
+    }
+    const footnote = element('p', 'legend-library-footnote', 'En partie, le cristal vous propose deux légendes. À vous de choisir celle qui changera le cours du combat.');
+    const announcement = element('p', 'legend-library-announcement'); announcement.setAttribute('aria-live', 'polite');
+
+    // ---- Livre ouvert et fiche projetée ----
+    const reader = element('div', 'legend-reader'); reader.hidden = true;
+    reader.setAttribute('role', 'dialog'); reader.setAttribute('aria-modal', 'true');
+    // Fond du livre ouvert : la bibliothèque reste visible derrière un pupitre de noyer éclairé par deux bougies.
+    const backdrop = element('div', 'legend-reader-backdrop');
+    backdrop.append(candle('left'), candle('right'));
+    const codex = element('section', 'mythology-codex legend-projection');
+    codex.setAttribute('aria-label', 'Fiche de la légende');
     const feature = element('section', 'mythology-codex-feature');
     feature.setAttribute('aria-label', 'Présentation de la légende');
-    const navigation = element('div', 'mythology-codex-navigation');
-    const sectionTitle = element('p', 'mythology-codex-label', 'EXPLORER LE GRIMOIRE');
-    const filters = element('div', 'mythology-codex-filters');
-    filters.setAttribute('role', 'group'); filters.setAttribute('aria-label', 'Filtrer les légendes par classe');
-    const collection = element('section', 'mythology-collection');
-    collection.setAttribute('aria-label', `Les ${E.Mythology.all.length} légendes de Corse`);
-    const entries = new Map();
-    const timings = E.Config.mythology.codex;
-    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    // Niveau de la légende dans la collection du joueur (exemplaires obtenus par l’Étoile du destin).
+    const collectionLine = element('div', 'legend-collection-status');
+    codex.append(feature, collectionLine);
+    const beam = element('div', 'legend-beam'); beam.setAttribute('aria-hidden', 'true');
+    const desk = element('div', 'legend-desk'); desk.setAttribute('aria-hidden', 'true');
+    const tilt = element('div', 'legend-tilt');
+    const openBook = element('div', 'legend-open-book');
+    const base = element('div', 'legend-book-base');
+    const pages = element('div', 'legend-book-pages');
+    pages.append(element('span', 'legend-book-page is-left'), element('span', 'legend-book-page is-right'));
+    // Emplacement réservé aux futurs modèles 3D posés dans le livre ouvert.
+    const bookStage = element('div', 'legend-book-stage'); bookStage.dataset.legendStage = '';
+    const cover = element('div', 'legend-cover');
+    const coverFront = element('div', 'legend-cover-front');
+    cover.append(coverFront, element('div', 'legend-cover-inside'));
+    openBook.append(base, pages, bookStage, cover);
+    tilt.append(openBook); desk.append(tilt);
+    const navButton = delta => {
+      const button = element('button', 'legend-reader-nav ' + (delta < 0 ? 'is-previous' : 'is-next'));
+      button.type = 'button'; button.dataset.legendNav = String(delta);
+      button.append(element('span', 'legend-reader-nav-arrow', delta < 0 ? '‹' : '›'), element('small', '', delta < 0 ? 'Livre précédent' : 'Livre suivant'), element('strong', ''));
+      return button;
+    };
+    const previousButton = navButton(-1), nextButton = navButton(1);
+    const closeButton = element('button', 'legend-reader-close', '×'); closeButton.type = 'button';
+    closeButton.setAttribute('aria-label', 'Refermer le livre et le ranger');
+    reader.append(backdrop, beam, codex, desk, previousButton, nextButton, closeButton);
+    library.append(intro, bookcase, footnote, announcement);
+    host.replaceChildren(library);
+    // Le livre ouvert couvre tout l’écran : rattaché au document, hors des panneaux défilants.
+    document.body.append(reader);
+
+    // ---- Fiche du grimoire (comportement d’origine) ----
     const crystalButton = element('button', 'mythology-codex-crystal'); crystalButton.type = 'button';
     const stage = element('span', 'mythology-codex-crystal-stage'); stage.setAttribute('aria-hidden', 'true');
     stage.append(element('span', 'mythology-codex-crystal-fallback'));
     const crystalLabel = element('span', 'mythology-codex-crystal-label');
     crystalButton.append(stage, crystalLabel);
     crystalButton.setAttribute('aria-controls', 'mythology-codex-copy');
-    const announcement = element('p', 'mythology-codex-announcement'); announcement.setAttribute('aria-live', 'polite');
-    let crystal, currentCard, currentCopy, currentArt, headingTemplate, parametersTemplate, illustrationMotion = null, flashLayer;
-    let disposed = false, turning = false, view = 'power', transitionId = 0;
+    let crystal = null, currentCard, currentCopy, currentArt, headingTemplate, parametersTemplate, illustrationMotion = null, flashLayer;
+    let disposed = false, turning = false, view = 'power', transitionId = 0, selectedId = null;
+    let busy = false, token = 0;
     const timers = new Set(), animations = new Set();
-    let selectedId = null, filter = 'all';
     function later(callback, delay) {
       const timer = setTimeout(() => { timers.delete(timer); if (!disposed) callback(); }, delay);
       timers.add(timer);
@@ -381,11 +522,14 @@
       animation.finished.then(() => animations.delete(animation), () => animations.delete(animation));
       return animation;
     }
+    // Animations de mise en scène du livre (sautées en mouvement réduit et sur téléphone).
+    const stageAnimate = (node, frames, options) => reduced() ? null : animate(node, frames, options);
+    const settle = animation => animation ? animation.finished.catch(() => {}) : Promise.resolve();
     function cancelTransition() {
       transitionId++;
       timers.forEach(clearTimeout); timers.clear();
-      animations.forEach(animation => animation.cancel()); animations.clear();
       currentCopy?.getAnimations?.().forEach(animation => animation.cancel());
+      currentArt?.getAnimations?.().forEach(animation => animation.cancel());
       turning = false; crystalButton.setAttribute('aria-disabled', 'false');
     }
     function flashIllustration() {
@@ -416,15 +560,16 @@
       crystalButton.setAttribute('aria-pressed', String(view === 'story'));
       crystalButton.setAttribute('aria-label', view === 'story' ? 'Revoir le pouvoir de ' + name : 'Lire l’histoire de ' + name);
       crystalLabel.textContent = view === 'story' ? 'SON POUVOIR' : 'SON HISTOIRE';
+      crystalButton.hidden = !E.Mythology.get(selectedId).lore;
     }
     function toggleView() {
-      if (disposed || turning) return;
-      const token = ++transitionId;
+      if (disposed || turning || busy || !E.Mythology.get(selectedId)?.lore) return;
+      const transition = ++transitionId;
       turning = true; crystalButton.setAttribute('aria-disabled', 'true');
       illustrationMotion?.prepare(view === 'power');
       crystal?.play();
-      const reduced = motion.matches;
-      if (!reduced) animate(currentCopy, [{ opacity: 1 }, { opacity: 0 }], { duration: timings.textDuration, fill: 'forwards' });
+      const still = motion.matches;
+      if (!still) animate(currentCopy, [{ opacity: 1 }, { opacity: 0 }], { duration: timings.textDuration, fill: 'forwards' });
       const swap = () => {
         const before = currentArt.getBoundingClientRect();
         view = view === 'power' ? 'story' : 'power'; updateControl();
@@ -432,7 +577,7 @@
         const replacement = createCopy(); currentCopy.replaceWith(replacement); currentCopy = replacement;
         if (illustrationMotion) illustrationMotion.setStory(view === 'story'); else flashIllustration();
         const after = currentArt.getBoundingClientRect();
-        if (!reduced) {
+        if (!still) {
           const slide = animate(currentArt, [{ transform: `translate(${before.x - after.x}px, ${before.y - after.y}px)` }, { transform: 'none' }],
             { duration: timings.slideDuration, easing: 'cubic-bezier(.22,1,.36,1)' });
           const text = animate(currentCopy, [{ opacity: 0, transform: `translateX(${view === 'story' ? 18 : -18}px)` }, { opacity: 1, transform: 'none' }],
@@ -442,18 +587,15 @@
         }
         announcement.textContent = (view === 'story' ? 'Histoire de ' : 'Pouvoir en jeu de ') + E.Mythology.get(selectedId).name;
       };
-      const finish = () => { if (disposed || transitionId !== token) return; turning = false; crystalButton.setAttribute('aria-disabled', 'false'); };
-      if (reduced) { swap(); finish(); } else later(swap, timings.swapAt);
+      const finish = () => { if (disposed || transitionId !== transition) return; turning = false; crystalButton.setAttribute('aria-disabled', 'false'); };
+      if (still) { swap(); finish(); } else later(swap, timings.swapAt);
     }
     crystalButton.addEventListener('click', toggleView);
     crystalButton.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') crystal?.setHovered(true); });
     crystalButton.addEventListener('pointerleave', () => crystal?.setHovered(crystalButton.matches(':focus-visible')));
     crystalButton.addEventListener('focus', () => crystal?.setHovered(crystalButton.matches(':focus-visible') || crystalButton.matches(':hover')));
     crystalButton.addEventListener('blur', () => crystal?.setHovered(crystalButton.matches(':hover')));
-    function select(id, { sound = false } = {}) {
-      // Un clic sur la fiche déjà ouverte tourne aussi une page ; montage et filtres restent silencieux.
-      if (sound) E.Audio?.playEffect('pageAdd');
-      if (id === selectedId) return;
+    function select(id) {
       illustrationMotion?.dispose(); illustrationMotion = null;
       cancelTransition(); view = 'power';
       selectedId = id;
@@ -462,7 +604,7 @@
       card.classList.add('mythology-codex-portrait');
       card.querySelector('.mythology-category').prepend(categoryIcon(legend.gameplay.category));
       card.querySelector('img')?.setAttribute('loading', 'eager');
-      const index = element('p', 'mythology-codex-index', 'LÉGENDE ' + String(E.Mythology.all.findIndex(item => item.id === id) + 1).padStart(2, '0') + ' / ' + E.Mythology.all.length);
+      const index = element('p', 'mythology-codex-index', 'LÉGENDE ' + String(legends.findIndex(item => item.id === id) + 1).padStart(2, '0') + ' / ' + total);
       card.querySelector('.mythology-heading').prepend(index);
       headingTemplate = card.querySelector('.mythology-heading'); parametersTemplate = card.querySelector('.mythology-parameters');
       currentArt = card.querySelector('.mythology-illustration'); currentCopy = createCopy();
@@ -472,58 +614,189 @@
       updateControl(); card.replaceChildren(currentCopy, currentArt, crystalButton);
       feature.style.setProperty('--mythology-primary', legend.visuals.primaryColor);
       feature.replaceChildren(card);
+      paintCollectionLine(id);
       crystal?.setSelection(id, id); crystal?.setHovered(false);
-      for (const [entryId, entry] of entries) entry.setAttribute('aria-pressed', String(entryId === id));
+      // Livre posé : couleur et couverture de la légende.
+      reader.style.setProperty('--book-color', legend.visuals.primaryColor);
+      reader.style.setProperty('--book-accent', legend.visuals.secondaryColor || '#d8b46a');
+      reader.setAttribute('aria-label', 'Livre de ' + legend.name);
+      coverFront.replaceChildren();
+      const medallion = element('span', 'legend-cover-medallion');
+      const img = document.createElement('img'); img.src = legend.visuals.normal.src; img.alt = '';
+      img.style.objectPosition = `${legend.visuals.normal.focusX ?? 50}% 35%`; medallion.append(img);
+      coverFront.append(medallion, element('strong', '', legend.name));
+      for (const [button, delta] of [[previousButton, -1], [nextButton, 1]]) {
+        const target = E.Mythology.get(neighbour(id, delta));
+        button.querySelector('strong').textContent = target.name;
+        button.setAttribute('aria-label', (delta < 0 ? 'Livre précédent : ' : 'Livre suivant : ') + target.name);
+      }
+      markShelf();
     }
-    E.Mythology.all.forEach(legend => {
-      const card = createCard(legend.id);
-      card.classList.add('mythology-roster-card');
-      card.setAttribute('role', 'button'); card.tabIndex = 0;
-      card.setAttribute('aria-label', legend.name + ' · ' + categoryLabel(legend.gameplay.category));
-      card.setAttribute('aria-pressed', 'false');
-      entries.set(legend.id, card); collection.append(card);
+    function ensureCrystal() {
+      if (crystal || disposed) return;
+      crystal = E.MythologyCrystal.create({ host: stage, leftId: selectedId, rightId: selectedId, autoPlay: false, presentation: 'codex',
+        onState: state => {
+          stage.dataset.ready = String(state.ready); stage.dataset.phase = state.phase; stage.dataset.run = String(state.runId);
+          stage.dataset.color = state.palette.left?.primaryColor || '';
+          stage.dataset.magic = String(state.magicVisible); stage.dataset.lightning = String(state.lightningVisible);
+        } });
+    }
+    function neighbour(id, delta) { return order[(order.indexOf(id) + delta + order.length) % order.length]; }
+    function markShelf() {
+      for (const [id, book] of books) {
+        const out = id === selectedId && !reader.hidden;
+        book.classList.toggle('is-out', out); book.setAttribute('aria-expanded', String(out));
+      }
+    }
+    // Les lignes sortent du livre : la fiche s’élève depuis les pages, et y retourne.
+    const rise = () => {
+      stageAnimate(beam, [{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease-out' });
+      return settle(stageAnimate(codex, [
+        { opacity: 0, transform: 'translateY(34vh) scale(.42)', filter: 'blur(10px) brightness(1.8)' },
+        { opacity: 1, offset: .45 },
+        { opacity: 1, transform: 'none', filter: 'none' }], { duration: 640, easing: 'cubic-bezier(.2,.8,.25,1)' }));
+    };
+    const sink = (duration = 380) => {
+      stageAnimate(beam, [{ opacity: 1 }, { opacity: 0 }], { duration, fill: 'forwards' });
+      return settle(stageAnimate(codex, [
+        { opacity: 1, transform: 'none', filter: 'none' },
+        { opacity: 0, transform: 'translateY(34vh) scale(.42)', filter: 'blur(10px) brightness(1.8)' }], { duration, easing: 'cubic-bezier(.5,0,.75,.3)', fill: 'forwards' }));
+    };
+    function flight() {
+      const spine = books.get(selectedId).getBoundingClientRect(), target = desk.getBoundingClientRect();
+      return { dx: spine.left + spine.width / 2 - (target.left + target.width / 2), dy: spine.top + spine.height / 2 - (target.top + target.height / 2),
+        scale: Math.max(.15, Math.min(1, spine.height / Math.max(1, target.height) * .6)) };
+    }
+    async function open(id, { sound = true } = {}) {
+      if (disposed || !books.has(id)) return;
+      if (!reader.hidden) { if (id !== selectedId) navigate(order.indexOf(id) > order.indexOf(selectedId) ? 1 : -1, id); return; }
+      if (sound) E.Audio?.playEffect('pageAdd');
+      const run = ++token; busy = true;
+      reader.getAnimations?.({ subtree: true }).forEach(animation => animation.cancel());
+      reader.hidden = false; reader.dataset.state = 'closed';
+      select(id); ensureCrystal();
+      announcement.textContent = 'Livre ouvert : ' + E.Mythology.get(id).name;
+      if (!reduced()) {
+        codex.style.opacity = '0';
+        const { dx, dy, scale } = flight();
+        stageAnimate(backdrop, [{ opacity: 0 }, { opacity: 1 }], { duration: 380, easing: 'ease-out' });
+        await settle(stageAnimate(desk, [{ transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 }, { opacity: 1, offset: .3 }, { transform: 'none', opacity: 1 }],
+          { duration: 460, easing: 'cubic-bezier(.2,.8,.25,1)' }));
+        if (run !== token || disposed) return;
+        reader.dataset.state = 'opening';
+        const ease = 'cubic-bezier(.45,.05,.25,1)';
+        await Promise.all([
+          settle(stageAnimate(cover, [{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(-180deg)' }], { duration: 700, easing: ease })),
+          settle(stageAnimate(openBook, [{ transform: 'translateX(-25%)' }, { transform: 'translateX(0)' }], { duration: 700, easing: ease })),
+          settle(stageAnimate(base, [{ clipPath: 'inset(0 0 0 50%)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 700, easing: ease })),
+          settle(stageAnimate(pages, [{ clipPath: 'inset(0 0 0 50%)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 700, easing: ease }))
+        ]);
+        if (run !== token || disposed) return;
+        codex.style.opacity = '';
+        await rise();
+        if (run !== token || disposed) return;
+      }
+      reader.dataset.state = 'open'; busy = false;
+      closeButton.focus({ preventScroll: true });
+    }
+    async function navigate(delta, targetId = null) {
+      if (busy || disposed || reader.hidden || !selectedId) return;
+      const run = ++token; busy = true;
+      reader.dataset.state = 'opening';
+      E.Audio?.playEffect(delta > 0 ? 'pageAdd' : 'pageRemove');
+      await sink(300);
+      if (run !== token || disposed) return;
+      codex.getAnimations().forEach(animation => animation.cancel()); beam.getAnimations().forEach(animation => animation.cancel());
+      select(targetId || neighbour(selectedId, delta));
+      announcement.textContent = 'Livre ouvert : ' + E.Mythology.get(selectedId).name;
+      await rise();
+      if (run !== token || disposed) return;
+      reader.dataset.state = 'open'; busy = false;
+    }
+    async function close() {
+      if (reader.hidden || disposed) return;
+      const run = ++token; busy = true;
+      reader.dataset.state = 'closing';
+      E.Audio?.playEffect('pageRemove');
+      cancelTransition();
+      illustrationMotion?.setStory(false);
+      const book = books.get(selectedId);
+      if (!reduced()) {
+        await sink(420);
+        if (run !== token || disposed) return;
+        const ease = 'cubic-bezier(.45,.05,.25,1)';
+        await Promise.all([
+          settle(stageAnimate(cover, [{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(0deg)' }], { duration: 520, easing: ease, fill: 'forwards' })),
+          settle(stageAnimate(openBook, [{ transform: 'translateX(0)' }, { transform: 'translateX(-25%)' }], { duration: 520, easing: ease, fill: 'forwards' })),
+          settle(stageAnimate(base, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 50%)' }], { duration: 520, easing: ease, fill: 'forwards' })),
+          settle(stageAnimate(pages, [{ clipPath: 'inset(0 0 0 0)' }, { clipPath: 'inset(0 0 0 50%)' }], { duration: 520, easing: ease, fill: 'forwards' }))
+        ]);
+        if (run !== token || disposed) return;
+        const { dx, dy, scale } = flight();
+        stageAnimate(backdrop, [{ opacity: 1 }, { opacity: 0 }], { duration: 360, fill: 'forwards' });
+        await settle(stageAnimate(desk, [{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .7 }, { transform: `translate(${dx}px, ${dy}px) scale(${scale})`, opacity: 0 }],
+          { duration: 400, easing: 'cubic-bezier(.5,0,.75,.2)', fill: 'forwards' }));
+        if (run !== token || disposed) return;
+      }
+      // Les animations gardées à leur état final doivent disparaître avant la prochaine ouverture.
+      animations.forEach(animation => animation.cancel()); animations.clear();
+      reader.getAnimations?.({ subtree: true }).forEach(animation => animation.cancel());
+      illustrationMotion?.dispose(); illustrationMotion = null;
+      reader.hidden = true; delete reader.dataset.state; busy = false;
+      markShelf();
+      book?.focus({ preventScroll: true });
+      announcement.textContent = 'Livre rangé : ' + E.Mythology.get(selectedId).name;
+    }
+    bookcase.addEventListener('click', event => {
+      const book = event.target.closest('.legend-book');
+      if (book) open(book.dataset.legendId);
     });
-    for (const category of ['all', ...E.Mythology.categories]) {
-      const button = element('button', '', category === 'all' ? 'Toutes' : categoryLabel(category));
-      button.type = 'button'; button.dataset.mythologyFilter = category;
-      button.setAttribute('aria-pressed', String(category === 'all'));
-      if (category !== 'all') button.prepend(categoryIcon(category));
-      button.addEventListener('click', () => {
-        filter = category;
-        for (const [id, card] of entries) card.hidden = filter !== 'all' && E.Mythology.get(id).gameplay.category !== filter;
-        filters.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-        if (entries.get(selectedId).hidden) select([...entries].find(([, card]) => !card.hidden)[0]);
-      });
-      filters.append(button);
-    }
-    collection.addEventListener('click', event => {
-      const card = event.target.closest('.mythology-roster-card');
-      if (card) {
-        select(card.dataset.legendId, { sound: true });
-        if (window.matchMedia('(max-width: 700px)').matches) feature.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    bookcase.addEventListener('keydown', event => {
+      const book = event.target.closest('.legend-book');
+      if (!book) return;
+      // Entrée et Espace ouvrent le livre une seule fois (pas de second clic natif).
+      if (['Enter', ' '].includes(event.key)) { event.preventDefault(); if (!event.repeat) open(book.dataset.legendId); return; }
+      const all = [...books.values()], at = all.indexOf(book);
+      const next = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? (at + 1) % all.length
+        : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? (at - 1 + all.length) % all.length
+          : event.key === 'Home' ? 0 : event.key === 'End' ? all.length - 1 : null;
+      if (next !== null) { event.preventDefault(); all[next].focus(); }
+    });
+    reader.addEventListener('click', event => {
+      if (event.target === backdrop || event.target === reader) return close();
+      if (event.target.closest('.legend-reader-close')) return close();
+      const nav = event.target.closest('[data-legend-nav]');
+      if (nav) return navigate(Number(nav.dataset.legendNav));
+    });
+    // Échap range le livre, où que soit le focus ; les flèches feuillettent les livres.
+    const onEscape = event => {
+      if (event.key !== 'Escape' || reader.hidden) return;
+      event.preventDefault(); event.stopPropagation(); close();
+    };
+    document.addEventListener('keydown', onEscape, true);
+    reader.addEventListener('keydown', event => {
+      if (event.target.closest('.mythology-codex-story')) return;
+      if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); navigate(1); }
+      if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); navigate(-1); }
+      if (event.key === 'Tab') {
+        const focusable = [...reader.querySelectorAll('button:not(:disabled):not([hidden]), [tabindex="0"]')].filter(node => node.offsetParent !== null);
+        if (!focusable.length) return;
+        const first = focusable[0], last = focusable.at(-1);
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }
     });
-    collection.addEventListener('keydown', event => {
-      const card = event.target.closest('.mythology-roster-card');
-      if (!card) return;
-      if (['Enter', ' '].includes(event.key)) { event.preventDefault(); select(card.dataset.legendId, { sound: true }); }
-      const visible = [...entries.values()].filter(item => !item.hidden);
-      const at = visible.indexOf(card);
-      const next = event.key === 'ArrowRight' ? (at + 1) % visible.length : event.key === 'ArrowLeft' ? (at - 1 + visible.length) % visible.length :
-        event.key === 'Home' ? 0 : event.key === 'End' ? visible.length - 1 : null;
-      if (next !== null) { event.preventDefault(); visible[next].focus({ preventScroll: true }); select(visible[next].dataset.legendId, { sound: true }); }
-    });
-    navigation.append(sectionTitle, filters);
-    const footnote = element('p', 'mythology-codex-footnote', 'En partie, le cristal vous propose deux légendes. À vous de choisir celle qui changera le cours du combat.');
-    codex.append(intro, feature, navigation, collection, footnote, announcement);
-    host.replaceChildren(codex); select(E.Mythology.all[0].id);
-    crystal = E.MythologyCrystal.create({ host: stage, leftId: selectedId, rightId: selectedId, autoPlay: false, presentation: 'codex',
-      onState: state => {
-        stage.dataset.ready = String(state.ready); stage.dataset.phase = state.phase; stage.dataset.run = String(state.runId);
-        stage.dataset.color = state.palette.left?.primaryColor || '';
-        stage.dataset.magic = String(state.magicVisible); stage.dataset.lightning = String(state.lightningVisible);
-      } });
-    return { dispose() { if (disposed) return; disposed = true; cancelTransition(); illustrationMotion?.dispose(); crystal.dispose(); codex.remove(); } };
+    return {
+      open, close, get openId() { return reader.hidden ? null : selectedId; }, get view() { return view; }, get busy() { return busy || turning; },
+      bookStage,
+      dispose() {
+        if (disposed) return;
+        disposed = true; token++; cancelTransition();
+        document.removeEventListener('keydown', onEscape, true);
+        animations.forEach(animation => animation.cancel()); animations.clear();
+        illustrationMotion?.dispose(); crystal?.dispose(); library.remove(); reader.remove();
+      }
+    };
   }
   function createInventory(state, selections, onSelect, selectedOfferId = null) {
     const list = element('div', 'mythology-inventory-list');

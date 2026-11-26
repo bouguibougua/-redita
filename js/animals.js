@@ -45,11 +45,12 @@
     const item = definition(type);
     const village = villageAt(state, playerId, lane);
     if (!item || !village) return null;
+    const gold = E.CompetenceMatch?.shopGold(village, item.gold) ?? item.gold;
     let reason = inactiveReason(state, village);
     if (!reason && E.Transport.buildingLevel(village, "bergerie") < item.requiredTier) reason = `Bergerie T${item.requiredTier} requise`;
     if (!reason && type === "ane" && legacyResidentId && !village.residents.some((resident) => resident.id === legacyResidentId)) reason = "Habitant introuvable dans ce village";
-    if (!reason && state.players[playerId].gold < item.gold) reason = "Or insuffisant";
-    const quote = { ...item, type, allowed: !reason, reason: reason || "Disponible" };
+    if (!reason && state.players[playerId].gold < gold) reason = "Or insuffisant";
+    const quote = { ...item, gold, type, allowed: !reason, reason: reason || "Disponible" };
     if (!reason && type === "ane") {
       const recipient = donkeyCandidates(village)[waitingDonkeyCount(village)];
       quote.residentId = recipient?.id ?? null;
@@ -113,6 +114,13 @@
       stance: ["defense", "garde"].includes(mission) ? "defense" : "attack"
     });
     if (!unit) return false;
+    const stats = E.CompetenceMatch?.bonus(village, animal.type === "chien" ? "dogStats" : "boarStats") || 0;
+    if (stats) {
+      unit.maxHp *= 1 + stats;
+      unit.hp = unit.maxHp;
+      unit.damage *= 1 + stats;
+      unit.speed *= 1 + stats;
+    }
     unit.animalMission = mission;
     if (mission === "garde") {
       unit.targetVillageId = village.id;

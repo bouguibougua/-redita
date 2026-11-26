@@ -68,7 +68,7 @@ Ne pas conclure à la lisibilité à partir des pixels du canvas. Pour une haute
 
 ## Taille et replacement depuis les paramètres
 
-- [ ] Dès le menu initial, puis au choix des biomes et pendant la minute de préparation, ouvrir Paramètres et Replacer le plateau sans changer de page. Confirmer avec A puis chacune des deux gâchettes ; B doit restaurer l’ancienne pose.
+- [ ] Dès le menu initial, puis au choix des biomes et pendant la préparation, ouvrir Paramètres et Replacer le plateau sans changer de page. Confirmer avec A puis chacune des deux gâchettes ; B doit restaurer l’ancienne pose.
 - [ ] Agrandir/Réduire les fenêtres : vérifier la croissance des fenêtres et des espacements, le maintien des proportions, les limites et l’absence de transformation du plateau. Réinitialiser doit restaurer la taille d’origine.
 - [ ] Ajuster individuellement « Menu et paramètres » avant la partie puis chaque fenêtre en jeu ; vérifier la persistance entre les menus et le confort avec les trois tailles de texte.
 - [ ] En réseau invité, vérifier que le replacement et la taille des fenêtres restent locaux au casque et accessibles, avec la largeur du plateau toujours contrôlée par l’hôte.

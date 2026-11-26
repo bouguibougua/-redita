@@ -40,12 +40,14 @@ Le mode local sur un seul écran suit le camp sélectionné ; ce n’est pas une
 protection contre la personne qui partage physiquement cet écran.
 
 Pour consulter les illustrations sans démarrer : **LÉGENDES** au menu principal.
+
+> **25 novembre 2026 — bibliothèque.** Les légendes sont rangées comme des livres, une étagère par classe (à la place des filtres et de la galerie). Ouvrir un livre le pose ouvert au bas de l’écran et en fait sortir la fiche décrite ci-dessous (texte, illustration, cristal, vidéos, flashs), inchangée. Les pages du livre restent libres pour les futurs modèles 3D en VR. Le décor (pierre, noyer, cuir patiné, bougies) est dessiné en CSS : l’image `deck-library.webp` n’est plus affichée. Test : `npm run test:mythology-browser`.
 Le grimoire présente une grande fiche et une galerie des dix-sept légendes en
 parallélogrammes. Cliquer sur une miniature affiche son illustration et son
 pouvoir. Les filtres limitent la galerie à une classe, parmi Attaque, Défense,
 Enchantement et Ressource et utilitaire. Le clavier permet
 également de parcourir les miniatures. Sur téléphone, l’image apparaît au-dessus
-du texte. Le fond réutilise `assets/deck-library.webp`. Chaque clic sur une
+du texte. Le fond réutilisait `assets/deck-library.webp` (remplacé le 25 novembre 2026 par un décor CSS). Chaque clic sur une
 légende (ou activation au clavier) joue le son de papier existant, une seule
 fois, en respectant la sourdine. L’ouverture du menu et les filtres restent
 silencieux. Les fiches développées précisent les cibles et limites confirmées

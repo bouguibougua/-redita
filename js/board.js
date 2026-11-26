@@ -104,6 +104,8 @@
       pendingRedirects: [],
       redirectDecisions: {},
       logs: ["Les territoires ont été tirés."],
+      // Statistiques de fin de partie (pertes, légendes invoquées), tenues par l’autorité.
+      matchStats: { red: { lost: 0, legends: 0 }, blue: { lost: 0, legends: 0 } },
       result: null
     };
   }

@@ -12,8 +12,11 @@
   <link rel="stylesheet" href="css/play.css">
   <link rel="stylesheet" href="css/intro.css">
   <link rel="stylesheet" href="css/mythology.css">
+  <link rel="stylesheet" href="css/legend-library.css">
+  <link rel="stylesheet" href="css/star-opening.css">
   <link rel="stylesheet" href="css/game-layout.css">
   <link rel="stylesheet" href="css/illustrated-shop.css">
+  <link rel="stylesheet" href="css/ux.css">
 </head>
 <body>
   <audio id="menu-music" src="assets/audio/menu/menu.mp3" preload="none" loop playsinline></audio>
@@ -26,14 +29,21 @@
 
     <main>
       <section id="setup-screen" class="screen" aria-labelledby="setup-title">
+        <div class="setup-nav">
+          <button id="setup-back" class="menu-back setup-back" type="button" data-ui-back>← Modes de jeu</button>
+          <div id="setup-steps"></div>
+        </div>
         <div class="intro-panel">
-          <p class="step-label">Étape 1 · Territoire</p>
+          <p class="step-label">Étape 2 · Territoire <span id="setup-mode" class="setup-mode"></span></p>
           <h2 id="setup-title">Choisissez vos terres</h2>
-          <p>Conservez votre tirage ou remplacez les biomes proposés avant de préparer vos villages.</p>
+          <p id="setup-intro">Gardez les biomes tirés au sort ou échangez-en un, puis lancez la partie.</p>
         </div>
         <div id="setup-players" class="setup-players"></div>
         <div class="setup-footer">
-          <p id="setup-hint" class="hint">Les deux joueurs doivent confirmer leur territoire.</p>
+          <div class="setup-hint-block">
+            <p id="setup-hint" class="hint">Les deux joueurs doivent confirmer leur territoire.</p>
+            <p id="setup-next" class="setup-next"></p>
+          </div>
           <button id="start-game" class="button button-primary" type="button" disabled>Lancer la partie</button>
           <button class="button" data-open-xr type="button">Plateau en réalité mixte</button>
         </div>
@@ -99,14 +109,17 @@
       <nav class="main-menu-actions" aria-label="Menu principal">
         <button class="menu-button menu-button-primary" data-menu-screen="play" type="button"><span>JOUER</span><i aria-hidden="true"></i></button>
         <button class="menu-button" data-menu-screen="legends" type="button"><span>LÉGENDES</span><i aria-hidden="true"></i></button>
-        <button class="menu-button" data-menu-screen="tutorial" type="button"><span>TUTORIEL</span><i aria-hidden="true"></i></button>
+        <button class="menu-button" data-menu-screen="competences" type="button"><span>ARBRE DE COMPÉTENCES</span><i aria-hidden="true"></i></button>
+        <button class="menu-button menu-button-destiny" data-menu-screen="stars" type="button"><span>ÉTOILE DU DESTIN <b class="menu-destiny-count" data-destiny-count hidden></b></span><i aria-hidden="true"></i></button>
         <button class="menu-button menu-button-xr" data-open-xr type="button"><span>RÉALITÉ MIXTE · QUEST 3</span><i aria-hidden="true"></i></button>
       </nav>
     </section>
     <div class="menu-tools" role="group" aria-label="Réglages du menu">
       <button id="menu-look" type="button" aria-pressed="false">Explorer le panorama</button>
       <button id="menu-motion" type="button" aria-pressed="false">Animations : actives</button>
-      <button id="menu-sound" type="button" aria-pressed="false">Son : actif</button>
+      <button id="menu-sound" type="button" data-audio-toggle="all" aria-pressed="false">Son : actif</button>
+      <button id="menu-music-toggle" type="button" data-audio-toggle="music" aria-pressed="false">Musique : active</button>
+      <button id="menu-effects-toggle" type="button" data-audio-toggle="effects" aria-pressed="false">Effets sonores : actifs</button>
       <button id="menu-enter-vr" type="button" disabled>Menu en VR</button>
     </div>
     <p id="menu-status" class="menu-status" role="status">Glissez sur le décor pour regarder autour de vous.</p>
@@ -123,28 +136,49 @@
 
   <div id="connection-screen" class="connection-screen" hidden>
     <section class="connection-card" aria-labelledby="connection-title">
-      <h2 id="connection-title">Choisir une partie</h2>
-      <div class="match-formats" role="group" aria-label="Nombre de camps par joueur">
-        <button class="button selected" type="button" data-match-format="simplified" aria-pressed="true"><strong>2 camps</strong><span>2 régions par joueur</span></button>
-        <button class="button" type="button" data-match-format="classic" aria-pressed="false"><strong>4 camps</strong><span>4 régions par joueur</span></button>
+      <header class="connection-head">
+        <button id="connection-back" class="menu-back connection-back" type="button" data-ui-back>← Modes de jeu</button>
+        <div id="connection-steps"></div>
+      </header>
+      <h2 id="connection-title">Multijoueur</h2>
+      <p class="connection-intro">Rouge contre Bleu, sur ce PC ou à distance.</p>
+      <div class="connection-format">
+        <span class="connection-label">Format</span>
+        <div class="match-formats" role="group" aria-label="Nombre de camps par joueur">
+          <button class="button selected" type="button" data-match-format="simplified" aria-pressed="true"><strong>2 camps</strong><span>2 régions par joueur</span></button>
+          <button class="button" type="button" data-match-format="classic" aria-pressed="false"><strong>4 camps</strong><span>4 régions par joueur</span></button>
+        </div>
       </div>
-      <div class="connection-actions">
-        <button id="play-solo" class="button button-red" type="button">Jouer contre l’IA</button>
-        <button id="play-local" class="button" type="button">Jouer à deux en local</button>
-        <button id="create-online" class="button button-red" type="button">Créer un salon</button>
+      <div class="connection-options">
+        <section class="connection-option is-local" aria-labelledby="connection-local-title">
+          <h3 id="connection-local-title">Sur ce PC</h3>
+          <p>Un seul écran : Rouge et Bleu choisissent leurs terres puis jouent sur la même machine.</p>
+          <div class="connection-actions">
+            <button id="play-local" class="button" type="button">Jouer à deux en local</button>
+          </div>
+        </section>
+        <section class="connection-option is-online" aria-labelledby="connection-online-title">
+          <h3 id="connection-online-title">En ligne</h3>
+          <p>Le créateur du salon joue Rouge ; l’autre joueur entre le code et joue Bleu.</p>
+          <button id="create-online" class="button button-red" type="button">Créer un salon</button>
+          <div class="join-room">
+            <label for="room-code">Ou rejoindre un salon avec son code</label>
+            <input id="room-code" type="text" inputmode="text" maxlength="5" autocomplete="off" placeholder="ABCDE">
+            <button id="join-online" class="button button-blue" type="button">Rejoindre</button>
+          </div>
+          <div id="created-room" class="created-room" hidden>
+            <p>Donnez ce code à l’autre joueur :</p>
+            <div class="created-room-code"><strong id="created-room-code"></strong><button id="copy-room-code" class="button" type="button">Copier</button></div>
+            <p class="created-room-wait"><span class="wait-dot" aria-hidden="true"></span><span id="created-room-wait">En attente du joueur Bleu…</span></p>
+            <button id="continue-online" class="button button-red" type="button">Continuer vers le territoire →</button>
+          </div>
+        </section>
       </div>
-      <div class="join-room">
-        <label for="room-code">Code du salon</label>
-        <input id="room-code" type="text" inputmode="text" maxlength="5" autocomplete="off" placeholder="ABCDE">
-        <button id="join-online" class="button button-blue" type="button">Rejoindre</button>
-      </div>
-      <div id="created-room" class="created-room" hidden>
-        <p>Donne ce code à l’autre joueur :</p>
-        <strong id="created-room-code"></strong>
-        <button id="continue-online" class="button button-red" type="button">Continuer vers la partie</button>
-      </div>
-      <p id="online-status" class="online-status" aria-live="polite">Le créateur joue Rouge, le second joueur joue Bleu.</p>
-      <button id="connection-back" class="menu-back connection-back" type="button" data-ui-back>← Retour</button>
+      <p id="online-status" class="online-status" aria-live="polite"></p>
+      <footer class="connection-foot">
+        <span>Seul ?</span>
+        <button id="play-solo" class="button" type="button">S’entraîner contre l’IA</button>
+      </footer>
     </section>
   </div>
 
@@ -162,7 +196,13 @@
       <p class="step-label">Fin de partie</p>
       <h2 id="result-title"></h2>
       <p id="result-copy"></p>
-      <button id="restart-game" class="button button-primary" type="button">Nouvelle partie</button>
+      <div id="result-stats" class="result-stats" aria-label="Récapitulatif de la partie"></div>
+      <div class="dialog-actions result-actions">
+        <button id="restart-game" class="button button-primary" type="button">Rejouer</button>
+        <a id="result-competences" class="button" href="competences.html">Arbre de compétences</a>
+        <button id="result-menu" class="button" type="button" data-ui-back>Menu principal</button>
+      </div>
+      <p id="result-wait" class="result-wait" hidden>L’hôte peut relancer une partie.</p>
     </section>
   </div>
 
@@ -192,6 +232,9 @@
   </dialog>
 
   <script src="js/config.js"></script>
+  <script src="js/competences-data.js"></script>
+  <script src="js/competences-profile.js"></script>
+  <script src="js/competences-match.js"></script>
   <script src="js/intro-paint.js"></script>
   <script src="js/intro.js"></script>
   <script src="js/biomes.js"></script>
@@ -214,6 +257,9 @@
   <script src="js/mythology-crystal.js"></script>
   <script src="js/mythology-ui.js"></script>
   <script src="js/mythology-session.js"></script>
+  <script src="js/star-opening-core.js"></script>
+  <script src="js/star-opening-profile.js"></script>
+  <script src="js/star-opening-ui.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/network.js"></script>
   <script src="js/audio.js"></script>
@@ -262,6 +308,8 @@
   <script src="js/ui.js"></script>
   <script src="js/game-layout.js"></script>
   <script src="js/game-view.js"></script>
+  <script src="js/game-feed.js"></script>
+  <script src="js/game-menu.js"></script>
   <script src="js/xr-input.js"></script>
   <script src="js/xr-placement.js"></script>
   <script src="js/xr-design.js"></script>

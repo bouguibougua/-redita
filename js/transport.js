@@ -24,6 +24,7 @@
     const village = player?.villages[lane];
     const item = E.Config.maritime.shop[type];
     if (!village || !item) return null;
+    const gold = E.CompetenceMatch?.shopGold(village, item.gold) ?? item.gold;
     const count = maritimeState(village)[type] || 0;
     const soldOut = item.max !== null && count >= item.max;
     let reason = null;
@@ -34,8 +35,8 @@
     else if (item.biome && village.biome !== item.biome) reason = "Littoral requis";
     else reason = unlockReason(village, item);
     if (!reason && soldOut) reason = "Limite atteinte";
-    if (!reason && player.gold < item.gold) reason = "Or insuffisant";
-    return { ...item, type, count, soldOut, allowed: !reason, reason: reason || "Disponible" };
+    if (!reason && player.gold < gold) reason = "Or insuffisant";
+    return { ...item, gold, type, count, soldOut, allowed: !reason, reason: reason || "Disponible" };
   }
 
   function buy(state, playerId, lane, type) {

@@ -65,20 +65,24 @@ async function run() {
     await page.send('Input.dispatchMouseEvent',{type:'mouseMoved',x:title.right,y:title.y,buttons:1});
     await page.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:title.right,y:title.y,button:'left',clickCount:1});
     assert.equal(await page.evaluate('getSelection().toString()'),'','Glisser sur un titre du menu ne sélectionne aucun mot');
-    await expectSound(page,'.mythology-roster-card[data-legend-id="u-mazzeru"]','page-turn.wav');
-    await expectSound(page,'.mythology-roster-card[data-legend-id="u-mazzeru"]','page-turn.wav');
-    await expectSound(page,'.mythology-roster-card[data-legend-id="u-magu"]','page-turn.wav');
+    // Bibliothèque : ouvrir un livre, tourner les pages et le refermer jouent chacun un son de papier.
+    await expectSound(page,'.legend-book[data-legend-id="u-mazzeru"]','page-turn.wav');
+    await page.waitFor("document.querySelector('.legend-reader').dataset.state==='open'");
+    await expectSound(page,'.legend-reader-nav.is-next','page-turn.wav');
+    await page.waitFor("document.querySelector('.legend-reader').dataset.state==='open'");
+    await expectSound(page,'.legend-reader-close','page-turn-reverse.wav');
+    await page.evaluate('document.querySelector(\'.legend-book[data-legend-id="u-mazzeru"]\').focus()');
     const count=await page.evaluate('effectCalls.length');
-    await click(page,'[data-mythology-filter="defense"]');
-    await click(page,'[data-mythology-filter="all"]');
-    assert.equal(await page.evaluate('effectCalls.length'),count,'Changer de filtre ne joue pas de page automatiquement');
-    await page.evaluate('document.querySelector(\'.mythology-roster-card[data-legend-id="u-mazzeru"]\').focus()');
-    for (const key of ['ArrowRight','Enter',' ']) {
+    await page.send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight'});
+    await page.send('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight'});
+    await delay(150);
+    assert.equal(await page.evaluate('effectCalls.length'),count,'Parcourir les livres au clavier reste silencieux');
+    for (const [key,expected] of [['Enter','page-turn.wav'],['Escape','page-turn-reverse.wav'],[' ','page-turn.wav'],['Escape','page-turn-reverse.wav']]) {
       const before=await page.evaluate('effectCalls.length');
-      await page.send('Input.dispatchKeyEvent',{type:'keyDown',key,code:key===' '?'Space':key});
-      await page.send('Input.dispatchKeyEvent',{type:'keyUp',key,code:key===' '?'Space':key});
+      await page.send('Input.dispatchKeyEvent',{type:'keyDown',key,code:key===' '?'Space':key,windowsVirtualKeyCode:key==='Enter'?13:key===' '?32:27});
+      await page.send('Input.dispatchKeyEvent',{type:'keyUp',key,code:key===' '?'Space':key,windowsVirtualKeyCode:key==='Enter'?13:key===' '?32:27});
       await page.waitFor('effectCalls.length==='+String(before+1)+' && effectCalls.at(-1).started');
-      assert.equal(await page.evaluate('effectCalls.at(-1).source'),'page-turn.wav','Un seul son de papier au clavier');
+      assert.equal(await page.evaluate('effectCalls.at(-1).source'),expected,'Un seul son de papier au clavier');
     }
     await expectSound(page,'#menu-back','sword-reverse.wav');
     await expectSound(page,'#menu-motion','sword.wav');
@@ -87,8 +91,8 @@ async function run() {
     await expectSound(page,'#open-multiplayer','sword.wav');
     await expectSound(page,'#connection-screen [data-match-format="simplified"]','sword.wav');
     await expectSound(page,'#join-online','sword.wav');
+    // Retour du multijoueur ramène directement à l’armurerie.
     await expectSound(page,'#connection-back','sword-reverse.wav');
-    await expectSound(page,'[data-menu-screen="play"]','sword.wav');
     await expectSound(page,'#menu-back','sword-reverse.wav');
     await expectSound(page,'#main-menu [data-open-xr]','sword.wav');
     await expectSound(page,'#xr-close','sword-reverse.wav');
@@ -96,10 +100,37 @@ async function run() {
     await click(page,'#menu-sound');
     assert.equal(await page.evaluate('Eredita.Audio.muted && effectCalls.every(c=>c.element.paused)'),true,'Couper le son arrête aussi les effets en cours');
     await click(page,'[data-menu-screen="legends"]');
-    await click(page,'.mythology-roster-card[data-legend-id="u-magu"]');
+    await click(page,'.legend-book[data-legend-id="u-magu"]');
+    await click(page,'.legend-reader-close');
     assert.equal(await page.evaluate('effectCalls.length'),beforeMute,'Aucun effet de menu ou de page pendant la sourdine');
     await click(page,'#menu-back');
     await expectSound(page,'#menu-sound','sword.wav');
+    // Réglages séparés : couper seulement les effets sonores, puis seulement la musique.
+    const beforeEffects=await page.evaluate('effectCalls.length');
+    await click(page,'#menu-effects-toggle');
+    assert.deepEqual(await page.evaluate("[Eredita.Audio.effectsEnabled, Eredita.Audio.muted, document.querySelector('#menu-effects-toggle').textContent, document.querySelector('#menu-effects-toggle').getAttribute('aria-pressed'), effectCalls.every(c=>c.element.paused)]"),
+      [false, false, 'Effets sonores : coupés', 'true', true], 'Couper les effets arrête ceux en cours sans activer la sourdine générale');
+    assert.equal(await page.evaluate("document.querySelector('#menu-music').volume===Eredita.Config.audio.musicVolume"),true,'La musique continue quand seuls les effets sont coupés');
+    await click(page,'[data-menu-screen="legends"]');
+    await click(page,'.legend-book[data-legend-id="u-magu"]');
+    await click(page,'.legend-reader-close');
+    await click(page,'#menu-back');
+    assert.equal(await page.evaluate('effectCalls.length'),beforeEffects,'Aucun effet sonore quand les effets sont coupés');
+    await expectSound(page,'#menu-effects-toggle','sword.wav');
+    assert.equal(await page.evaluate("document.querySelector('#menu-effects-toggle').textContent"),'Effets sonores : actifs');
+    await expectSound(page,'#menu-music-toggle','sword.wav');
+    assert.deepEqual(await page.evaluate("[Eredita.Audio.musicMuted, document.querySelector('#menu-music').volume, document.querySelector('#menu-music-toggle').getAttribute('aria-pressed'), document.querySelector('#game-menu [data-audio-toggle=\"music\"]').textContent, JSON.parse(localStorage.getItem('eredita-audio-v1')).musicMuted]"),
+      [true, 0, 'true', 'Musique : coupée', true], 'Musique coupée seule, menu Échap synchronisé, réglage mémorisé');
+    assert.equal(await page.evaluate('Eredita.Audio.effectsEnabled'),true,'Les effets restent actifs quand seule la musique est coupée');
+    await expectSound(page,'[data-menu-screen="legends"]','sword.wav');
+    await click(page,'#menu-back');
+    // Le réglage survit au rechargement (l’observation de la lecture est déjà installée sur la page).
+    await page.send('Page.navigate',{url:site.url+'?intro=0'});
+    await page.waitFor("document.readyState==='complete' && window.Eredita?.Audio && Eredita.MenuScene?.diagnostics.ready && Eredita.GameView?.getState()");
+    assert.deepEqual(await page.evaluate("[document.querySelector('#menu-music-toggle').textContent, document.querySelector('#menu-music').volume, document.querySelector('#menu-effects-toggle').textContent]"),
+      ['Musique : coupée', 0, 'Effets sonores : actifs'], 'Réglages relus au chargement');
+    await expectSound(page,'#menu-music-toggle','sword.wav');
+    assert.equal(await page.evaluate("document.querySelector('#menu-music').volume===Eredita.Config.audio.musicVolume && !Eredita.Audio.musicMuted"),true);
     await expectSound(page,'[data-menu-screen="play"]','sword.wav');
     await expectSound(page,'#training-button','sword.wav');
     await click(page,'[data-setup-action="keep"][data-player="red"]');
@@ -152,14 +183,14 @@ async function run() {
       assert.equal(await mobile.evaluate('effectCalls.at(-1).source'),name);
     }
     await tap('[data-menu-screen="legends"]','sword.wav');
-    await tap('.mythology-roster-card[data-legend-id="u-mazzeru"]','page-turn.wav');
-    await tap('.mythology-roster-card[data-legend-id="u-mazzeru"]','page-turn.wav');
+    await tap('.legend-book[data-legend-id="u-mazzeru"]','page-turn.wav');
+    await tap('.legend-reader-close','page-turn-reverse.wav');
     await delay(80);
     assert.equal(await mobile.evaluate('effectCalls.length'),3,'Un seul effet par toucher');
     await tap('#menu-back','sword-reverse.wav');
     assert.equal(await mobile.evaluate('effectCalls.length'),4,'Retour joue uniquement l’épée inversée sur tactile');
     assert.deepEqual(mobile.errors,[]); assert.deepEqual(mobile.badResponses,[]);
-    console.log('Audio : pages des légendes au clic, au clavier et au toucher, relecture, filtres silencieux, retours sans doublon et sourdine validés.');
+    console.log('Audio : livres des légendes au clic, au clavier et au toucher, pages tournées, navigation silencieuse, retours sans doublon et sourdine validés.');
   } finally { await browser?.close(); await new Promise(resolve=>site.server.close(resolve)); }
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

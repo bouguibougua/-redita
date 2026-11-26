@@ -14,6 +14,7 @@
     const player=state.players[playerId],village=player?.villages[lane];
     if(!village)return null;
     const item=E.Config.equipment[kind][type];
+    const gold=E.CompetenceMatch?.shopGold(village,item.gold)??item.gold;
     const level=Math.max(0,...village.buildings.filter(b=>b.type==='artisanat').map(b=>b.level));
     const equipped=village.equipment?.[fields[kind]]===type;
     const order=E.Config.equipmentProgression[kind],tier=order.indexOf(type),currentTier=order.indexOf(village.equipment?.[fields[kind]]);
@@ -29,8 +30,8 @@
     else if(residentId!=null&&!village.residents.some(r=>r.id===residentId))reason='Habitant absent de ce village';
     else if(soldOut)reason='Déjà acheté dans ce village';
     else if(!previousOwned)reason=`${E.Config.equipment[kind][previous].label} requis`;
-    else if(player.gold<item.gold)reason='Or insuffisant';
-    return {...item,kind,type,equipped,soldOut,residentId,recipients:village.residents.filter(isHuman).length,allowed:!reason,reason:reason||'Tous les habitants actuels et futurs · hors légendes'};
+    else if(player.gold<gold)reason='Or insuffisant';
+    return {...item,gold,kind,type,equipped,soldOut,residentId,recipients:village.residents.filter(isHuman).length,allowed:!reason,reason:reason||'Tous les habitants actuels et futurs · hors légendes'};
   }
   function applyVillage(village,resident) {
     if(!isHuman(resident))return false;

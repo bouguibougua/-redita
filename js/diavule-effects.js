@@ -263,7 +263,7 @@
         if(age<cfg().invocationDuration&&!state.paused)effect.audio=E.Audio?.playEffect('diavule');
       }
       if(effect.audio&&!effect.audio.ended){
-        if(state.paused||E.Audio?.muted)effect.audio.pause();
+        if(state.paused||(E.Audio&&!E.Audio.effectsEnabled))effect.audio.pause();
         else if(effect.audio.paused&&age<cfg().invocationDuration)effect.audio.play().catch(()=>{});
       }
       attachModel(effect);effect.group.position.x=laneX(lane);

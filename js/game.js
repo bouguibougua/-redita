@@ -8,7 +8,7 @@
   let previousDesktopRender = 0;
   let pendingBulkTasks = [];
   const localViewMethods = new Set(["selectVillage", "selectResident"]);
-  const guestCommands = new Set(["toggleBiome", "confirmBiomes", "placeCrop", "placeLivestock", "upgradeCrop", "removeSlot", "slaughter", "changeJob", "assignResidentMission", "setCombatProfession", "assignAllResidents", "releaseResident", "releaseAllResidents", "build", "setProfession", "assignProfessionToAll", "setNextResidentMission", "setNextResidentProfession", "sell", "buyResident", "buyShopItem", "buyAnimal", "buyEquipment", "buySpecialAnimal", "orderAnimal", "slaughterSpecialAnimal", "upgrade", "deploy", "chooseRedirect"]);
+  const guestCommands = new Set(["toggleBiome", "confirmBiomes", "placeCrop", "placeLivestock", "upgradeCrop", "removeSlot", "slaughter", "changeJob", "assignResidentMission", "setCombatProfession", "assignAllResidents", "releaseResident", "releaseAllResidents", "build", "setProfession", "assignProfessionToAll", "setNextResidentMission", "setNextResidentProfession", "sell", "buyResident", "buyShopItem", "buyAnimal", "buyEquipment", "buySpecialAnimal", "orderAnimal", "slaughterSpecialAnimal", "upgrade", "deploy", "chooseRedirect", "concede"]);
 
   function addLog(message) {
     state.logs.unshift(message);
@@ -26,7 +26,7 @@
       E.UI.render(state);
     },
 
-    confirmBiomes(playerId, action) {
+    confirmBiomes(playerId, action, loadout) {
       const player = state.players[playerId];
       if (state.phase !== "setup" || !player || player.setupConfirmed) return;
       if (action === "exchange") {
@@ -38,6 +38,9 @@
         });
       }
       player.setupSelection = [];
+      if (E.Network.mode === "host" && playerId === "blue") {
+        player.competenceLoadout = E.CompetenceMatch?.networkLoadout(loadout);
+      }
       player.setupConfirmed = true;
       E.UI.render(state);
     },
@@ -47,12 +50,24 @@
       state.phase = "running";
       state.elapsed = 0;
       state.preparationRemaining = E.Network.mode === "tutorial" ? 0 : E.Config.preparation.duration;
+      E.CompetenceMatch?.start(state, E.Network.mode);
       if (E.Network.mode !== "tutorial") E.MythologyEffects?.init(state);
       if (E.Network.mode !== 'tutorial') E.MythologySession?.start(state);
       previousTimestamp = performance.now();
       E.Audio?.play("game");
-      if (state.preparationRemaining > 0) addLog("Préparation : vous avez une minute pour organiser vos villages et attribuer les tâches.");
+      if (state.preparationRemaining > 0) addLog(`Vous avez ${state.preparationRemaining} secondes pour préparer vos villages et attribuer les tâches.`);
       else addLog("La partie commence. Tous les villages sont debout.");
+      E.UI.render(state);
+    },
+
+    // Abandon : l’adversaire l’emporte immédiatement (commande d’autorité, relayée en réseau).
+    concede(playerId) {
+      if (state.phase !== "running" || !state.players[playerId]) return false;
+      state.phase = "ended";
+      state.paused = false;
+      state.result = playerId === "red" ? "blue" : "red";
+      state.concededBy = playerId;
+      addLog(`${state.players[playerId].name} abandonne la partie.`);
       E.UI.render(state);
     },
 
@@ -145,7 +160,7 @@
 
       if (changed) {
         pendingBulkTasks = pendingBulkTasks.filter(task => task.playerId !== playerId || task.lane !== lane || task.residentId !== residentId);
-        const label = mission === "disponible" ? "redevenir disponible" : mission === "attaque" ? "attaquer" : mission === "defense" ? "défendre" : E.Config.jobs[mission].label.toLowerCase();
+        const label = mission === "disponible" ? "redevenir disponible" : mission === "attaque" ? "attaquer" : mission === "defense" ? "défendre" : mission === "defenseur" ? "garder le village" : E.Config.jobs[mission].label.toLowerCase();
         addLog(`${resident.name} du village ${lane + 1} reçoit la mission : ${label}.`);
       }
       E.UI.render(state);
@@ -223,7 +238,7 @@
 
     assignAllResidents(mission, choice) {
       const { playerId, lane } = state.selectedVillage;
-      if (state.phase !== "running" || state.paused || (!E.Config.jobs[mission] && !["attaque", "defense"].includes(mission))) return;
+      if (state.phase !== "running" || state.paused || (!E.Config.jobs[mission] && !E.Economy.isCombatMission(mission))) return;
       if (E.Config.jobs[mission] && !E.Economy.canAssignJob(state, playerId, lane, mission)) return;
       const availableCount = E.Economy.getAvailableResidents(state, playerId, lane);
       const residentIds = E.Economy.availableResidentList(state, playerId, lane).slice(0, availableCount)
@@ -232,7 +247,7 @@
       if (choice != null && !E.Config.combatProfessions.includes(choice)) return;
       queueBulkTasks(playerId, lane, residentIds, mission, choice);
       if (residentIds.length) {
-        const label = mission === "attaque" ? "attaquer" : mission === "defense" ? "défendre" : E.Config.jobs[mission]?.label.toLowerCase();
+        const label = mission === "attaque" ? "attaquer" : mission === "defense" ? "défendre" : mission === "defenseur" ? "garder le village" : E.Config.jobs[mission]?.label.toLowerCase();
         addLog(`${residentIds.length} habitant${residentIds.length > 1 ? "s" : ""} du village ${lane + 1} reçoivent progressivement la mission : ${label}.`);
       }
       E.UI.render(state);
@@ -399,6 +414,7 @@
         E.Combat.applyOvertime(state);
       }
     }
+    E.CompetenceMatch?.repairVillages(state, delta);
   }
 
   function viewState() {
@@ -425,6 +441,7 @@
     if (!guestCommands.has(method)) return false;
     if (["toggleBiome", "confirmBiomes"].includes(method)) return args[0] === playerId;
     if (method === "chooseRedirect") return String(args[0] || "").startsWith(`${playerId}-`);
+    if (method === "concede") return args[0] === playerId;
     const selection=view?.selectedVillage;
     return selection?.playerId === playerId && Number.isInteger(selection.lane) && Boolean(state.players[playerId]?.villages[selection.lane]);
   }
@@ -462,7 +479,8 @@
         if (E.Network.mode === "solo") {
           if (["toggleBiome", "confirmBiomes"].includes(method) && args[0] !== "red") return;
           if (method === "chooseRedirect" && !String(args[0] || "").startsWith("red-")) return;
-          if (!localViewMethods.has(method) && !["toggleBiome", "confirmBiomes", "start", "togglePause", "restart", "chooseRedirect"].includes(method) && state.selectedVillage?.playerId !== "red") return;
+          if (method === "concede" && args[0] !== "red") return;
+          if (!localViewMethods.has(method) && !["toggleBiome", "confirmBiomes", "start", "togglePause", "restart", "chooseRedirect", "concede"].includes(method) && state.selectedVillage?.playerId !== "red") return;
           return executeCommand(target,method,args);
         }
         if (localViewMethods.has(method)) return executeCommand(target,method,args);
@@ -470,10 +488,16 @@
           if (args[0] !== E.Network.playerId) return;
         } else if (["start", "togglePause", "restart"].includes(method)) {
           if (E.Network.mode !== "host") return;
+        } else if (method === "concede") {
+          if (args[0] !== E.Network.playerId) return;
         } else if (state.selectedVillage?.playerId !== E.Network.playerId && method !== "chooseRedirect") {
           return;
         }
-        if (E.Network.mode === "guest") return E.Network.sendCommand(method, args, viewState());
+        if (E.Network.mode === "guest") {
+          const commandArgs = method === "confirmBiomes" && E.CompetenceMatch
+            ? [args[0], args[1], Object.entries(E.CompetenceMatch.playerLoadout())] : args;
+          return E.Network.sendCommand(method, commandArgs, viewState());
+        }
         const result = executeCommand(target,method,args);
         E.Network.sendState(state);
         return result;

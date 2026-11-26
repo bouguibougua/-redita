@@ -282,7 +282,7 @@
   function activateSource(source) {
     const active = runtime;
     if (!active || active.ending || !source.isConnected || source.disabled || !visible(source)) return;
-    const leavesMenu = source.matches('[data-menu-screen="tutorial"], [data-open-xr], #training-button, #legend-mode-button, #play-solo, #play-local, #continue-online, #join-online');
+    const leavesMenu = source.matches('[data-menu-screen="tutorial"], [data-menu-screen="competences"], [data-open-xr], #training-button, #legend-mode-button, #play-solo, #play-local, #continue-online, #join-online');
     if (leavesMenu) { end(() => source.click()); return; }
     source.click();
     E.Audio?.confirmInterface?.();

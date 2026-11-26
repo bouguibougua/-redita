@@ -46,7 +46,8 @@
       redirectActions: document.querySelector("#redirect-actions"),
       resultDialog: document.querySelector("#result-dialog"),
       resultTitle: document.querySelector("#result-title"),
-      resultCopy: document.querySelector("#result-copy")
+      resultCopy: document.querySelector("#result-copy"),
+      resultStats: document.querySelector("#result-stats")
     };
     E.IllustratedShop?.init(controller, () => currentState);
     bindEvents();
@@ -65,7 +66,8 @@
         event.preventDefault();E.MapInteraction?.fromDOM(event);
       }
     });
-    elements.startButton.addEventListener("click", () => controller.start());
+    elements.startButton.addEventListener("click", launchFromSetup);
+    document.querySelector("#setup-back")?.addEventListener("click", () => E.Network.backToModes?.());
     document.querySelector("#open-shop-modal").addEventListener("click", () => openShopModal());
     document.querySelector("#close-shop-modal").addEventListener("click", () => { E.IllustratedShop ? E.IllustratedShop.close() : elements.shopModal.hidden = true; });
     elements.shopModal.addEventListener("click", (event) => {
@@ -185,7 +187,15 @@
       const choice = event.target.closest("[data-redirect-lane]");
       if (choice) controller.chooseRedirect(choice.dataset.redirectKey, Number(choice.dataset.redirectLane));
     });
+    // Fiches du bandeau : un clic centre la carte sur le village (et le sélectionne s’il est à vous).
+    elements.mapVillagePopups.addEventListener("click", (event) => {
+      const card = event.target.closest("[data-map-village]");
+      if (card) E.GameFeed?.focusVillage(card.dataset.player, Number(card.dataset.lane));
+    });
     document.querySelector("#restart-game").addEventListener("click", () => controller.restart());
+    document.querySelector("#result-menu")?.addEventListener("click", () => {
+      if (E.Network.mode === "tutorial") location.reload(); else E.GameView.returnToLobby();
+    });
   }
 
   function render(state) {
@@ -198,6 +208,7 @@
     if (setup) renderResult(state);
     if (setup) renderSetup(state);
     else renderGame(state);
+    if (setup) E.GameFeed?.reset();
   }
 
   // Mise à jour légère de la simulation. Les boutons et les régions ne sont
@@ -205,6 +216,7 @@
   function renderFrame(state) {
     currentState = state;
     if (state.phase === "setup") return;
+    claimCompetenceRewards(state);
     renderStatus(state);
     updateVillageSelector(state);
     updateMapVillagePopups(state);
@@ -216,6 +228,7 @@
     renderRedirect(state, false);
     renderResult(state);
     E.MapInteraction?.update(state);
+    E.GameFeed?.update(state);
   }
 
   function renderSetup(state) {
@@ -226,32 +239,90 @@
           data-biome-choice data-player="${player.id}" data-lane="${village.lane}" ${player.setupConfirmed ? "disabled" : ""}
           aria-pressed="${selected}">
           <span class="choice-number">${village.lane + 1}</span>
+          ${selected ? `<span class="biome-swap-tag">À échanger</span>` : ""}
           <strong>${biomeIcons[village.biome]} ${E.Biomes.labels[village.biome]}</strong>
           <span>${slotDescription(village.biome)}</span>
         </button>`;
       }).join("");
 
-      return `<article class="setup-player ${player.setupConfirmed ? "confirmed" : ""}">
-        <div class="setup-player-head">
-          <h3>${player.name}</h3>
-          <span class="status-pill">${player.setupConfirmed ? `Territoire confirmé` : `${player.setupSelection.length}/${E.Board.getFormat(state).exchanges} biomes`}</span>
-        </div>
-        <div class="biome-choice-grid">${cards}</div>
+      const exchanges = E.Board.getFormat(state).exchanges;
+      const controllable = E.GameView ? E.GameView.canControl(player.id) : true;
+      const name = E.Network.mode === "solo" && player.id === "blue" ? "IA (Bleu)" : player.name;
+      const pill = player.setupConfirmed ? "Territoire confirmé"
+        : `Échange : ${player.setupSelection.length}/${exchanges} biome${exchanges > 1 ? "s" : ""} choisi${player.setupSelection.length > 1 ? "s" : ""}`;
+      const help = exchanges === 1
+        ? "Cliquez sur un biome pour l’échanger contre un nouveau tirage, ou gardez-les tous. Le lancement applique votre choix."
+        : `Cliquez sur ${exchanges} biomes au plus pour les échanger contre un nouveau tirage, ou gardez-les tous. Le lancement applique votre choix.`;
+      const actions = controllable ? `${player.setupConfirmed ? "" : `<p class="setup-help">${help}</p>`}
         <div class="setup-actions">
           <button class="button ${player.id === "red" ? "button-red" : "button-blue"}" type="button"
-            data-setup-action="exchange" data-player="${player.id}" ${player.setupConfirmed || player.setupSelection.length === 0 ? "disabled" : ""}>
+            data-setup-action="exchange" data-player="${player.id}" ${player.setupConfirmed || player.setupSelection.length === 0 ? "disabled" : ""}
+            title="${player.setupSelection.length ? "Remplacer les biomes sélectionnés" : "Sélectionnez d’abord un biome"}">
             Échanger la sélection
           </button>
-          <button class="button" type="button" data-setup-action="keep" data-player="${player.id}" ${player.setupConfirmed ? "disabled" : ""}>Tout conserver</button>
+          <button class="button" type="button" data-setup-action="keep" data-player="${player.id}" ${player.setupConfirmed ? "disabled" : ""}>Garder ce tirage</button>
+        </div>`
+        : `<p class="setup-waiting">${player.setupConfirmed ? (E.Network.mode === "solo" ? "L’IA a choisi son territoire." : "Votre adversaire a confirmé son territoire.") : "En attente du choix de votre adversaire…"}</p>`;
+      return `<article class="setup-player ${player.id} ${player.setupConfirmed ? "confirmed" : ""} ${controllable ? "" : "is-remote"}">
+        <div class="setup-player-head">
+          <h3>${name}</h3>
+          <span class="status-pill">${pill}</span>
         </div>
+        <div class="biome-choice-grid">${cards}</div>
+        ${actions}
       </article>`;
     }).join("");
 
     const ready = state.players.red.setupConfirmed && state.players.blue.setupConfirmed;
-    elements.startButton.disabled = !ready;
-    elements.setupHint.textContent = E.Network.mode === "solo"
-      ? ready ? "Ton territoire est prêt. L’IA a confirmé le sien." : "Confirme ton territoire pour affronter l’IA."
-      : ready ? "Les deux territoires sont prêts." : "Les deux joueurs doivent confirmer leur territoire.";
+    const mode = E.Network.mode, launch = setupLaunch(state);
+    elements.startButton.disabled = !launch.enabled;
+    elements.startButton.textContent = launch.label;
+    elements.setupHint.textContent = mode === "solo"
+      ? ready ? "Votre territoire est prêt. L’IA a confirmé le sien." : "L’IA a choisi son territoire. Lancez quand vous êtes prêt."
+      : mode === "guest" ? state.players.blue.setupConfirmed ? "Territoire confirmé. L’hôte va lancer la partie." : "Confirmez votre territoire ; l’hôte lancera la partie."
+        : mode === "host" && !state.players.blue.setupConfirmed ? "En attente du territoire du joueur Bleu…"
+          : ready ? "Les deux territoires sont prêts." : mode === "local" ? "Chaque joueur peut échanger un biome ; le lancement garde les autres tirages." : "Les deux joueurs doivent confirmer leur territoire.";
+    // Parcours : fil d’étapes, rappel du mode et suite (préparation puis combat).
+    const tutorial = mode === "tutorial";
+    document.querySelector("#setup-screen")?.setAttribute("data-mode", mode);
+    const back = document.querySelector("#setup-back"), steps = document.querySelector("#setup-steps");
+    if (back) back.hidden = tutorial;
+    if (steps) { steps.hidden = tutorial; if (!tutorial && !steps.firstChild) steps.innerHTML = E.Network.flowSteps?.(2) || ""; }
+    const chip = document.querySelector("#setup-mode");
+    if (chip) {
+      const formatLabel = E.Config.formats[state.format]?.label || "";
+      const modeLabel = { solo: E.Network.unlimitedLegendDraws ? "Légende" : "Entraînement", local: "À deux sur ce PC", host: `En ligne · salon ${E.Network.roomCode || ""}`, guest: `En ligne · salon ${E.Network.roomCode || ""}` }[mode];
+      chip.textContent = modeLabel ? `${modeLabel} · ${formatLabel}` : "";
+      chip.hidden = !modeLabel;
+    }
+    const next = document.querySelector("#setup-next");
+    if (next) {
+      const combat = E.Config.normalDuration, clock = `${Math.floor(combat / 60)}:${String(Math.round(combat % 60)).padStart(2, "0")}`;
+      next.textContent = tutorial ? "" : `Ensuite : ${E.Config.preparation.duration} s de préparation pour organiser vos villages, puis ${clock} de combat.`;
+    }
+  }
+
+  // Lancer en un clic : les camps contrôlés encore ouverts gardent leur tirage ou appliquent l’échange choisi.
+  function setupLaunch(state) {
+    const mode = E.Network.mode, red = state.players.red, blue = state.players.blue;
+    const ready = red.setupConfirmed && blue.setupConfirmed;
+    if (mode === "tutorial" || mode === "pending") return { enabled: ready, label: "Lancer la partie" };
+    if (mode === "guest") return { enabled: false, label: blue.setupConfirmed ? "L’hôte lance la partie" : "Lancement par l’hôte" };
+    const own = mode === "local" ? [red, blue] : [red];
+    const opponentReady = mode === "host" ? blue.setupConfirmed : true;
+    const swapping = own.some(player => !player.setupConfirmed && player.setupSelection.length);
+    return { enabled: opponentReady, label: !opponentReady ? "En attente de Bleu…" : swapping ? "Échanger et lancer" : "Lancer la partie" };
+  }
+  function launchFromSetup() {
+    const state = currentState;
+    if (!state || state.phase !== "setup") return;
+    const mode = E.Network.mode;
+    if (!["tutorial", "pending", "guest"].includes(mode)) {
+      for (const player of mode === "local" ? [state.players.red, state.players.blue] : [state.players.red]) {
+        if (!player.setupConfirmed) controller.confirmBiomes(player.id, player.setupSelection.length ? "exchange" : "keep");
+      }
+    }
+    controller.start();
   }
 
   function slotDescription(biome) {
@@ -549,7 +620,7 @@
     )).join("");
     const locals = Object.values(state.players).flatMap((player) => player.villages.flatMap((village) =>
       village.destroyed || !vision(state, village).people && !vision(state, village).offensive ? [] : (() => {
-        const visible = village.residents.filter((resident) => !resident.unitId && !["attaque", "defense"].includes(resident.mission)
+        const visible = village.residents.filter((resident) => !resident.unitId && !E.Economy.isCombatMission(resident.mission)
           && !(["agriculture", "elevage", "chasse"].includes(resident.mission) && resident.workPosition !== null));
         let fisherIndex = 0, idleIndex = 0;
         const idleCount = visible.filter(r => r.mission !== "peche").length;
@@ -701,6 +772,7 @@
         <section class="management-column management-tasks"><h3>2 · Tâches</h3>
           <p class="selected-resident">${selectedResident ? `${selectedResident.name} · ${residentTaskLabel(selectedResident)}` : "Aucun habitant"}</p>
           <p class="selected-resident-stats" data-selected-resident-stats></p>
+          ${selectedResident ? '<p class="mission-hint"><b>Tous</b> : habitants disponibles · <b>Prochains</b> : futurs habitants</p>' : ''}
           <div class="mission-grid dashboard-scroll" data-scroll-key="tasks">${missionButtons}</div>
         </section>
       </aside>
@@ -915,7 +987,7 @@
     const tutorialDefenseOrder = E.Network.mode === 'tutorial' && E.Tutorial?.stage === 'defend';
     const locked = state.phase !== 'running' || (state.paused && !tutorialDefenseOrder) || village.destroyed;
     const hasAvailable = E.Economy.getAvailableResidents(state, player.id, village.lane) > 0;
-    const military = mission => ['attaque','defense'].includes(mission);
+    const military = mission => E.Economy.isCombatMission(mission);
     const attrs = mission => military(mission) ? `data-combat-profession="${choice}"` : '';
     const nextButton = mission => {
       const selected = (village.nextResidentMission || 'disponible') === mission &&
@@ -934,11 +1006,17 @@
         <span class="mission-label">${definition.label}</span>${stars}
       </button>${actions(job,hasAvailable && !locked && E.Economy.jobRequirementMet(village,job))}</div>`;
     }).join('');
-    const combat = ['attaque','defense'].map(mission => {
+    // DEF-05 : la tâche Défenseur n'existe que si la compétence est équipée ; compteur propre au village.
+    const defenderLimit = E.CompetenceMatch?.defenderLimit(village) || 0;
+    const defenderCount = defenderLimit ? E.CompetenceMatch.defenders(village).length : 0;
+    const combatLabel = mission => mission === 'attaque' ? 'Attaquer' : mission === 'defense' ? 'Défendre' :
+      `<span class="defender-icon" style="--defender-icon:url('${new URL(competenceIcons['1-4'], document.baseURI)}')" aria-hidden="true"></span>Défenseur <b class="defender-count" data-defender-count>${defenderCount}/${defenderLimit}</b>`;
+    const combat = ['attaque','defense',...(defenderLimit ? ['defenseur'] : [])].map(mission => {
       const profession = E.Economy.professionForMission(resident,mission,choice);
       const assigned = activeMission === mission && (resident.pendingProfession || resident.profession) === profession;
       const allowed = !locked && (tutorialDefenseOrder || E.Economy.canAssignResidentMission(state,player.id,village.lane,resident.id,mission,choice));
-      return `<div class="mission-command"><button class="mission-button ${assigned ? 'assigned' : ''}" type="button" aria-pressed="${assigned}" data-resident-mission="${mission}" data-resident-id="${resident.id}" ${attrs(mission)} ${allowed ? '' : 'disabled'}>${mission === 'attaque' ? 'Attaquer' : 'Défendre'}</button>${actions(mission,hasAvailable && !locked)}</div>`;
+      const full = mission === 'defenseur' && defenderCount >= defenderLimit;
+      return `<div class="mission-command" data-mission-kind="${mission}"><button class="mission-button ${assigned ? 'assigned' : ''}" type="button" aria-pressed="${assigned}" data-resident-mission="${mission}" data-resident-id="${resident.id}" ${attrs(mission)} ${allowed ? '' : 'disabled'} ${mission === 'defenseur' ? `title="Défenseurs du village : ${defenderCount}/${defenderLimit}"` : ''}>${combatLabel(mission)}</button>${actions(mission,hasAvailable && !locked && !full)}</div>`;
     }).join('');
     const release = !locked && E.Economy.canAssignResidentMission(state,player.id,village.lane,resident.id,'disponible');
     const releaseAll = !locked && village.residents.some(r=>Object.hasOwn(E.Config.jobs,r.mission));
@@ -1132,6 +1210,7 @@
     if (mission === "disponible") return "Disponible au village";
     if (mission === "attaque") return "En attaque";
     if (mission === "defense") return "En défense";
+    if (mission === "defenseur") return "Défenseur du village";
     const job = E.Config.jobs[mission];
     return job ? job.label : mission;
   }
@@ -1186,17 +1265,96 @@
     elements.redirectActions.innerHTML = request.candidates.map((lane) => `<button class="button ${request.playerId === "red" ? "button-red" : "button-blue"}" type="button" data-redirect-key="${request.key}" data-redirect-lane="${lane}">Vers la ligne ${lane + 1}</button>`).join("");
   }
 
+  let resultSignature = "";
+  const countWords = ["aucun", "un", "deux", "trois", "quatre"];
   function renderResult(state) {
     elements.resultDialog.hidden = state.phase !== "ended";
-    if (state.phase !== "ended") return;
+    if (state.phase !== "ended") { resultSignature = ""; return; }
+    const rewards = rewardViewers(state).flatMap(id => (state.players[id]?.competenceRewards || []).map(reward => ({ ...reward, playerId: id })));
+    const signature = JSON.stringify([state.result, state.concededBy, state.matchStats, rewards.length, E.Network.mode]);
+    if (signature === resultSignature) return;
+    resultSignature = signature;
+    const shared = E.Network.mode === "local";
+    const viewer = viewerId(state);
+    const dialog = elements.resultDialog.querySelector(".result-dialog");
     if (state.result === "draw") {
       elements.resultTitle.textContent = "Égalité";
-      elements.resultCopy.textContent = "Les deux derniers villages sont tombés simultanément.";
+      elements.resultCopy.textContent = "Les derniers villages des deux camps sont tombés en même temps.";
+      dialog.dataset.outcome = "draw";
     } else {
-      const winner = state.players[state.result];
-      elements.resultTitle.textContent = `${winner.name} l’emporte`;
-      elements.resultCopy.textContent = "Les quatre villages adverses ont été détruits.";
+      const winner = state.players[state.result], loser = state.players[state.result === "red" ? "blue" : "red"];
+      const won = state.result === viewer;
+      elements.resultTitle.textContent = shared ? `${winner.name} l’emporte` : won ? "Victoire" : "Défaite";
+      dialog.dataset.outcome = shared ? state.result : won ? "victory" : "defeat";
+      const count = loser.villages.length, words = countWords[count] || String(count);
+      elements.resultCopy.textContent = state.concededBy
+        ? (shared ? `${loser.name} a abandonné la partie.` : won ? "Votre adversaire a abandonné la partie." : "Vous avez abandonné la partie.")
+        : shared ? `Les ${words} villages du ${loser.name} ont été détruits.`
+          : won ? `Les ${words} villages adverses ont été détruits.` : `Vos ${words} villages ont été détruits.`;
     }
+    // Récapitulatif public : durée, villages, pertes, légendes, or (valeurs tenues par l’autorité).
+    const stats = state.matchStats || {};
+    const side = id => state.players[id];
+    const fallen = id => side(id).villages.filter(v => v.destroyed).length;
+    const rows = [
+      ["Villages encore debout", id => `${side(id).villages.length - fallen(id)}/${side(id).villages.length}`],
+      ["Habitants et unités perdus", id => formatNumber(stats[id]?.lost || 0)],
+      ["Légendes invoquées", id => formatNumber(stats[id]?.legends || 0)],
+      ["Or restant", id => formatNumber(Math.floor(side(id).gold))]
+    ];
+    const order = shared || viewer === "red" ? ["red", "blue"] : ["blue", "red"];
+    const heading = id => shared ? campName(id) : id === viewer ? "Vous" : "Adversaire";
+    elements.resultStats.innerHTML = `<p class="result-duration">Durée du combat <b>${formatTime(state.elapsed || 0)}</b></p>
+      <table><thead><tr><th scope="col"><span class="visually-hidden">Statistique</span></th>${order.map(id => `<th scope="col" class="${id}">${heading(id)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${label}</th>${order.map(id => `<td>${value(id)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    const guest = E.Network.mode === "guest";
+    document.querySelector("#restart-game").hidden = guest;
+    document.querySelector("#result-wait").hidden = !guest;
+    renderDestinyReward(state, viewer);
+    // Récapitulatif : poussières neutres gagnées par Réincarnation (sans multiplicateur de Noble victoire).
+    let recap = elements.resultDialog.querySelector("[data-competence-recap]");
+    if (!rewards.length) { recap?.remove(); return; }
+    if (!recap) { recap = document.createElement("p"); recap.dataset.competenceRecap = ""; recap.className = "competence-recap"; elements.resultStats.after(recap); }
+    const total = rewards.reduce((sum, reward) => sum + reward.amount, 0);
+    recap.innerHTML = `${neutralDustLogo()}<span>Réincarnation : <b>+${total}</b> poussière${total > 1 ? "s" : ""} neutre${total > 1 ? "s" : ""} (${rewards.length} village${rewards.length > 1 ? "s" : ""} détruit${rewards.length > 1 ? "s" : ""})</span>`;
+  }
+
+  // Étoile du destin : une étoile par victoire (valeur provisoire de config.js), une seule fois par partie et par camp.
+  // Solo, mode Légende et en ligne seulement : ni local partagé, ni tutoriel.
+  function renderDestinyReward(state, viewer) {
+    let line = elements.resultDialog.querySelector("[data-destiny-reward]");
+    const amount = E.Config.starOpening?.victoryStars || 0;
+    const eligible = amount > 0 && E.StarProfile && ["solo", "host", "guest"].includes(E.Network.mode) && state.result === viewer && state.competenceMatchId;
+    if (!eligible) { line?.remove(); return; }
+    E.StarProfile.grant(`${state.competenceMatchId}:victoire:${viewer}`, amount);
+    if (!line) {
+      line = document.createElement("p"); line.dataset.destinyReward = ""; line.className = "destiny-result";
+      elements.resultStats.after(line);
+    }
+    line.innerHTML = `<span class="destiny-result-star" aria-hidden="true"></span><span>Étoile du destin <b>+${amount}</b></span><button class="button" type="button" data-destiny-open>Ouvrir</button>`;
+    line.querySelector("[data-destiny-open]").addEventListener("click", () => { E.GameView.returnToLobby(); E.Network.openMenu?.("stars"); });
+  }
+
+  // Joueurs dont ce poste crédite le profil : le camp local (les deux en local partagé), aucun en tutoriel.
+  function rewardViewers(state) {
+    const mode = E.Network.mode;
+    if (mode === "local") return ["red", "blue"];
+    if (mode === "tutorial") return [];
+    return [mode === "guest" ? "blue" : E.Network.playerId || "red"];
+  }
+  const neutralDustLogo = () => '<span class="competence-dust-logo" aria-hidden="true"></span>';
+  // Réincarnation : crédit du profil une seule fois par village détruit, puis notification.
+  function claimCompetenceRewards(state) {
+    if (!E.CompetenceMatch?.claimRewards) return;
+    const fresh = E.CompetenceMatch.claimRewards(state, rewardViewers(state));
+    if (!fresh.length) return;
+    let toast = document.querySelector("#competence-toast");
+    if (!toast) { toast = document.createElement("div"); toast.id = "competence-toast"; toast.setAttribute("role", "status"); document.body.append(toast); }
+    const total = fresh.reduce((sum, reward) => sum + reward.amount, 0);
+    toast.innerHTML = `${neutralDustLogo()}<span><b>+${total}</b> poussière${total > 1 ? "s" : ""} d’étoiles neutre${total > 1 ? "s" : ""}<small>Réincarnation · village adverse détruit</small></span>`;
+    toast.classList.remove("visible"); void toast.offsetWidth; toast.classList.add("visible");
+    clearTimeout(claimCompetenceRewards.timer);
+    claimCompetenceRewards.timer = setTimeout(() => toast.classList.remove("visible"), 4200);
   }
 
   function formatTime(seconds) {

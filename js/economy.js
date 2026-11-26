@@ -2,8 +2,14 @@
   "use strict";
 
   const E = window.Eredita;
+  const skill = (village, key) => E.CompetenceMatch?.bonus(village, key) || 0;
+  const residentSpeed = village => 1 + skill(village, "residentSpeed");
   const cropResources = { chataignier: "chataigne", ble: "ble", vignoble: "raisin" };
   const economicMissions = ["agriculture", "elevage", "peche", "chasse"];
+  // DEF-05 : « defenseur » garde le territoire du village ; il se comporte comme les missions de combat.
+  const combatMissions = ["attaque", "defense", "defenseur"];
+  const isCombatMission = mission => combatMissions.includes(mission);
+  const defenderAllowed = (village, residentId) => E.CompetenceMatch?.canAddDefender(village, residentId) || false;
 
   function combatProfession(resident) {
     return E.Config.combatProfessions.includes(resident?.combatProfession) ? resident.combatProfession :
@@ -34,10 +40,11 @@
     const role = E.Config.professions[profession]?.missions.includes(person.mission) && E.Config.units[profession] ? profession : 'habitant';
     const base = E.Config.units[role], gear = E.Equipment.bonuses(person.isLegend ? null : person);
     const multiplier = person.mythologyStatMultiplier || 1;
-    const artisan = !person.isLegend && !village.destroyed && E.Buildings.has(village,'artisanat') ? E.Config.building.artisanatBonus : {hp:0,damage:0};
-    const maxHp = Math.max(1,(person.isLegend ? person.maxHp || person.hp || base.hp : (base.hp+gear.hp+artisan.hp)*multiplier)+(person.mythologyHpBonus||0));
+    const artisan = !person.isLegend && !village.destroyed && E.Buildings.has(village,'artisanat')
+      ? E.CompetenceMatch?.artisanBonus(village) ?? E.Config.building.artisanatBonus : {hp:0,damage:0};
+    const maxHp = Math.max(1,(person.isLegend ? person.maxHp || person.hp || base.hp : (base.hp+gear.hp+artisan.hp)*multiplier + skill(village, "residentHp"))+(person.mythologyHpBonus||0));
     return {...person, maxHp, hp:person.isLegend && Number.isFinite(person.hp) ? person.hp : maxHp*(Number.isFinite(person.combatHealthRatio)?person.combatHealthRatio:1),
-      damage:(person.isLegend ? person.mythologyDamage || base.damage : (base.damage+gear.damage+artisan.damage)*multiplier)+(person.mythologyDamageBonus||0)};
+      damage:(person.isLegend ? person.mythologyDamage || base.damage : (base.damage+gear.damage+artisan.damage)*multiplier + skill(village, "troopDamage"))+(person.mythologyDamageBonus||0)};
   }
 
   function isBoosted(resident, mission) {
@@ -68,8 +75,8 @@
   }
 
   // TEMP_BALANCE_VALUE — les multiplicateurs de l'âne suivent les bonus existants (GDD §44).
-  function donkeyMultiplier(resident, bonus) {
-    return 1 + (resident.donkey ? E.Config.specialAnimals.ane[bonus] : 0);
+  function donkeyMultiplier(resident, bonus, village) {
+    return 1 + (resident.donkey ? E.Config.specialAnimals.ane[bonus] * (skill(village, "donkeyMultiplier") || 1) : 0);
   }
 
   function assignProfessionToAll(state, playerId, lane, profession) {
@@ -77,7 +84,7 @@
     if (!village || !E.Config.professions[profession]) return 0;
     return village.residents.reduce((changed, resident) => {
       const currentProfession = resident.profession || "habitant";
-      const engagedInCombat = resident.unitId || ["attaque", "defense"].includes(resident.mission);
+      const engagedInCombat = resident.unitId || isCombatMission(resident.mission);
       if (engagedInCombat || currentProfession === profession) return changed;
       // Une attribution groupée ne remplace jamais un métier existant.
       // « Sans métier » est l'action explicite qui retire les métiers.
@@ -89,7 +96,8 @@
   function setNextResidentMission(state, playerId, lane, mission, choice) {
     const village = state.players[playerId]?.villages[lane];
     if (state.phase !== "running" || state.paused || !village || village.destroyed ||
-      (mission !== "disponible" && !E.Config.jobs[mission] && !["attaque", "defense"].includes(mission))) return false;
+      (mission !== "disponible" && !E.Config.jobs[mission] && !isCombatMission(mission)) ||
+      (mission === "defenseur" && !E.CompetenceMatch?.defenderLimit(village))) return false;
     if (choice != null && !E.Config.combatProfessions.includes(choice)) return false;
     village.nextResidentMission = mission;
     village.nextResidentProfession = professionForMission(null, mission, choice);
@@ -111,7 +119,7 @@
     const amount = quantity === undefined ? Math.min(E.Config.saleBatchSize, stock) : stock >= quantity ? quantity : 0;
     const levels = village.buildings.filter((building) => E.Config.saleBuildingResources[building.type]?.includes(resource)).map((building) => building.level);
     const bonus = Math.max(0, ...levels) * E.Config.saleBonusPerLevel;
-    return { amount, gold: amount * E.Config.resourceSaleValues[resource] * (1 + bonus) };
+    return { amount, gold: amount * E.Config.resourceSaleValues[resource] * (1 + bonus) * (1 + skill(village, "saleBonus")) };
   }
 
   function sell(state, playerId, lane, resource, quantity) {
@@ -129,15 +137,17 @@
     const village = state.players[playerId]?.villages[lane];
     const resident = getResident(state, playerId, lane, residentId);
     if (state.phase !== "running" || state.paused || !village || village.destroyed || !resident ||
-      resident.mission !== "disponible" || resident.unitId || !["attaque", "defense"].includes(mission)) return false;
+      resident.mission !== "disponible" || resident.unitId || !isCombatMission(mission)) return false;
+    if (mission === "defenseur" && !defenderAllowed(village, residentId)) return false;
     if (E.MythologyEffects?.isBurned(state, village)) return false;
     if (choice != null && !E.Config.combatProfessions.includes(choice)) return false;
     if (choice != null && !resident.isLegend) resident.combatProfession = choice;
     if (!resident.isLegend) resident.profession = professionForMission(resident, mission, choice);
-    const role = isBoosted(resident, mission) && E.Config.units[resident.profession] ? resident.profession : "habitant";
+    // Un défenseur combat comme en mission Défendre (même métier de combat, mêmes statistiques).
+    const role = isBoosted(resident, mission === "defenseur" ? "defense" : mission) && E.Config.units[resident.profession] ? resident.profession : "habitant";
     const unit = E.Units.create(playerId, lane, role, {
       residentId,
-      stance: mission === "defense" ? "defense" : "attack",
+      stance: mission === "attaque" ? "attack" : "defense",
       profession: resident.profession || "habitant",
       tool: resident.tool,
       armor: resident.armor,
@@ -145,6 +155,9 @@
     });
     if (!unit) return false;
     E.MythologyEffects?.decorateUnit(state, resident, unit);
+    applyResidentSkills(village, resident, unit);
+    // Le défenseur sort par la porte de son village, puis rejoint son poste devant les remparts.
+    if (mission === "defenseur") { unit.villageGuard = true; unit.position = villagePosition(playerId); }
     resident.mission = mission;
     resident.unitId = unit.id;
     state.units.push(unit); E.CharacterAI.spawn(state,unit);
@@ -160,9 +173,10 @@
     const village = state.players[playerId]?.villages[lane];
     const resident = getResident(state, playerId, lane, residentId);
     if (state.phase !== 'running' || state.paused || !village || village.destroyed || !resident) return false;
-    if (mission !== 'disponible' && !Object.hasOwn(E.Config.jobs, mission) && !['attaque','defense'].includes(mission)) return false;
+    if (mission !== 'disponible' && !Object.hasOwn(E.Config.jobs, mission) && !isCombatMission(mission)) return false;
+    if (mission === 'defenseur' && (resident.pendingMission || resident.mission) !== 'defenseur' && !defenderAllowed(village, residentId)) return false;
     if (Object.hasOwn(E.Config.jobs, mission) && !jobRequirementMet(village, mission)) return false;
-    if (['attaque','defense'].includes(mission) && E.MythologyEffects?.isBurned(state, village)) return false;
+    if (isCombatMission(mission) && E.MythologyEffects?.isBurned(state, village)) return false;
     if (resident.unitId && !state.units.some(unit => unit.id === resident.unitId && unit.residentId === residentId && unit.ownerId === playerId && unit.hp > 0)) return false;
     if (choice != null && !E.Config.combatProfessions.includes(choice)) return false;
     const desired = professionForMission(resident, mission, choice);
@@ -200,6 +214,19 @@
   }
 
   // L'interruption défensive conserve la tâche, les outils et la récolte en cours.
+  function applyResidentSkills(village, resident, unit) {
+    if (resident.isLegend) return;
+    const hp = skill(village, "residentHp");
+    unit.hp += hp;
+    unit.maxHp += hp;
+    unit.damage += skill(village, "troopDamage");
+    unit.speed *= residentSpeed(village);
+    if (unit.profession === "ravageur") unit.speed *= 1 + skill(village, "ravagerSpeed");
+    if (unit.profession === "chasseur") unit.competenceRange = skill(village, "archerRange");
+    if (unit.donkey) unit.speed *= (1 + E.Config.specialAnimals.ane.movementBonus * (skill(village, "donkeyMultiplier") || 1)) /
+      (1 + E.Config.specialAnimals.ane.movementBonus);
+  }
+
   function startProximityDefense(state, village, resident, position) {
     if (resident.unitId || village.destroyed || resident.isLegend) return null;
     const role = isBoosted(resident, resident.mission) && E.Config.units[resident.profession] ? resident.profession : 'habitant';
@@ -207,6 +234,7 @@
       residentId:resident.id,profession:resident.profession,tool:resident.tool,armor:resident.armor,donkey:resident.donkey,stance:'defense'
     });
     E.MythologyEffects?.decorateUnit(state,resident,unit);
+    applyResidentSkills(village, resident, unit);
     const point=E.CharacterAI.residentPoint(state,village,resident);
     unit.position=point.position;unit.terrainOffset=point.terrainOffset;unit.autoDefense={...point};
     resident.unitId=unit.id;state.units.push(unit);
@@ -239,7 +267,7 @@
     delete resident.pendingProfession;
     if (!resident.isLegend) resident.profession = 'habitant';
     state.units = state.units.filter(entry => entry !== unit);
-    if (mission !== 'disponible' && !assignResidentMission(state, unit.ownerId, unit.originLane, resident.id, mission, !resident.isLegend && ['attaque','defense'].includes(mission) ? choice : undefined)) {
+    if (mission !== 'disponible' && !assignResidentMission(state, unit.ownerId, unit.originLane, resident.id, mission, !resident.isLegend && isCombatMission(mission) ? choice : undefined)) {
       state.logs.unshift(`${resident.name} est rentré au village ; la tâche demandée n’est plus disponible.`);
     }
     return true;
@@ -435,7 +463,7 @@
       const profession = village.nextResidentProfession || "habitant";
       if (E.Config.combatProfessions.includes(profession)) resident.combatProfession = profession;
       if (E.Config.jobs[mission]) assignResidentJob(state, village.ownerId, village.lane, resident.id, mission);
-      else if (["attaque", "defense"].includes(mission)) deployResident(state, village.ownerId, village.lane, resident.id, mission);
+      else if (isCombatMission(mission)) deployResident(state, village.ownerId, village.lane, resident.id, mission);
     }
     return resident;
   }
@@ -544,7 +572,7 @@
     const config = E.Config.temporaryProduction;
     const farming = resident.mission === "agriculture";
     const profession = E.Config.professions[resident.profession || "habitant"];
-    const movementSpeed = E.Config.movement.inhabitantSpeed * (resident.mythologyStatMultiplier || 1) * (1 + (isBoosted(resident, resident.mission) ? profession.speedBonus || 0 : 0)) * donkeyMultiplier(resident, "movementBonus");
+    const movementSpeed = E.Config.movement.inhabitantSpeed * residentSpeed(village) * (resident.mythologyStatMultiplier || 1) * (1 + (isBoosted(resident, resident.mission) ? profession.speedBonus || 0 : 0)) * donkeyMultiplier(resident, "movementBonus", village);
 
     if(resident.workPhase==='toVillage' || !target) {
       if(!E.CharacterAI.free(state,home,resident)) {
@@ -612,8 +640,8 @@
         resident.carrying = {
           resource: farming ? cropResources[target.slot.content.type] : "lait",
           amount: farming
-            ? cropYield(village, target.slot.content.type) * config.agricultureAmountPerTrip * (1 + equipment.productionYield) * donkeyMultiplier(resident, "workBonus") * (village.productionMultiplier ?? 1)
-            : dairyAnimalCount(village) * config.milkAmountPerAnimal * (1 + bonus + bergerieBonus(village)) * (1 + equipment.productionYield) * donkeyMultiplier(resident, "workBonus") * (village.productionMultiplier ?? 1)
+            ? cropYield(village, target.slot.content.type) * config.agricultureAmountPerTrip * (1 + equipment.productionYield) * donkeyMultiplier(resident, "workBonus", village) * (village.productionMultiplier ?? 1) * (E.CompetenceMatch?.harvestMultiplier(state, village) ?? 1)
+            : dairyAnimalCount(village) * config.milkAmountPerAnimal * (1 + bonus + bergerieBonus(village)) * (1 + equipment.productionYield) * donkeyMultiplier(resident, "workBonus", village) * (village.productionMultiplier ?? 1) * (1 + skill(village, "livestockYield"))
         };
         resident.workPhase = "toVillage";
       }
@@ -635,10 +663,11 @@
     village.residents.filter((resident) => resident.mission === "peche" && !resident.unitId).forEach((resident) => {
       const equipment = E.Equipment.bonuses(resident);
       resident.workTimer += delta * (1 + equipment.productionSpeed) * (village.fataFishingMultiplier || 1);
-      const fisherYield = (1 + workBonus(village, resident, "peche")) * (1 + equipment.productionYield) * donkeyMultiplier(resident, "workBonus");
+      const fisherYield = (1 + workBonus(village, resident, "peche")) * (1 + equipment.productionYield) * donkeyMultiplier(resident, "workBonus", village);
       while (resident.workTimer >= interval) {
         resident.workTimer -= interval;
-        village.resources.poisson += E.Config.temporaryProduction.fishAmountPerWorker * fisherYield * (village.productionMultiplier ?? 1);
+        village.resources.poisson += E.Config.temporaryProduction.fishAmountPerWorker * fisherYield * (village.productionMultiplier ?? 1) +
+          (E.CompetenceMatch?.huntBonus(village) || 0); // BEN-03 Chasse + : bonus entier du même type, ajouté à la récolte
       }
     });
   }
@@ -684,7 +713,7 @@
       if (!Number.isFinite(resident.workLaneOffset)) resident.workLaneOffset = 0;
       if (!Number.isFinite(resident.huntTargetPosition) || !Number.isFinite(resident.huntTargetLaneOffset)) chooseHuntTarget(village, resident);
 
-      const movementSpeed = (isBoosted(resident, "chasse") ? E.Config.movement.hunterSpeed : E.Config.movement.inhabitantSpeed) * (resident.mythologyStatMultiplier || 1) * donkeyMultiplier(resident, "movementBonus");
+      const movementSpeed = (isBoosted(resident, "chasse") ? E.Config.movement.hunterSpeed : E.Config.movement.inhabitantSpeed) * residentSpeed(village) * (resident.mythologyStatMultiplier || 1) * donkeyMultiplier(resident, "movementBonus", village);
       const goal={lanePosition:village.lane,terrainOffset:resident.huntTargetLaneOffset*2.7,
         position:E.Board.combatPosition(E.Config.boardProjection.originZ+resident.huntTargetPosition*E.Config.boardProjection.positionScale)};
       if(E.CharacterAI.moveResident(state,village,resident,goal,movementSpeed,delta))chooseHuntTarget(village,resident);
@@ -694,7 +723,8 @@
       while (resident.workTimer >= config.huntingInterval) {
         resident.workTimer -= config.huntingInterval;
         const amount = isBoosted(resident, "chasse") ? config.huntingSpecialistAmount : config.huntingBaseAmount;
-        village.resources.viande += amount * (1 + equipment.productionYield) * donkeyMultiplier(resident, "workBonus") * (village.productionMultiplier ?? 1);
+        village.resources.viande += amount * (1 + equipment.productionYield) * donkeyMultiplier(resident, "workBonus", village) * (village.productionMultiplier ?? 1) +
+          (E.CompetenceMatch?.huntBonus(village) || 0); // BEN-03 Chasse +
       }
     });
   }
@@ -705,6 +735,7 @@
     Object.values(state.players).forEach((player) => {
       player.villages.filter((village) => !village.destroyed).forEach((village) => {
         E.Animals?.assignWaitingDonkeys(village);
+        healIdleResidents(state, village, delta);
         village.productionMultiplier = E.MythologyEffects?.productionMultiplier(state, village) ?? 1;
         E.Transport.maritimeState(village).productionMultiplier = village.productionMultiplier;
         updateWorkerTrips(state, village, delta);
@@ -714,10 +745,27 @@
         village.slots.forEach((slot, slotIndex) => {
           if (slot.content?.category !== "livestock") return;
           const penalty = E.Animals?.harassment(state, village, slotIndex)?.penalty || 0;
-          updateHerd(village, slot.content, delta * (1 - penalty) * village.productionMultiplier);
+          updateHerd(village, slot.content, delta * (1 - penalty) * village.productionMultiplier * (1 + skill(village, "livestockYield")));
         });
       });
     });
+  }
+
+  function healIdleResidents(state, village, delta) {
+    const interval = skill(village, "idleHealingInterval");
+    if (!interval) return;
+    for (const resident of village.residents) {
+      const ratio = resident.combatHealthRatio;
+      if (resident.mission !== "disponible" || resident.unitId || resident.isLegend || !(ratio > 0 && ratio < 1)) {
+        delete resident.competenceHealingTime;
+        continue;
+      }
+      const time = (resident.competenceHealingTime || 0) + delta;
+      const ticks = Math.floor(time / interval);
+      resident.competenceHealingTime = time - ticks * interval;
+      if (ticks) resident.combatHealthRatio = Math.min(1, ratio + ticks * skill(village, "idleHealing") /
+        residentStats(state, village, resident).maxHp);
+    }
   }
 
   function update(state, delta) {
@@ -728,6 +776,7 @@
   E.Economy = {
     cropCount, cropYield, animalCounts, dairyAnimalCount,
     combatProfession, professionForMission, setCombatProfession, jobRequirementReason, residentStats,
+    combatMissions, isCombatMission,
     isBoosted, workBonus, canSetProfession, setProfession, assignProfessionToAll,
     setNextResidentMission, setNextResidentProfession, saleQuote, sell, deployResident,
     canAssignResidentMission, assignResidentMission, completeRecall, startProximityDefense, finishProximityDefense,

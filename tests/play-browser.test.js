@@ -111,14 +111,16 @@ async function run() {
     await host.waitFor("document.querySelector('#online-status').textContent.includes('introuvable')");
     await click(host, '#connection-back');
     assert.equal(await host.evaluate('Eredita.Network.mode'), 'pending');
+    // Retour rétablit le choix des modes : l’armurerie, pas le menu principal.
+    assert.equal(await host.evaluate("document.querySelector('#connection-screen').hidden && !document.querySelector('#menu-subscreen').hidden && !!document.querySelector('.play-lobby #open-multiplayer')"), true, 'Retour ramène à l’armurerie');
 
-    await host.click('[data-menu-screen="play"]'); await click(host, '#open-multiplayer');
+    await click(host, '#open-multiplayer');
     await click(host, '#create-online');
     await host.waitFor("Eredita.Network.mode==='host' && Eredita.Network.roomCode");
     await screenshot(host, 'multiplayer-room');
     await click(host, '#connection-back');
     assert.equal(await host.evaluate("Eredita.Network.mode==='pending' && Eredita.Network.roomCode===null"), true, 'Retour ferme le salon et permet de choisir un autre mode');
-    await host.click('[data-menu-screen="play"]');
+    await host.waitFor("!!document.querySelector('.play-lobby #training-button')");
     await host.evaluate("document.querySelector('#training-button').focus()");
     await host.send('Input.dispatchKeyEvent', { type:'keyDown', key:'Enter', code:'Enter', windowsVirtualKeyCode:13, text:'\r' });
     await host.send('Input.dispatchKeyEvent', { type:'keyUp', key:'Enter', code:'Enter', windowsVirtualKeyCode:13 });
@@ -136,6 +138,17 @@ async function run() {
     await guest.waitFor("Eredita.Network.mode==='guest' && Eredita.GameView.getState().format==='classic'");
     await click(host, '#continue-online');
     await host.waitFor("document.querySelector('#connection-screen').hidden && !document.querySelector('.app-shell').classList.contains('connection-pending')");
+
+    await guest.evaluate(`localStorage.setItem("eredita-player-v5", JSON.stringify({ levels: { "1-1": 2 }, equipped: ["1-1"] }))`);
+    await click(guest, '[data-setup-action="keep"][data-player="blue"]');
+    await host.waitFor("Eredita.GameView.getState().players.blue.setupConfirmed");
+    await host.evaluate(`localStorage.setItem("eredita-player-v5", JSON.stringify({ levels: { "1-1": 3 }, equipped: ["1-1"] }))`);
+    await click(host, '[data-setup-action="keep"][data-player="red"]');
+    await click(host, '#start-game');
+    await guest.waitFor("Eredita.GameView.getState().phase==='running'");
+    assert.deepEqual(await guest.evaluate(`['red','blue'].map(id =>
+      Eredita.GameView.getState().players[id].villages[0].maxHp - Eredita.Config.village.T1.hp)`), [100, 75]);
+    await host.evaluate('localStorage.removeItem("eredita-player-v5")');
 
     const mobile = await browser.newPage(); pages.push(mobile);
     await mobile.send('Emulation.setDeviceMetricsOverride', { width:390, height:844, deviceScaleFactor:1, mobile:true });

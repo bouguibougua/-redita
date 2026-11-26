@@ -1,0 +1,194 @@
+/* Étoile du destin (26 novembre 2026) — écran d’ouverture des récompenses.
+   L’étoile, ses orbites, les particules et le ciel sont peints dans le canvas ;
+   cette feuille place l’interface autour de l’étoile (--star-x, --star-y, --star-r). */
+
+/* ---------- Écran ---------- */
+.menu-subscreen.stars-screen { background: #05030a; backdrop-filter: none; }
+.menu-subscreen.stars-screen .menu-subpanel.stars-panel {
+  position: relative; width: 100%; height: 100dvh; max-height: none; margin: 0; padding: 0;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: hidden; animation: none;
+}
+.stars-panel > .menu-kicker, .stars-panel > #menu-subtitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.stars-panel > #menu-back {
+  position: absolute; top: 18px; left: 18px; z-index: 6; min-height: 44px; margin: 0; padding: 10px 16px;
+  border: 1px solid #ffffff26; border-radius: 999px; color: #e8ddc6; background: #0d0a14b3; font: 13px system-ui, sans-serif; cursor: pointer;
+}
+.stars-panel > #menu-back:hover { border-color: #ffffff66; background: #1a1424; }
+.stars-panel > #menu-subcontent { position: absolute; inset: 0; }
+
+.destiny { --rarity: #E8E8F0; position: absolute; inset: 0; overflow: hidden; color: #f1e6cf; user-select: none; -webkit-user-select: none; }
+.destiny [hidden] { display: none !important; }
+.destiny-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.destiny::before, .destiny::after { content: ""; position: absolute; left: 0; right: 0; z-index: 1; height: 11vh; background: #000; pointer-events: none;
+  transform: scaleY(0); transition: transform .55s cubic-bezier(.6, 0, .2, 1); }
+.destiny::before { top: 0; transform-origin: top; box-shadow: 0 0 40px 10px #000; }
+.destiny::after { bottom: 0; transform-origin: bottom; box-shadow: 0 0 40px 10px #000; }
+.destiny.is-cinema::before, .destiny.is-cinema::after { transform: scaleY(1); }
+
+/* ---------- Rareté et compteurs ---------- */
+.destiny-head { position: absolute; left: 50%; top: max(76px, calc(var(--star-y) - var(--star-r) * 2.3)); z-index: 2; transform: translateX(-50%); text-align: center; pointer-events: none; }
+.destiny-kicker { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0; color: #b9a987; font: 600 12px/1 system-ui, sans-serif; letter-spacing: .32em; text-transform: uppercase; white-space: nowrap; }
+.destiny-kicker::before, .destiny-kicker::after { content: ""; width: 54px; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rarity) 70%, #fff)); }
+.destiny-kicker::after { transform: scaleX(-1); }
+.destiny-rarity { position: relative; margin: 8px 0 0; color: var(--rarity); font: 400 clamp(30px, 3.6vw, 46px)/1.1 Georgia, serif; letter-spacing: .02em;
+  text-shadow: 0 0 26px color-mix(in srgb, var(--rarity) 65%, transparent), 0 2px 12px #000; }
+.destiny-rarity::after { content: attr(data-text); position: absolute; inset: 0; color: transparent; text-shadow: none; pointer-events: none;
+  background: linear-gradient(100deg, transparent 38%, #fffdf6 50%, transparent 62%) no-repeat; background-size: 260% 100%; background-position: 160% 0;
+  -webkit-background-clip: text; background-clip: text; }
+.destiny-rarity.is-new { animation: destiny-slam .8s cubic-bezier(.2, .9, .25, 1.1) both; }
+.destiny-rarity.is-new::after { animation: destiny-shine 1.2s .3s ease-out both; }
+.destiny-count { position: absolute; top: 18px; right: 20px; z-index: 5; display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 16px;
+  border: 1px solid #ffffff1f; border-radius: 999px; background: #0d0a14b3; color: #d8cdb6; font: 13px system-ui, sans-serif; }
+.destiny-count svg { width: 16px; height: 16px; fill: #f6eedd; filter: drop-shadow(0 0 6px #fff9); }
+.destiny-count b { color: #fff4dc; font: 400 19px/1 Georgia, serif; }
+.destiny-count.is-pop { animation: destiny-pop .5s cubic-bezier(.2, .8, .25, 1); }
+.destiny-sandbox { position: absolute; top: 70px; right: 20px; z-index: 5; max-width: min(360px, calc(100% - 40px)); margin: 0; padding: 6px 12px;
+  border-radius: 6px; color: #1d1405; background: #ffca50; font: 600 12px/1.35 system-ui, sans-serif; }
+
+/* ---------- Étoile interactive ---------- */
+.destiny-star-hit {
+  position: absolute; z-index: 3; left: calc(var(--star-x, 50%) - var(--star-r, 90px)); top: calc(var(--star-y, 45%) - var(--star-r, 90px) * 1.05);
+  width: calc(var(--star-r, 90px) * 2); height: calc(var(--star-r, 90px) * 2.1); padding: 0; border: 0; border-radius: 50%;
+  background: transparent; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.destiny-star-hit[aria-disabled="true"] { cursor: default; }
+.destiny-star-hit:focus-visible { outline: 2px dashed color-mix(in srgb, var(--rarity) 70%, #fff); outline-offset: 8px; }
+.destiny[data-phase="waiting"] .destiny-prompt { top: calc(var(--star-y) + var(--star-r) * 1.3 + 96px); font-size: 15px; }
+.destiny-prompt { position: absolute; left: 50%; top: calc(var(--star-y) + var(--star-r) * 1.4); z-index: 2; width: min(90%, 480px); margin: 0;
+  transform: translateX(-50%); color: #d8cdb6; font: italic 17px/1.45 Georgia, serif; text-align: center; text-shadow: 0 2px 10px #000;
+  pointer-events: none; animation: destiny-breathe 2.8s ease-in-out infinite; }
+
+/* Trois tentatives : petites étoiles à quatre branches. */
+.destiny-attempts { position: absolute; left: 50%; top: calc(var(--star-y) + var(--star-r) * 1.3); z-index: 2; display: flex; gap: 16px; transform: translateX(-50%); pointer-events: none; }
+.destiny-attempt { position: relative; display: block; }
+.destiny-attempt::before, .destiny-attempt::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px; opacity: 0;
+  background: var(--rarity); clip-path: polygon(50% 0, 100% 100%, 0 70%); pointer-events: none; }
+.destiny-attempt.is-breaking::before { animation: destiny-shard-a .65s ease-out; }
+.destiny-attempt.is-breaking::after { animation: destiny-shard-b .65s ease-out; }
+.destiny-attempt.is-breaking svg { animation: destiny-break .6s ease-out both; }
+.destiny-attempt svg { display: block; width: 24px; height: 24px; fill: var(--rarity);
+  filter: drop-shadow(0 0 6px var(--rarity)) drop-shadow(0 0 2px #fff); transition: opacity .35s, transform .35s, filter .35s; }
+.destiny-attempt.is-spent svg { opacity: .16; transform: scale(.66) rotate(45deg); filter: none; }
+.destiny-attempt.is-relit svg { animation: destiny-relit .65s cubic-bezier(.2, .8, .25, 1) both; }
+.destiny-attempt:nth-child(2).is-relit svg { animation-delay: .08s; }
+.destiny-attempt:nth-child(3).is-relit svg { animation-delay: .16s; }
+
+/* Poussières cumulées et étoiles déjà obtenues. */
+.destiny-dust { position: absolute; left: 50%; top: calc(var(--star-y) + var(--star-r) * 1.3 + 44px); z-index: 2; display: flex; align-items: center; gap: 9px; margin: 0;
+  transform: translateX(-50%); color: #cbbfa6; font: 14px system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
+.destiny-dust.is-bump b { animation: destiny-bump .6s cubic-bezier(.2, .8, .25, 1); }
+.destiny-dust b { min-width: 2.4ch; color: #fff4dc; font: 400 32px/1 Georgia, serif; font-variant-numeric: tabular-nums; text-align: right; text-shadow: 0 0 18px #fff3; }
+.destiny-ledger { position: absolute; left: 50%; bottom: 24px; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: max-content; max-width: calc(100% - 32px);
+  margin: 0; padding: 0; list-style: none; transform: translateX(-50%); pointer-events: none; }
+.destiny-ledger-item { display: flex; align-items: center; gap: 5px; padding: 4px 11px 4px 7px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); border-radius: 999px;
+  color: var(--c); background: #0d0a14b3; font: 600 13px system-ui, sans-serif; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 25%, transparent);
+  animation: destiny-chip-in .7s cubic-bezier(.2, .8, .25, 1) both; }
+.destiny-ledger-item svg, .destiny-final-ledger svg { width: 14px; height: 14px; fill: var(--c); filter: drop-shadow(0 0 4px var(--c)); }
+
+/* ---------- Récapitulatif final et révélation de légende ---------- */
+.destiny-final { perspective: 1100px; position: absolute; left: 50%; top: calc(var(--star-y) + var(--star-r) * 1.35); bottom: 14px; z-index: 4; display: flex; align-items: flex-start; justify-content: center;
+  width: min(780px, calc(100% - 28px)); transform: translateX(-50%); overflow-y: auto; scrollbar-width: thin; }
+.destiny-final-card { position: relative; box-sizing: border-box; width: 100%; padding: 18px 24px 20px; transform-origin: 50% 0; border: 1px solid color-mix(in srgb, var(--rarity) 38%, transparent); border-radius: 12px;
+  background: linear-gradient(180deg, #120d1ceb, #08060df5); box-shadow: 0 0 70px color-mix(in srgb, var(--rarity) 20%, transparent), 0 24px 60px #000d;
+  animation: destiny-card-in .85s cubic-bezier(.2, .8, .25, 1) both; }
+.destiny-final-card::before { content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--destiny-angle), transparent 0 62%, color-mix(in srgb, var(--rarity) 80%, transparent) 80%, #fff 86%, transparent 92%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: destiny-border 4.5s linear infinite; }
+.destiny-final-kicker { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0 0 14px; color: var(--rarity); font: 600 12px/1 system-ui, sans-serif; letter-spacing: .28em; text-align: center; text-transform: uppercase; }
+.destiny-legend { --legend: #ff3038; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; align-items: center; margin: 0 0 18px; }
+.destiny-legend-art { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #000; clip-path: polygon(9% 0, 100% 0, 91% 100%, 0 100%);
+  filter: drop-shadow(0 0 24px color-mix(in srgb, var(--legend) 45%, transparent)); animation: destiny-reveal 1.1s cubic-bezier(.7, 0, .2, 1) both; }
+.destiny-legend-foil { position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: screen;
+  background: linear-gradient(112deg, transparent 32%, #ffffff10 42%, #fff6e080 50%, #ffffff10 58%, transparent 68%); transform: translateX(-130%);
+  animation: destiny-foil 3.8s 1.3s ease-in-out infinite; }
+.destiny-legend-art .mythology-illustration { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto !important; }
+.destiny-legend-art .mythology-illustration-crop { position: absolute; inset: 0; overflow: hidden; }
+.destiny-legend-art .mythology-illustration-crop img { position: absolute; object-fit: cover; }
+.destiny-legend-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .6s; }
+.destiny-legend-art.has-motion .destiny-legend-video { opacity: 1; }
+.destiny-legend-mention { display: inline-block; margin: 0; padding: 4px 11px; border-radius: 999px; color: #fff; background: #ff3038;
+  font: 700 12px/1.2 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 0 22px #ff303873;
+  animation: destiny-stamp .55s .75s cubic-bezier(.2, .8, .25, 1) both; }
+.destiny-legend-mention[data-mention="level"] { color: #2a1a00; background: #ffca50; box-shadow: 0 0 22px #ffca5066; }
+.destiny-legend-mention[data-mention="copy"] { color: #f1e6cf; background: #ffffff1a; box-shadow: inset 0 0 0 1px #ffffff33; }
+.destiny-legend-name { margin: 12px 0 4px; color: #fff1dc; font: 400 clamp(26px, 3vw, 38px)/1.1 Georgia, serif;
+  text-shadow: 0 0 22px color-mix(in srgb, var(--legend) 55%, transparent); perspective: 400px; }
+.destiny-legend-name span { display: inline-block; animation: destiny-letter .6s calc(.55s + var(--i) * 45ms) cubic-bezier(.2, .8, .25, 1) both; }
+.destiny-legend-name .is-space { white-space: pre; }
+.destiny-legend-level { margin: 0 0 10px; color: #e2d6bd; font: 15px system-ui, sans-serif; }
+.destiny-progress { height: 9px; overflow: hidden; border: 1px solid #ffffff1f; border-radius: 999px; background: #ffffff12; }
+.destiny-progress span { display: block; width: calc(var(--p, 0) * 100%); height: 100%; transform-origin: left;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--legend) 60%, #fff), var(--legend)); box-shadow: 0 0 10px var(--legend);
+  animation: destiny-fill 1.1s .5s cubic-bezier(.2, .8, .25, 1) both; }
+.destiny-progress-label { margin: 7px 0 0; color: #b9ab90; font: 13px/1.4 system-ui, sans-serif; }
+.destiny-final-ledger { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.destiny-final-ledger li { display: flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 6px; color: #e8ddc6; background: #ffffff0a; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent); font: 13px system-ui, sans-serif;
+  animation: destiny-chip-in .6s calc(.25s + var(--i, 0) * 90ms) cubic-bezier(.2, .8, .25, 1) both; }
+.destiny-final-ledger b { color: var(--c); }
+.destiny-final-total { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 4px 0 18px; color: #d8cdb6; font: 15px system-ui, sans-serif; }
+.destiny-final-total b { min-width: 2.2ch; color: #fff4dc; font: 400 36px/1 Georgia, serif; font-variant-numeric: tabular-nums; text-align: right; text-shadow: 0 0 20px #fff3; transition: text-shadow .4s; }
+.destiny-final-total.is-done b { animation: destiny-bump .6s cubic-bezier(.2, .8, .25, 1); text-shadow: 0 0 26px color-mix(in srgb, var(--rarity) 70%, transparent), 0 0 8px #fff8; }
+.destiny-final-actions { display: flex; justify-content: center; }
+.destiny-continue { position: relative; overflow: hidden; animation: destiny-chip-in .6s .8s cubic-bezier(.2, .8, .25, 1) both; min-width: 210px; min-height: 50px; padding: 0 30px; border: 1px solid color-mix(in srgb, var(--rarity) 60%, #fff); border-radius: 999px;
+  color: #fff4dc; background: linear-gradient(180deg, color-mix(in srgb, var(--rarity) 28%, #1a1424), #0d0a14); box-shadow: 0 0 26px color-mix(in srgb, var(--rarity) 30%, transparent);
+  font: 400 19px Georgia, serif; cursor: pointer; transition: box-shadow .2s, transform .2s; }
+.destiny-continue::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-130%);
+  background: linear-gradient(105deg, transparent 30%, #ffffff38 50%, transparent 70%); animation: destiny-foil 3.2s 2s ease-in-out infinite; }
+.destiny-continue:hover, .destiny-continue:focus-visible { transform: translateY(-1px); box-shadow: 0 0 36px color-mix(in srgb, var(--rarity) 50%, transparent); outline: none; }
+
+/* ---------- Mode développement ---------- */
+.destiny-dev { position: absolute; left: 16px; bottom: 16px; z-index: 7; width: min(340px, calc(100% - 32px)); max-height: 62%; overflow: auto; border: 1px solid #ffca5066; border-radius: 8px;
+  color: #f1e6cf; background: #0d0a14f0; font: 13px/1.4 system-ui, sans-serif; }
+.destiny-dev summary { padding: 9px 12px; color: #ffca50; font-weight: 700; cursor: pointer; }
+.destiny-dev-note { margin: 0 12px 8px; color: #b9ab90; }
+.destiny-dev-row { display: flex; gap: 8px; margin: 0 12px 8px; }
+.destiny-dev select { flex: 1; min-width: 0; min-height: 34px; color: #f1e6cf; background: #1a1424; border: 1px solid #ffffff33; border-radius: 4px; }
+.destiny-dev button { min-height: 34px; padding: 0 12px; color: #1d1405; background: #ffca50; border: 0; border-radius: 4px; font-weight: 700; cursor: pointer; }
+.destiny-dev-output { margin: 0 12px 12px; }
+.destiny-dev-output table { width: 100%; border-collapse: collapse; }
+.destiny-dev-output th { padding: 3px 6px 3px 0; color: #cbbfa6; font-weight: 400; text-align: left; }
+.destiny-dev-output td { padding: 3px 0; color: #fff4dc; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---------- Pastille du menu principal ---------- */
+.menu-destiny-count { display: inline-grid; place-items: center; min-width: 1.1em; height: 1.1em; margin-left: .2em; padding: 0 .3em; border-radius: 999px;
+  color: #2a1a00; background: #ffca50; box-shadow: 0 0 14px #ffca5099; font: 700 .5em/1 system-ui, sans-serif; vertical-align: .45em; text-shadow: none; }
+
+/* ---------- Animations ---------- */
+@property --destiny-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes destiny-slam { 0% { opacity: 0; transform: scale(1.9); filter: blur(10px); letter-spacing: .3em; } 55% { opacity: 1; transform: scale(.95); filter: blur(0); letter-spacing: .01em; } 100% { transform: scale(1); } }
+@keyframes destiny-shine { from { background-position: 160% 0; } to { background-position: -60% 0; } }
+@keyframes destiny-pop { 40% { transform: scale(1.12); box-shadow: 0 0 24px color-mix(in srgb, var(--rarity) 50%, transparent); } }
+@keyframes destiny-bump { 35% { transform: scale(1.22); filter: brightness(1.6); } }
+@keyframes destiny-break { 0% { transform: scale(1); } 25% { transform: scale(1.45); filter: brightness(3) drop-shadow(0 0 8px #fff); opacity: 1; } 100% { opacity: .16; transform: scale(.66) rotate(45deg); filter: none; } }
+@keyframes destiny-shard-a { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(-17px, 20px) rotate(-150deg); } }
+@keyframes destiny-shard-b { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(16px, 22px) rotate(170deg); } }
+@keyframes destiny-chip-in { 0% { opacity: 0; transform: translateY(-26px) scale(.5); filter: brightness(3); } 60% { opacity: 1; transform: translateY(3px) scale(1.06); } 100% { transform: none; filter: none; } }
+@keyframes destiny-card-in { 0% { opacity: 0; transform: rotateX(26deg) translateY(40px) scale(.95); filter: blur(6px) brightness(1.8); } 60% { opacity: 1; filter: none; } 100% { transform: none; } }
+@keyframes destiny-border { to { --destiny-angle: 360deg; } }
+@keyframes destiny-foil { 0% { transform: translateX(-130%); } 45%, 100% { transform: translateX(130%); } }
+@keyframes destiny-stamp { 0% { opacity: 0; transform: scale(2.4) rotate(-12deg); } 60% { opacity: 1; transform: scale(.92) rotate(2deg); } 100% { transform: none; } }
+@keyframes destiny-letter { from { opacity: 0; transform: translateY(.45em) rotateX(80deg); filter: blur(4px); } }
+@keyframes destiny-relit { 0% { opacity: .2; transform: scale(.4) rotate(45deg); } 60% { opacity: 1; transform: scale(1.4); } 100% { transform: scale(1); } }
+@keyframes destiny-reveal { 0% { clip-path: polygon(54.5% 0, 54.5% 0, 45.5% 100%, 45.5% 100%); filter: brightness(4); } 55% { filter: brightness(1.6); } 100% { clip-path: polygon(9% 0, 100% 0, 91% 100%, 0 100%); } }
+@keyframes destiny-fill { from { transform: scaleX(0); } }
+@keyframes destiny-breathe { 50% { opacity: .55; } }
+
+/* Le panneau de développement ne masque jamais « Continuer ». */
+.destiny-dev:not([open]) { width: auto; }
+.destiny:has(.destiny-dev) .destiny-final { bottom: 66px; }
+.destiny:has(.destiny-dev) .destiny-ledger { bottom: 70px; }
+@media (max-width: 640px) {
+  .destiny-legend { grid-template-columns: 1fr; gap: 14px; }
+  .destiny-final-card { padding: 16px; }
+  .destiny-count { right: 14px; padding: 8px 12px; }
+  .destiny-sandbox { top: 66px; left: 14px; right: 14px; max-width: none; }
+  /* « Continuer » reste visible pendant le défilement du récapitulatif. */
+  .destiny-final-actions { position: sticky; bottom: -20px; margin: 0 -16px -20px; padding: 12px 16px 16px; background: linear-gradient(180deg, #08060d00, #08060d 35%); }
+  .destiny:has(.destiny-sandbox:not([hidden])) .destiny-head { top: max(118px, calc(var(--star-y) - var(--star-r) * 2.3)); }
+  .destiny-dust b { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .destiny::before, .destiny::after { transition: none; }
+  .destiny *, .destiny *::before, .destiny *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+}

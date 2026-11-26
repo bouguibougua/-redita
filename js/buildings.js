@@ -8,6 +8,9 @@
     const village = player?.villages[lane];
     const config = E.Config.building;
     if (!village || !config.types.includes(type)) return null;
+    const discount = E.CompetenceMatch?.bonus(village, "constructionDiscount") || 0;
+    const gold = E.CompetenceMatch?.discounted(config.T1.gold, discount) ?? config.T1.gold;
+    const hp = config.T1.hp + (E.CompetenceMatch?.bonus(village, "buildingHp") || 0);
     let reason = null;
     if (state.phase !== 'running') reason = 'Partie inactive';
     else if (state.paused) reason = 'Partie en pause';
@@ -15,18 +18,18 @@
     else if (E.MythologyEffects?.isBurned(state, village)) reason = 'Terrain brûlé';
     else if (village.buildings.filter(b => b.type === type).length >= config.maxPerType) reason = 'Déjà construit dans ce village';
     else if (village.buildings.length >= config.slots) reason = `Limite de ${config.slots} bâtiments atteinte`;
-    else if (player.gold < config.T1.gold) reason = 'Or insuffisant';
-    return { type, level: 1, gold: config.T1.gold, hp: config.T1.hp, allowed: !reason, reason };
+    else if (player.gold < gold) reason = 'Or insuffisant';
+    return { type, level: 1, gold, hp, allowed: !reason, reason };
   }
 
   function buildT1(state, playerId, lane, type) {
     const quote = buildQuote(state, playerId, lane, type);
     if (!quote?.allowed) return false;
-    const player = state.players[playerId], village = player.villages[lane], config = E.Config.building;
-    player.gold -= config.T1.gold;
-    village.buildings.push({ type, level: 1, hpBonus: config.T1.hp });
-    village.maxHp += config.T1.hp;
-    village.hp += config.T1.hp;
+    const player = state.players[playerId], village = player.villages[lane];
+    player.gold -= quote.gold;
+    village.buildings.push({ type, level: 1, hpBonus: quote.hp });
+    village.maxHp += quote.hp;
+    village.hp += quote.hp;
     updateArtisanatBonuses(state);
     return true;
   }
@@ -65,23 +68,24 @@
       village.populationMax = next.populationMax;
     } else {
       const building = village.buildings[index];
-      const next = E.Config.building[`T${quote.level}`];
-      addedHp = next.hp - building.hpBonus;
+      const nextHp = E.Config.building[`T${quote.level}`].hp + (E.CompetenceMatch?.bonus(village, "buildingHp") || 0);
+      addedHp = nextHp - building.hpBonus;
       building.level = quote.level;
-      building.hpBonus = next.hp;
+      building.hpBonus = nextHp;
     }
     village.maxHp += addedHp;
     village.hp += addedHp;
+    updateArtisanatBonuses(state);
     return true;
   }
 
   // Le bonus appartient aux bâtiments ; il reste indépendant des renforts.
   function updateArtisanatBonuses(state) {
-    const bonus = E.Config.building.artisanatBonus;
     for (const unit of state.units) {
       if (unit.hp <= 0 || unit.isLegend || unit.animalType || ["chien", "sanglier"].includes(unit.role)) continue;
       const village = state.players[unit.ownerId]?.villages[unit.lane];
       const active = village && !village.destroyed && has(village, "artisanat");
+      const bonus = E.CompetenceMatch?.artisanBonus(village) ?? E.Config.building.artisanatBonus;
       const multiplier = unit.mythologyStatMultiplier || 1;
       const hpBonus = active ? bonus.hp * multiplier : 0;
       const damageBonus = active ? bonus.damage * multiplier : 0;

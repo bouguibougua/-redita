@@ -39,7 +39,8 @@ g.rng.random = () => 0; controller.confirmBiomes("red", "exchange"); delete g.rn
 assert.equal(g.state.players.red.villages[1].biome, "montagne", "Après échange, un autre biome quelconque est permis, même déjà présent");
 assert.equal(g.state.players.red.setupConfirmed, true);
 controller.confirmBiomes("blue", "keep"); controller.start();
-assert.equal(g.state.preparationRemaining, 60); g.advance(60); assert.equal(g.state.elapsed, 0);
+assert.equal(g.state.preparationRemaining, E.Config.preparation.duration);
+g.advance(E.Config.preparation.duration); assert.equal(g.state.elapsed, 0);
 g.state.players.blue.villages[0].hp = 0; E.Combat.update(g.state, 0.1);
 assert.equal(g.state.phase, "running", "Un seul village détruit ne suffit pas");
 controller.selectVillage("red", 0);

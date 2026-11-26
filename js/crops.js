@@ -55,16 +55,17 @@
   function place(state, playerId, lane, slotIndex, type) {
     if (!canPlace(state, playerId, lane, slotIndex, type)) return false;
     const crop = get(type);
-    const { player, slot } = context(state, playerId, lane, slotIndex);
+    const { player, village, slot } = context(state, playerId, lane, slotIndex);
     const gold = E.Config.cropLevels[1].gold;
+    const hp = crop.hp + (E.CompetenceMatch?.bonus(village, "cropHp") || 0);
     player.gold -= gold;
     slot.content = {
       category: "crop",
       type,
       level: 1,
       investedGold: gold,
-      hp: crop.hp,
-      maxHp: crop.hp,
+      hp,
+      maxHp: hp,
       source: "prototype-direct"
     };
     return true;
@@ -75,12 +76,14 @@
     const content = slot?.content;
     if (content?.category !== "crop" || !get(content.type)) return null;
     const level = levelOf(content), nextLevel = level + 1, next = E.Config.cropLevels[nextLevel];
+    const discount = E.CompetenceMatch?.bonus(village, "cropDiscount") || 0;
+    const gold = next ? E.CompetenceMatch?.discounted(next.gold, discount) ?? next.gold : 0;
     const reason = !active(state, village) ? "Partie inactive ou en pause"
       : content.hp <= 0 ? "Culture détruite"
         : E.MythologyEffects?.isBurned(state, village) ? "Terrain brûlé"
           : !next ? "Niveau maximum"
-            : player.gold < next.gold ? "Or insuffisant" : null;
-    return { level, nextLevel, gold: next?.gold ?? 0, yield: next?.yield ?? yieldOf(content), allowed: !reason, reason };
+            : player.gold < gold ? "Or insuffisant" : null;
+    return { level, nextLevel, gold, yield: next?.yield ?? yieldOf(content), allowed: !reason, reason };
   }
 
   function upgrade(state, playerId, lane, slotIndex) {

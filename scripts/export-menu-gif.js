@@ -21,7 +21,7 @@ async function startStaticServer() {
     const target = path.resolve(root, relative);
     const fromRoot = path.relative(root, target);
     if (!["GET", "HEAD"].includes(request.method) || fromRoot.startsWith("..") || path.isAbsolute(fromRoot) ||
-      !(fromRoot === "index.html" || ["css", "js", "assets"].includes(fromRoot.split(path.sep)[0]))) return response.writeHead(403).end();
+      !(["index.html", "competences.html"].includes(fromRoot) || ["css", "js", "assets"].includes(fromRoot.split(path.sep)[0]))) return response.writeHead(403).end();
     fs.readFile(target, (error, data) => {
       if (error) return response.writeHead(404).end();
       response.writeHead(200, { "Content-Type": mime[path.extname(target)] || "application/octet-stream", "Cache-Control": "no-store" });

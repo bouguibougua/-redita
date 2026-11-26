@@ -6,6 +6,18 @@
   // Toutes les valeurs marquées TEMP_BALANCE_VALUE sont indispensables à ce
   // prototype, mais ne constituent pas une règle validée du Game Design.
   window.Eredita.Config = {
+    competences: { openingHarvestBonus: 0.15, criticalMultiplier: 2, survivalHp: 1, villageRepairDelay: 25,
+      // Les valeurs de chaque rang (cumuls, seuils, cadences, montants) viennent du registre
+      // js/competences-data.js. Ici, seulement les réglages spatiaux et visuels.
+      // TEMP_BALANCE_VALUE — Héritage : rayon = largeur réelle d'un champ (2 × economicHitboxes.cropRadius) × ce facteur.
+      heritageRadiusFieldWidths: 1,
+      // TEMP_BALANCE_VALUE — Défense à distance : tour derrière les remparts (décalage latéral, profondeur locale
+      // du village, comme villagePresentation) ; portée jusqu'au bord extérieur de la rangée de champs indiquée
+      // (2 = deuxième rangée en partant du village, ou la dernière s'il y en a moins), plus la marge.
+      towerPosition: [1.15, -0.86], towerFieldRow: 2, towerRangeMargin: 0.25,
+      towerArrowSpeed: 9, towerArrowMinFlight: 0.25, towerArrowHeight: 0.62,
+      // TEMP_BALANCE_VALUE — Défenseur : postes devant les remparts (profondeur locale, écart latéral entre postes).
+      defenderPostDepth: -0.40, defenderPostSpacing: 0.34 },
     normalDuration: 750,
     defaultFormat: "simplified",
     shopSaleQuantities: [10, 100, 1000],
@@ -237,7 +249,7 @@
       }
     },
     preparation: {
-      duration: 60,
+      duration: 45,
       // TEMP_BALANCE_VALUE — production pendant la préparation non encore validée.
       productionDuringPreparation: false
     },
@@ -279,6 +291,39 @@
       // TEMP_BALANCE_VALUE — emplacement d’une invocation dans une région choisie.
       regionSpawnByOwner: { red: 20, blue: 80 }
     },
+    // Étoile du destin (26 novembre 2026) : ouverture des récompenses, à la place des coffres.
+    // Probabilités, raretés et seuils fixés par le concepteur ; un seul tirage par clic.
+    starOpening: {
+      attemptsPerRarity: 3,
+      upgradeChance: 0.25,
+      mythicChance: 0.01,
+      rarities: [
+        { id: "common", label: "Commune", color: "#E8E8F0", dust: 10 },
+        { id: "uncommon", label: "Peu commune", color: "#43D86C", dust: 25 },
+        { id: "rare", label: "Rare", color: "#459BFF", dust: 50 },
+        { id: "epic", label: "Épique", color: "#B26BF4", dust: 100 },
+        { id: "legendary", label: "Légendaire", color: "#FFCA50", dust: 200 },
+        { id: "mythic", label: "Mythique", color: "#FF3038", dust: 0 }
+      ],
+      // Exemplaires cumulés pour atteindre les niveaux 1 à 4 d’une légende.
+      legendLevelThresholds: [1, 2, 5, 10],
+      // TEMP_BALANCE_VALUE — décision provisoire du concepteur : une étoile par victoire
+      // (solo, mode Légende et en ligne ; ni local partagé, ni tutoriel), une seule fois par partie.
+      victoryStars: 1,
+      // TEMP_BALANCE_VALUE — décision du concepteur (26 novembre 2026) : un nouveau profil commence avec 100 étoiles à ouvrir.
+      initialStars: 100,
+      // Synthèse sonore cristalline (aucun fichier son dédié n’existe) ; coupée avec la sourdine.
+      sound: true,
+      // Cristal rendu dans Blender (npm run assets:etoile) : demi-rotation en niveaux de gris, teintée en jeu.
+      // margin : l’image couvre 2 × rayon × margin. Sans l’image, le jeu dessine le cristal lui-même.
+      crystal: { src: "assets/generated/etoile-cristal-v1.webp", frames: 36, columns: 6, size: 448, margin: 1.08 },
+      // Outils de test (scénarios forcés, simulateur) : uniquement avec ?dev=etoiles sur ces hôtes.
+      // Vider la liste pour la version publique.
+      development: { urlFlag: "etoiles", allowedHosts: ["localhost", "127.0.0.1", ""] }
+    },
+    // Effets des niveaux de légende : à définir par le concepteur, légende par légende.
+    // Forme prévue : effects["u-mazzeru"] = { 2: { … }, 3: { … }, 4: { … } }. Aucun bonus n’est appliqué en partie.
+    legendLevels: { effects: {} },
     // TEMP_BALANCE_VALUE — volumes et limite des effets sonores d’interface.
     audio: {
       musicVolume: 0.38, effectVolume: 0.5, shopSaleVolumeMultiplier: 0.45, maxEffectVoices: 4,

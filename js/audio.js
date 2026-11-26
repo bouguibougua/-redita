@@ -10,6 +10,18 @@
   let muted = false;
   let interfaceAudio = null;
   const cfg = E.Config.audio;
+  // Réglages séparés, mémorisés dans le navigateur : couper seulement la musique ou seulement les effets sonores.
+  // La sourdine générale (« Son ») reste prioritaire sur les deux.
+  const PREFERENCES_KEY = "eredita-audio-v1";
+  let musicMuted = false, effectsMuted = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFERENCES_KEY) || "null");
+    musicMuted = saved?.musicMuted === true; effectsMuted = saved?.effectsMuted === true;
+  } catch (_) { /* Stockage indisponible : réglages par défaut. */ }
+  const savePreferences = () => { try { localStorage.setItem(PREFERENCES_KEY, JSON.stringify({ musicMuted, effectsMuted })); } catch (_) {} };
+  const musicAudible = () => !muted && !musicMuted;
+  const effectsAudible = () => !muted && !effectsMuted;
+  const announce = () => document.dispatchEvent(new CustomEvent("eredita:audio-change"));
   const effects = Object.fromEntries(Object.entries({ ...cfg.effects, ...cfg.legendInvocations }).map(([name, source]) => {
     const audio = new Audio(source); audio.preload = "auto";
     return [name, audio];
@@ -26,7 +38,7 @@
     voices.splice(0).forEach(audio => { audio.pause(); audio.currentTime = 0; });
   }
   function playEffect(name) {
-    if (muted || !effects[name]) return;
+    if (!effectsAudible() || !effects[name]) return;
     while (voices.length >= cfg.maxEffectVoices) {
       const oldest = voices.shift(); oldest.pause(); oldest.currentTime = 0;
     }
@@ -65,10 +77,10 @@
     const button = event.target.closest("button");
     if (!button || button.disabled || button.closest("[hidden], [inert]")) return;
     if (button.hasAttribute("data-ui-back")) { playEffect("swordReverse"); return; }
-    if (button.id !== "menu-sound" && button.closest("#main-menu, .play-panel, #connection-screen")) playEffect("sword");
+    if (!button.hasAttribute("data-audio-toggle") && button.closest("#main-menu, .play-panel, #connection-screen")) playEffect("sword");
   }, true);
   function confirmInterface() {
-    if (muted) return;
+    if (!effectsAudible()) return;
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) return;
     try {
@@ -95,15 +107,46 @@
     }
     if (current) { current.pause(); current.currentTime = 0; }
     audio.loop = true;
-    audio.volume = muted ? 0 : cfg.musicVolume;
+    audio.volume = musicAudible() ? cfg.musicVolume : 0;
     current = audio;
     audio.play().catch(() => {});
     audio.addEventListener("error", () => { if (current === audio) current = null; }, { once: true });
   }
-  E.Audio = { play, playEffect, confirmInterface, syncLegendInvocations,
+  const applyMusic = () => { if (current) current.volume = musicAudible() ? cfg.musicVolume : 0; };
+  const silenceEffects = () => { stopEffects(); interfaceAudio?.suspend().catch(() => {}); };
+  // Boutons de réglage (menu principal, menu Échap) : data-audio-toggle="all" | "music" | "effects".
+  // Leurs libellés suivent l’état réel ; « all » garde ses propres gestionnaires de clic.
+  const toggleLabels = {
+    all: () => [`Son : ${muted ? "coupé" : "actif"}`, muted],
+    music: () => [`Musique : ${musicMuted ? "coupée" : "active"}`, musicMuted],
+    effects: () => [`Effets sonores : ${effectsMuted ? "coupés" : "actifs"}`, effectsMuted]
+  };
+  function syncToggles() {
+    document.querySelectorAll("[data-audio-toggle]").forEach(button => {
+      const label = toggleLabels[button.dataset.audioToggle]; if (!label) return;
+      const [text, pressed] = label();
+      if (button.textContent !== text) button.textContent = text;
+      button.setAttribute("aria-pressed", String(pressed));
+    });
+  }
+  document.addEventListener("eredita:audio-change", syncToggles);
+  document.addEventListener("click", event => {
+    const button = event.target.closest('[data-audio-toggle="music"], [data-audio-toggle="effects"]');
+    if (!button || button.disabled) return;
+    if (button.dataset.audioToggle === "music") E.Audio.setMusicMuted(!musicMuted);
+    else E.Audio.setEffectsMuted(!effectsMuted);
+    playEffect("sword");
+  });
+  E.Audio = { play, playEffect, confirmInterface, syncLegendInvocations, syncToggles,
     get currentTrack() { return desiredTrack; },
     get muted() { return muted; },
-    setMuted(value) { muted = Boolean(value); if (current) current.volume = muted ? 0 : cfg.musicVolume; if (muted) { stopEffects(); interfaceAudio?.suspend().catch(() => {}); } },
+    get musicMuted() { return musicMuted; },
+    get effectsMuted() { return effectsMuted; },
+    // Vrai si un effet sonore peut être joué (ni sourdine générale, ni effets coupés) ; utilisé par les sons synthétisés.
+    get effectsEnabled() { return effectsAudible(); },
+    setMuted(value) { muted = Boolean(value); applyMusic(); if (muted) silenceEffects(); announce(); },
+    setMusicMuted(value) { musicMuted = Boolean(value); savePreferences(); applyMusic(); announce(); },
+    setEffectsMuted(value) { effectsMuted = Boolean(value); savePreferences(); if (effectsMuted) silenceEffects(); announce(); },
     stop() { current?.pause(); current = null; stopEffects(); }, playMenuOnInteraction() {
     const events = ["pointerdown", "touchstart", "keydown", "click"];
     const start = () => {
@@ -114,4 +157,5 @@
     events.forEach((eventName) => document.addEventListener(eventName, start, { capture: true }));
   } };
   play("menu");
+  syncToggles();
 }());

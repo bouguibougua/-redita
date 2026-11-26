@@ -2,6 +2,10 @@
   'use strict';
   const E = window.Eredita;
   const copy = value => JSON.parse(JSON.stringify(value));
+  const weightKey = {
+    attaque: 'legendAttackWeight', defense: 'legendDefenseWeight',
+    enchantement: 'legendEnchantmentWeight', 'ressource-utilitaire': 'legendUtilityWeight'
+  };
   function newEpoch() {
     return typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
@@ -32,16 +36,23 @@
       const chosen = unlimitedDraws ? null : new Set(player.selections.map(item => item.legendId));
       return E.Mythology.all.filter(item => !chosen?.has(item.id) && (includeUnconfigured || activatable(item)));
     }
-    function draw(pool, size = 2) {
-      const remaining = pool.map(item => item.id), ids = [];
+    function draw(pool, size = 2, bonuses = {}) {
+      const remaining = pool.map(item => {
+        const extra = bonuses[weightKey[item.gameplay.category]];
+        return { id: item.id, weight: Number.isFinite(extra) && extra > 0 ? 1 + extra : 1 };
+      });
+      const ids = [];
       while (remaining.length && ids.length < size) {
-        const index = Math.max(0, Math.min(remaining.length - 1, Math.floor(random() * remaining.length)));
-        ids.push(remaining.splice(index, 1)[0]);
+        const total = remaining.reduce((sum, item) => sum + item.weight, 0);
+        let drawPoint = Math.max(0, random() * total);
+        let index = 0;
+        while (index < remaining.length - 1 && drawPoint >= remaining[index].weight) drawPoint -= remaining[index++].weight;
+        ids.push(remaining.splice(index, 1)[0].id);
       }
       return ids;
     }
     function appendOffer(player, playerId, pool, availableAt) {
-      const ids = draw(pool);
+      const ids = draw(pool, 2, player.bonuses);
       player.queue.push({ id: `${epoch}:${playerId}:${++player.sequence}`, legendIds: ids, availableAt,
         developmentOnly: ids.some(id => !activatable(E.Mythology.get(id))) });
     }
@@ -49,7 +60,7 @@
       const pool = available(player), allowed = new Set(pool.map(item => item.id));
       player.queue = player.queue.flatMap(offer => {
         const ids = offer.legendIds.filter(id => allowed.has(id));
-        const replacements = draw(pool.filter(item => !ids.includes(item.id)), 2 - ids.length);
+        const replacements = draw(pool.filter(item => !ids.includes(item.id)), 2 - ids.length, player.bonuses);
         const legendIds = [...ids, ...replacements];
         return legendIds.length ? [{ ...offer, legendIds,
           developmentOnly: legendIds.some(id => !activatable(E.Mythology.get(id))) }] : [];
@@ -73,6 +84,7 @@
       if (phase !== 'running' || paused) return false;
       let changed = false;
       for (const [playerId, player] of Object.entries(players)) {
+        player.bonuses = state.players?.[playerId]?.competenceBonuses;
         if (unlimitedDraws ? player.queue.length > 0 : elapsed < player.nextAt) continue;
         const pool = available(player);
         if (!pool.length) {
@@ -83,10 +95,12 @@
           continue; // Garder l’échéance à traiter : aucune proposition n’est perdue si les données sont réparées.
         }
         unavailableDue.delete(playerId);
-        const count = unlimitedDraws ? 1 : Math.floor((elapsed - player.nextAt) / cfg.intervalSeconds) + 1;
+        const reduction = player.bonuses?.legendIntervalReduction;
+        const interval = Number.isFinite(reduction) && reduction > 0 && reduction < cfg.intervalSeconds ? cfg.intervalSeconds - reduction : cfg.intervalSeconds;
+        const count = unlimitedDraws ? 1 : Math.floor((elapsed - player.nextAt) / interval) + 1;
         for (let i = 0; i < count; i++) {
           appendOffer(player, playerId, pool, unlimitedDraws ? elapsed : player.nextAt);
-          if (!unlimitedDraws) player.nextAt += cfg.intervalSeconds;
+          if (!unlimitedDraws) player.nextAt += interval;
         }
         changed = true; revision++;
       }
@@ -101,7 +115,8 @@
     }
     function view(playerId) {
       if (!players[playerId]) return null;
-      const result = copy({ epoch, revision, playerId, phase, paused, ...players[playerId] });
+      const { nextAt, sequence, queue, selections } = players[playerId];
+      const result = copy({ epoch, revision, playerId, phase, paused, nextAt, sequence, queue, selections });
       // Compatibilité avec le composant existant : pending désigne uniquement la tête FIFO.
       return { ...result, pending: result.queue[0] || null, pendingCount: result.queue.length, publicPlayers: publicView() };
     }

@@ -18,7 +18,7 @@ d’occlusion des boutons du menu, recentrage et retour au passthrough.
 
 ## Décor en partie, sol et musique — 14 octobre 2026
 
-La musique de combat commence au lancement des 60 secondes de préparation,
+La musique de combat commence au lancement de la préparation,
 y compris pour l’invité réseau. Après placement, le nouveau panorama et le sol
 pavé apparaissent dès la préparation. Le placement/replacement montre toujours
 la vraie pièce. Les paramètres proposent **Voir ma pièce** puis **Afficher le
@@ -59,7 +59,7 @@ Toutes les fenêtres, y compris placement, manipulation, paramètres, réglages 
 
 ## Réglages de taille et replacement
 
-Les paramètres restent accessibles dès « Choisir une partie », depuis le choix des biomes, pendant la minute de préparation et pendant le combat. Un seul écran regroupe Agrandir/Réduire les fenêtres, Replacer le plateau, la taille du texte, les réglages individuels et les commandes existantes. Agrandir conserve les espaces entre fenêtres. Les limites restent dans Config.xr ; Réinitialiser restaure taille et disposition. Le menu lui-même peut être ajusté dans « Ajuster une fenêtre ».
+Les paramètres restent accessibles dès « Choisir une partie », depuis le choix des biomes, pendant la préparation et pendant le combat. Un seul écran regroupe Agrandir/Réduire les fenêtres, Replacer le plateau, la taille du texte, les réglages individuels et les commandes existantes. Agrandir conserve les espaces entre fenêtres. Les limites restent dans Config.xr ; Réinitialiser restaure taille et disposition. Le menu lui-même peut être ajusté dans « Ajuster une fenêtre ».
 
 Une gâchette gauche, une gâchette droite et A effectuent la même sélection au rayon. B annule un replacement en restaurant la pose précédente. Le temps de jeu garde son état : mettre en pause si souhaité avant de régler le plateau.
 

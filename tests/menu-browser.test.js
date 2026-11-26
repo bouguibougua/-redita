@@ -24,7 +24,9 @@ async function run() {
     assert.equal(await page.evaluate("Eredita.MenuScene.diagnostics.active"), true);
     await page.waitFor("document.querySelector('#menu-status').textContent.trim().length > 0");
     assert.equal(await page.evaluate("document.querySelector('#menu-enter-vr').disabled"), true, "Sans périphérique immersif, le menu VR reste indisponible");
-    assert.deepEqual(await page.evaluate("Array.from(document.querySelectorAll('#main-menu .main-menu-actions button'), b=>b.textContent.trim())"), ["JOUER", "LÉGENDES", "TUTORIEL", "RÉALITÉ MIXTE · QUEST 3"]);
+    // Libellés sans la pastille du nombre d’étoiles à ouvrir (un nouveau profil en a 100).
+    assert.deepEqual(await page.evaluate("Array.from(document.querySelectorAll('#main-menu .main-menu-actions button'), b=>{const c=b.cloneNode(true);c.querySelectorAll('[data-destiny-count]').forEach(n=>n.remove());return c.textContent.trim();})"), ["JOUER", "LÉGENDES", "ARBRE DE COMPÉTENCES", "ÉTOILE DU DESTIN", "RÉALITÉ MIXTE · QUEST 3"]);
+    assert.equal(await page.evaluate("document.querySelector('[data-destiny-count]').textContent"), "100", "Un nouveau profil commence avec 100 Étoiles du destin");
     assert.equal(await page.evaluate("Array.from(document.querySelectorAll('#main-menu img')).some(i=>i.src.endsWith('/-redita/assets/eredita-logo.png') && i.complete && i.naturalWidth>0)"), true);
     assert.ok(await page.evaluate("document.querySelector('.menu-logo').naturalWidth >= 2048"), "Le nouveau logo reste net à la taille du menu");
     const panorama = await fetch(new URL("assets/menu-360.png", staticSite.url));
@@ -57,8 +59,8 @@ async function run() {
     await page.waitFor("!Eredita.MenuScene.diagnostics.altarVisible");
 
     await page.click('[data-menu-screen="legends"]');
-    await page.waitFor("!!document.querySelector('.mythology-collection')");
-    assert.equal(await page.evaluate("document.querySelectorAll('.mythology-collection .mythology-card').length"), 16);
+    await page.waitFor("!!document.querySelector('.legend-library')");
+    assert.equal(await page.evaluate("document.querySelectorAll('.legend-library .legend-book').length"), 17);
     assert.equal(await page.evaluate('Eredita.CardGame'), undefined);
     await page.click("#menu-back");
     await page.waitFor("!document.querySelector('#main-menu').hidden");
@@ -88,7 +90,11 @@ async function run() {
     await page.waitFor("!Eredita.MenuScene.diagnostics.active");
 
     await loadMenu();
-    await page.click('[data-menu-screen="tutorial"]');
+    // Le tutoriel quitte le menu principal (remplacé par l’Étoile du destin) : il s’ouvre depuis l’armurerie.
+    assert.equal(await page.evaluate("document.querySelectorAll('#main-menu [data-menu-screen=\"tutorial\"]').length"), 0);
+    assert.equal(await page.evaluate("!!document.querySelector('#main-menu [data-menu-screen=\"stars\"]')"), true);
+    await page.click('[data-menu-screen="play"]');
+    await page.click('.play-lobby [data-menu-screen="tutorial"]');
     await page.waitFor("Eredita.Tutorial.active && Eredita.Tutorial.dialogueActive");
     assert.equal(await page.evaluate("Eredita.Network.mode"), "tutorial");
     assert.equal(await page.evaluate("document.querySelector('#main-menu').hidden"), true);
@@ -104,12 +110,24 @@ async function run() {
       fs.writeFileSync(path.join(process.env.EREDITA_MENU_PREVIEW_DIR, "menu-mobile.png"), Buffer.from(data, "base64"));
     }
     const mobileButtons = await page.evaluate("Array.from(document.querySelectorAll('#main-menu .main-menu-actions button'),b=>{const r=b.getBoundingClientRect();return {text:b.textContent.trim(),x:r.x,right:r.right,y:r.y,bottom:r.bottom,width:innerWidth,height:innerHeight};})");
-    assert.ok(mobileButtons.every((r) => r.x >= 0 && r.right <= r.width && r.y >= 0 && r.bottom <= r.height), `Les quatre entrées doivent rester visibles sur mobile : ${JSON.stringify(mobileButtons)}`);
+    assert.ok(mobileButtons.every((r) => r.x >= 0 && r.right <= r.width && r.y >= 0 && r.bottom <= r.height), `Les entrées doivent rester visibles sur mobile : ${JSON.stringify(mobileButtons)}`);
     await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await loadMenu();
     assert.equal(await page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"), true);
     assert.equal(await page.evaluate("document.querySelector('#menu-motion').getAttribute('aria-pressed')"), "true", "Le mouvement réduit suspend les animations");
+
+    await page.click('[data-menu-screen="competences"]');
+    await page.waitFor("location.pathname === '/-redita/competences.html' && document.readyState === 'complete'");
+    const loadedIcons = await page.evaluate(`Promise.all(Array.from(document.querySelectorAll('#tree .node image'), async icon => {
+      const image = new Image();
+      image.src = icon.getAttribute('href');
+      await image.decode();
+      return image.src;
+    }))`);
+    assert.equal(new Set(loadedIcons).size, 64);
+    await page.click("a.menu-back");
+    await page.waitFor("location.pathname === '/-redita/index.html' && !!window.Eredita?.Network");
 
     assert.deepEqual(page.errors, [], `Exceptions navigateur : ${JSON.stringify(page.errors)}`);
     assert.deepEqual(page.badResponses, [], `Ressources manquantes sous /-redita/ : ${page.badResponses.join(', ')}`);

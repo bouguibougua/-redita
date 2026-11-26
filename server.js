@@ -147,7 +147,7 @@ const server = http.createServer((request, response) => {
   catch (_) { response.writeHead(400).end("Adresse invalide"); return; }
   const filePath = path.resolve(root, `.${relative}`);
   const fromRoot = path.relative(root, filePath);
-  const publicPath = fromRoot === "index.html" || ["css", "js", "assets"].includes(fromRoot.split(path.sep)[0]);
+  const publicPath = ["index.html", "competences.html"].includes(fromRoot) || ["css", "js", "assets"].includes(fromRoot.split(path.sep)[0]);
   if (!publicPath || fromRoot.startsWith("..") || path.isAbsolute(fromRoot)) {
     response.writeHead(403).end("Interdit");
     return;
