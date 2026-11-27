@@ -318,9 +318,10 @@
       // v2 : étoile de métal brossé du logo. margin : l’image couvre 2 × rayon × margin.
       // Sans l’image, le jeu dessine le cristal lui-même.
       crystal: { src: "assets/generated/etoile-cristal-v2.webp", frames: 36, columns: 6, size: 448, margin: 1.08 },
-      // Outils de test (scénarios forcés, simulateur) : uniquement avec ?dev=etoiles sur ces hôtes.
-      // Vider la liste pour la version publique.
-      development: { urlFlag: "etoiles", allowedHosts: ["localhost", "127.0.0.1", ""] }
+      // Outils de test sur ces hôtes : touches de triche (C, P, R, E, L, M, A) et, avec ?dev=etoiles, scénarios et simulateur.
+      // Tout se joue en bac à sable (la sauvegarde ne change pas). « bouguibougua.github.io » : site GitHub Pages
+      // du concepteur, ajouté le 27 novembre 2026 pour les essais de son. Vider la liste pour la version publique.
+      development: { urlFlag: "etoiles", allowedHosts: ["localhost", "127.0.0.1", "", "bouguibougua.github.io"] }
     },
     // Effets des niveaux de légende : à définir par le concepteur, légende par légende.
     // Forme prévue : effects["u-mazzeru"] = { 2: { … }, 3: { … }, 4: { … } }. Aucun bonus n’est appliqué en partie.
