@@ -69,6 +69,7 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     // Ouverture terminée : le cristal attend une dernière touche, sans tirage, puis les étoiles le rejoignent et il explose.
     await phase('reveal');
     assert.equal(await p.evaluate(`${D}.exploded`), false, 'Le cristal n’explose pas tout seul');
+    assert.equal(await p.evaluate(`${D}.trembling`), true, 'L’étoile rouge tremble (adrénaline)');
     const historyBefore = await p.evaluate("Eredita.StarOpeningUI.diagnostics().attempts");
     await p.click('.destiny-star-hit'); await phase('distributing'); await p.waitFor(`${D}.exploded`, 30000);
     assert.equal(await p.evaluate(`${D}.attempts`), historyBefore, 'La dernière touche ne tire rien');
@@ -90,6 +91,7 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     const key = async letter => { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: letter, text: letter }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: letter }); };
     await key('p'); await phase('reveal');
     assert.equal(await p.evaluate(`${D}.rarity`), 1, 'Triche P : peu commune');
+    assert.equal(await p.evaluate(`${D}.trembling`), false, 'Seule l’étoile rouge tremble');
     await p.click('.destiny-star-hit'); await phase('done');
     // Touche pressée pendant une animation : elle n’est pas perdue, elle s’applique ensuite (ici R remplace L).
     await key('l'); await phase('appearing'); await key('r');

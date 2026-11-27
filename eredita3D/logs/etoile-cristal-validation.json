@@ -6,7 +6,7 @@
   "taille": "logo",
   "proportions": {
     "vertical": 1.0,
-    "horizontal": 0.84,
+    "horizontal": 1.0,
     "curve": 0.3,
     "girdle": 0.024,
     "rim_scale": 0.9,

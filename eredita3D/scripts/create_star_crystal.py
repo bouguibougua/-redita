@@ -25,7 +25,9 @@ args = parser.parse_args(argv)
 
 # ---- Proportions : identiques au cristal dessiné du jeu (js/star-opening-ui.js) ----
 R = 1.0      # branche verticale
-W = 0.78 if args.taille == "brillant" else 0.84  # branche horizontale (plus longue sur l’étoile du logo)
+# Branche horizontale : quatre branches identiques pour la taille « logo » (étoile parfaitement symétrique,
+# demande du concepteur du 27 novembre 2026) ; plus courte pour l’ancienne taille « brillant ».
+W = 0.78 if args.taille == "brillant" else 1.0
 K = 0.30     # courbure des côtés (points de contrôle à K × la pointe)
 D = 0.42     # bombé du cristal au centre (de chaque côté)
 TABLE = 0.2  # petite table plate au centre, qui accroche la lumière
@@ -167,7 +169,8 @@ def metal_material():
         if b is not None: links.new(b, node.inputs[1])
         elif value is not None: node.inputs[1].default_value = value
         return node.outputs[0]
-    vx, vz = .195, .2375; norm = (vx * vx + vz * vz) ** .5; vx, vz = vx / norm, vz / norm
+    # Creux : milieu de la courbe entre deux pointes, 0,2375 × (pointe A + pointe B) avec K = 0,3.
+    vx, vz = .2375 * W, .2375; norm = (vx * vx + vz * vz) ** .5; vx, vz = vx / norm, vz / norm
     ax, az = math("ABSOLUTE", sep.outputs["X"]), math("ABSOLUTE", sep.outputs["Z"])
     ridge = math("MINIMUM", ax, az)
     # Distance aux diagonales des creux : |x·vz − z·vx| en valeurs absolues (symétrie des quatre quadrants).
@@ -217,12 +220,6 @@ def studio():
     world = bpy.data.worlds.new("Ciel_cristal"); scene.world = world; world.use_nodes = True
     nodes, links = world.node_tree.nodes, world.node_tree.links
     background = nodes.get("Background")
-    coords = nodes.new("ShaderNodeTexCoord"); sep = nodes.new("ShaderNodeSeparateXYZ")
-    ramp = nodes.new("ShaderNodeMapRange"); ramp.inputs["From Min"].default_value = -1; ramp.inputs["From Max"].default_value = 1
-    ramp.inputs["To Min"].default_value = .05 if args.taille == "logo" else 0; ramp.inputs["To Max"].default_value = .45 if args.taille == "logo" else .32
-    links.new(coords.outputs["Generated"], sep.inputs[0]); links.new(sep.outputs["Z"], ramp.inputs["Value"])
-    links.new(ramp.outputs["Result"], background.inputs["Strength"])
-    background.inputs["Color"].default_value = (.85, .88, 1, 1)
     def area(name, location, energy, size, size_y=None):
         light = bpy.data.lights.new(name, "AREA"); light.energy = energy
         if size_y: light.shape = "RECTANGLE"; light.size = size; light.size_y = size_y
@@ -230,17 +227,27 @@ def studio():
         obj = bpy.data.objects.new(name, light); scene.collection.objects.link(obj); obj.location = location
         direction = -obj.location.normalized(); obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
         return obj
-    logo = args.taille == "logo"
-    area("Clé", (-3.0, -3.6, 3.8), 360 if logo else 520, 1.2)
-    area("Liseré droit", (4.2, 1.8, 1.2), 420 if logo else 900, .35, 4.5)
-    area("Liseré gauche", (-4.4, 2.2, -.8), 240 if logo else 420, .35, 4.5)
-    area("Bandeau haut", (.6, -1.6, 5.2), 140 if logo else 380, 4.0, .4)
-    area("Contre-jour", (0, 5, 0), 160 if logo else 300, 3.0)
     if args.taille == "logo":
-        # Le métal ne renvoie que ce qu’il reflète : lumières douces de face et par le bas, pour que les
-        # facettes tournées vers le sol restent ambrées au lieu de tomber dans le noir (comme sur le logo).
-        area("Face douce", (0, -6, .6), 260, 6.0)
-        area("Remplissage bas", (-.8, -3.5, -3.2), 110, 4.0)
+        # Éclairage symétrique (demande du 27 novembre 2026) : quatre lumières identiques à 90° les unes des autres,
+        # décalées de 30° autour de l’axe de la caméra. Chaque branche reçoit la même lumière : une facette claire,
+        # une facette plus sombre, comme un moulinet régulier. Ciel uniforme (pas de haut plus clair que le bas).
+        background.inputs["Color"].default_value = (.9, .9, .95, 1); background.inputs["Strength"].default_value = .16
+        for k in range(4):
+            angle = math.radians(30 + 90 * k)
+            area(f"Moulinet {k + 1}", (math.cos(angle) * 4.6, .9, math.sin(angle) * 4.6), 460, .6, 4.6)
+        area("Face douce", (0, -7, 0), 150, 6.0)
+        return
+    coords = nodes.new("ShaderNodeTexCoord"); sep = nodes.new("ShaderNodeSeparateXYZ")
+    ramp = nodes.new("ShaderNodeMapRange"); ramp.inputs["From Min"].default_value = -1; ramp.inputs["From Max"].default_value = 1
+    ramp.inputs["To Min"].default_value = 0; ramp.inputs["To Max"].default_value = .32
+    links.new(coords.outputs["Generated"], sep.inputs[0]); links.new(sep.outputs["Z"], ramp.inputs["Value"])
+    links.new(ramp.outputs["Result"], background.inputs["Strength"])
+    background.inputs["Color"].default_value = (.85, .88, 1, 1)
+    area("Clé", (-3.0, -3.6, 3.8), 520, 1.2)
+    area("Liseré droit", (4.2, 1.8, 1.2), 900, .35, 4.5)
+    area("Liseré gauche", (-4.4, 2.2, -.8), 420, .35, 4.5)
+    area("Bandeau haut", (.6, -1.6, 5.2), 380, 4.0, .4)
+    area("Contre-jour", (0, 5, 0), 300, 3.0)
 
 def camera():
     data = bpy.data.cameras.new("Camera"); data.type = "ORTHO"; data.ortho_scale = 2 * R * MARGIN

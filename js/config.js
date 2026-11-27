@@ -315,9 +315,10 @@
       // Synthèse sonore cristalline (aucun fichier son dédié n’existe) ; coupée avec la sourdine.
       sound: true,
       // Cristal rendu dans Blender (npm run assets:etoile) : demi-rotation en niveaux de gris, teintée en jeu.
-      // v2 : étoile de métal brossé du logo. margin : l’image couvre 2 × rayon × margin.
+      // v3 : étoile de métal brossé du logo, quatre branches identiques, éclairage symétrique.
+      // margin : l’image couvre 2 × rayon × margin.
       // Sans l’image, le jeu dessine le cristal lui-même.
-      crystal: { src: "assets/generated/etoile-cristal-v2.webp", frames: 36, columns: 6, size: 448, margin: 1.08 },
+      crystal: { src: "assets/generated/etoile-cristal-v3.webp", frames: 36, columns: 6, size: 448, margin: 1.08 },
       // Outils de test sur ces hôtes : touches de triche (C, P, R, E, L, M, A) et, avec ?dev=etoiles, scénarios et simulateur.
       // Tout se joue en bac à sable (la sauvegarde ne change pas). « bouguibougua.github.io » : site GitHub Pages
       // du concepteur, ajouté le 27 novembre 2026 pour les essais de son. Vider la liste pour la version publique.

@@ -116,7 +116,7 @@
   // Cristal dessiné (secours si l’image n’est pas chargée).
   const tipK = .3;
   function starPath(ctx, r) {
-    const tips = [[0, -r], [r * .78, 0], [0, r], [-r * .78, 0]];
+    const tips = [[0, -r], [r, 0], [0, r], [-r, 0]]; // quatre branches identiques
     ctx.beginPath(); ctx.moveTo(tips[0][0], tips[0][1]);
     for (let i = 0; i < 4; i += 1) {
       const a = tips[i], b = tips[(i + 1) % 4];
@@ -155,7 +155,7 @@
 
   // Fissures : lignes brisées partant du cœur vers les branches (unités : rayon de l’étoile).
   function makeCracks(count) {
-    const axes = [[0, -1], [.78, 0], [0, 1], [-.78, 0]];
+    const axes = [[0, -1], [1, 0], [0, 1], [-1, 0]];
     return Array.from({ length: count }, (_, index) => {
       const axis = axes[(index + Math.floor(Math.random() * 4)) % 4];
       let angle = Math.atan2(axis[1], axis[0]) + (Math.random() - .5) * .5;
@@ -323,7 +323,7 @@
     const ctx = canvas.getContext("2d");
 
     // ---- Scène ----
-    const freshMain = () => ({ rarity: 0, rgb: colorOf(0), targetRgb: colorOf(0), scale: 0, glow: 1, squash: 1, shake: 0, vibrate: 0, dim: 0, grey: 0, white: 0,
+    const freshMain = () => ({ rarity: 0, rgb: colorOf(0), targetRgb: colorOf(0), scale: 0, glow: 1, squash: 1, shake: 0, vibrate: 0, dim: 0, grey: 0, white: 0, adrenaline: 0, beat: 0,
       alpha: 1, dormant: false, yawOffset: 0 });
     const scene = {
       t: 0, w: 1, h: 1, dpr: 1, focus: 0, freeze: 0, shake: 0,
@@ -331,7 +331,7 @@
       orbiters: [], orbitPhase: 0, orbitSpeed: .55, darken: 0, flash: 0, flashRgb: WHITE,
       ambient: colorOf(0), ambientTarget: colorOf(0), particles: [], rings: [], waves: [], meteors: [], meteorTimer: 4,
       rays: { alpha: .12, speed: .06, angle: 0, count: 8 }, pillar: 0, pillarRgb: WHITE, ember: 0, crack: null, exploded: false, nova: 0, novaRgb: WHITE,
-      pointer: { x: 0, y: 0, tx: 0, ty: 0 }, hover: 0, hoverTarget: 0, sonar: 1.2, dustShown: 0, dustTarget: 0,
+      pointer: { x: 0, y: 0, tx: 0, ty: 0 }, hover: 0, hoverTarget: 0, sonar: 1.2, dustShown: 0, dustTarget: 0, heartbeat: 0,
       sky: Array.from({ length: 170 }, () => ({ x: Math.random(), y: Math.random() * .8, size: Math.random() * 1.3 + .3, phase: Math.random() * 6.3, speed: .6 + Math.random() * 1.6, depth: Math.random() })),
       motes: Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), speed: .006 + Math.random() * .02, size: .7 + Math.random() * 1.9, phase: Math.random() * 6.3, depth: Math.random() })),
       nebula: [{ x: .24, y: .3, r: .55, c: [74, 40, 132] }, { x: .8, y: .2, r: .42, c: [22, 64, 112] }, { x: .62, y: .78, r: .6, c: [96, 30, 84] }],
@@ -408,6 +408,8 @@
 
     // ---- Interface ----
     let phase = "boot", opening = null;
+    // Au repos, l’étoile reste presque de face (symétrique) : léger balancement et léger suivi du pointeur.
+    const restYaw = () => Math.sin(scene.t * .55) * .08 + scene.pointer.x * .18;
     function setPhase(next) {
       phase = next; root.dataset.phase = next; refreshHud();
       // Triche en attente : appliquée hors de la boucle d’animation (elle réinitialise la scène).
@@ -473,7 +475,7 @@
     function resetScene() {
       scene.orbiters = []; scene.particles = []; scene.rings = []; scene.waves = []; tweens.length = 0; tasks.length = 0;
       scene.darken = 0; scene.flash = 0; scene.orbitSpeed = .55; scene.focus = 0; scene.freeze = 0; scene.shake = 0;
-      scene.pillar = 0; scene.ember = 0; scene.crack = null; scene.exploded = false; scene.nova = 0; Object.assign(scene.rays, { alpha: .12, speed: .06, count: 8 });
+      scene.pillar = 0; scene.ember = 0; scene.crack = null; scene.exploded = false; scene.nova = 0; scene.heartbeat = 0; Object.assign(scene.rays, { alpha: .12, speed: .06, count: 8 });
       scene.main = freshMain();
       scene.ambientTarget = colorOf(0); ledger.replaceChildren(); final.hidden = true; final.replaceChildren();
       root.classList.remove("is-final", "is-mythic", "is-cinema");
@@ -515,7 +517,7 @@
       setPhase("appearing");
       const main = scene.main;
       // Reprend l’angle de l’étoile endormie (qui tournait lentement) pour éviter un saut.
-      if (main.dormant) main.yawOffset = scene.t * .35 - (Math.sin(scene.t * .55) * .2 + scene.pointer.x * .45);
+      if (main.dormant) main.yawOffset = scene.t * .35 - restYaw();
       main.dormant = false;
       tween(main, "scale", 0, 420, ease.inCubic); tween(main, "yawOffset", main.yawOffset + 2.4, 420, ease.inCubic);
       tween(scene, "darken", .5, 700); tween(scene.rays, "alpha", 0, 400);
@@ -821,6 +823,21 @@
       const hoverable = phase === "ready" || phase === "waiting" || phase === "reveal";
       // Cristal verrouillé : il palpite en attendant la dernière touche.
       if (phase === "reveal") main.glow = Math.max(main.glow, 1.45 + .4 * Math.sin(scene.t * 4.2));
+      // Adrénaline : dès que l’étoile est rouge, elle tremble sans arrêt, au rythme d’un cœur qui bat (double battement),
+      // jusqu’à son explosion. À chaque battement : léger gonflement, petite secousse, onde rouge, son en attente de la dernière touche.
+      const redCrystal = main.rarity === cfg.mythic.index && !scene.exploded && main.scale > .3;
+      main.adrenaline = 0; main.beat = 0;
+      if (redCrystal && !reduced.matches) {
+        const before = scene.heartbeat; scene.heartbeat += dt * 1.35;
+        if (Math.floor(scene.heartbeat) !== Math.floor(before)) {
+          const red = colorOf(cfg.mythic.index);
+          shake(.13); flash(red, .05); ring(lighten(red, .2), { width: 2, reach: 1.9, alpha: .5 });
+          if (phase === "reveal") chime("heartbeat");
+        }
+        const beat = scene.heartbeat % 1, spike = x => x >= 0 && x < .16 ? 1 - x / .16 : 0;
+        main.beat = Math.max(spike(beat), .7 * spike(beat - .24));
+        main.adrenaline = .45 + .55 * main.beat;
+      }
       scene.hover += ((hoverable ? scene.hoverTarget : 0) - scene.hover) * (1 - Math.exp(-realDt * 8));
       // Pulsations d’invitation autour de l’étoile endormie.
       if ((phase === "ready" || phase === "reveal") && !reduced.matches) {
@@ -1090,7 +1107,7 @@
       }
       // Étoiles en orbite (derrière), étoile principale, étoiles en orbite (devant), avec leurs traînées.
       const floating = Math.sin(scene.t * 1.3) * r * .045;
-      const jitter = main.vibrate * r * .06, tremble = Math.sin(scene.t * 70) * main.shake * r * .07;
+      const jitter = (main.vibrate + main.adrenaline * .55) * r * .06, tremble = Math.sin(scene.t * 70) * main.shake * r * .07;
       const mx = cx + tremble + (Math.random() - .5) * jitter, my = cy + floating + (Math.random() - .5) * jitter;
       const direction = Math.sign(scene.orbitSpeed) || 1, trailStep = .045 * Math.min(2.4, .6 + scene.orbitSpeed * .6);
       const orbitDraws = scene.orbiters.map(orbiter => {
@@ -1123,10 +1140,11 @@
       orbitDraws.filter(item => item.depth < 0).forEach(drawOrbiter);
       if (main.scale > .002) {
         const dormant = main.dormant ? .55 + .2 * Math.sin(scene.t * 1.6) : 1;
-        const yaw = main.dormant ? scene.t * .35 : Math.sin(scene.t * .55) * .2 + scene.pointer.x * .45 + main.yawOffset;
+        const yaw = main.dormant ? scene.t * .35 : restYaw() + main.yawOffset;
         const rgb = main.grey > 0 ? mixRgb(main.rgb, [128, 126, 136], main.grey) : main.rgb;
-        drawStar(ctx, mx, my, r * main.scale * main.squash * (1 + scene.hover * .05), rgb, {
-          glow: (main.glow + scene.hover * .5) * (1 - main.dim * .55) * dormant, rotation: Math.sin(scene.t * .7) * .035 + scene.pointer.x * .04, time: scene.t, yaw,
+        drawStar(ctx, mx, my, r * main.scale * main.squash * (1 + scene.hover * .05) * (1 + main.beat * .06), rgb, {
+          glow: (main.glow + scene.hover * .5 + main.beat * .8) * (1 - main.dim * .55) * dormant,
+          rotation: Math.sin(scene.t * .7) * .035 + scene.pointer.x * .04 + (Math.random() - .5) * .05 * main.adrenaline, time: scene.t, yaw,
           alpha: main.dormant ? .85 : 1, flare: main.dormant ? .5 : 1 + main.rarity * .12, white: main.white, crack: scene.crack, dpr: scene.dpr
         });
       }
@@ -1248,7 +1266,7 @@
       playScenario, cheat,
       diagnostics: () => ({ phase, rarity: scene.main.rarity, attempts: opening?.attempts ?? null, orbiters: scene.orbiters.length,
         orbitersJoining: scene.orbiters.filter(orbiter => orbiter.join).length, dustShown: Math.round(scene.dustShown), sandbox: profile.sandbox,
-        finalVisible: !final.hidden, development: Boolean(dev), particles: scene.particles.length, crystal: crystal.ready, exploded: scene.exploded })
+        finalVisible: !final.hidden, development: Boolean(dev), particles: scene.particles.length, crystal: crystal.ready, exploded: scene.exploded, trembling: scene.main.adrenaline > 0 })
     };
     current = instance;
     return instance;
