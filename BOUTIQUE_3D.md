@@ -1,57 +1,8 @@
-# Boutique 3D immersive — suivi et analyse
+je te donne l'accord# Boutique 3D immersive — suivi et analyse
 
-Dernière mise à jour : 18 novembre 2026. Référence de départ du 16 novembre : commit `1a433d2`.
+Date : 16 novembre 2026. Référence de départ : commit `1a433d2`.
 
-**Construction autorisée par le concepteur (« je te donne l’accord »), puis poursuivie à sa demande.**
-La scène PC, les objets indépendants, la pancarte VINDUTU, les interactions, la progression
-et les confirmations économiques sont implémentés. La réorganisation du panneau
-principal et l’intégration du même étal dans WebXR restent les lots suivants.
-
-## Livraison actuelle — état du code
-
-- `js/shop-scene.js` gère la caméra fixe, les 22 articles, le décor en volume,
-  les zones rectangulaires invisibles, les articles verrouillés et les mouvements réduits.
-  La zone de sélection est calculée à partir du modèle au repos. Si deux zones
-  se recouvrent, celle de l’article le plus proche de la caméra a la priorité.
-- Les modèles de la refonte sont dans `assets/models/shop/v2/`. Le fichier
-  `assets/models/shop/collier.glb` est la version optimisée du collier fourni
-  qui représente le chien. Le sanglier reste une tête murale.
-- La barque agrandie est placée plus bas devant la table inclinée de la
-  Boucherie. Les deux pièges sont plus grands et décalés à droite. Le cochon
-  est devant la vache. Les enseignes affichent Bergerie, Artisanal et Boucherie.
-- Au survol, l’article s’éclaire, grossit, avance et s’incline suivant le
-  pointeur, puis revient au repos. Les conditions d’achat s’appliquent.
-- Pancarte locale en bois avec inscription exacte VINDUTU. Usure diffuse et discrète
-  du support après épuisement ; emplacement et autres marchandises conservés.
-- Pierre → Bronze → Fer et Cuir → Mailles → Fer obligatoires, indépendants, prix/bonus
-  conservés, héritage des habitants actuels/futurs et anciens états équipés préservés.
-  `bois` reste une clé de compatibilité, affichée Pierre.
-- `js/shop-transactions.js` : reçus identifiés, déduplication pendant la partie, montant
-  exact de la transaction et retour sonore après validation. L’invité attend l’hôte ;
-  un refus ou une répétition réseau ne rejoue pas le son et ne débite pas l’or.
-- Son fourni copié dans `assets/audio/interface/shop-purchase.mp3` ; vente plus discrète,
-  muet respecté. Les devis et commandes sont communs aux interfaces PC et XR existantes.
-- Village détruit : ouverture refusée, transactions bloquées. Chronomètre et simulation
-  continuent ; rendu du plateau PC suspendu derrière la boutique pour limiter le GPU.
-- Un seul renderer boutique, limité à 30 images/s et DPR 1,5, ombres statiques 2 048,
-  géométries fusionnées par matériau à l’intérieur des articles. Arrêt du rendu quand
-  fermé ou en Gestion ; repli illustré si WebGL échoue. Aucune mesure matérielle Quest.
-
-### Coût du lot initial — historique
-
-| Étape | Tâche | Crédits |
-| --- | --- | ---: |
-| `text_to_model`, P1, pancarte texturée PBR | `001e493d-4946-427e-8fe5-7fcda7167f0b` | **40** |
-| Optimisation locale Blender, textures 512 | Sans tâche Tripo | 0 |
-| **Total** | Une seule génération, aucun reroll | **40** |
-
-CLI 0.7.2 installée avec l’accord reçu, sous `/Users/robin/.local` ; `doctor` et dry-run
-réussis avant génération. Métadonnées du coût dans
-`assets/shop/tripo-out/vindutu-sign-001e493d/task.json`.
-
-Les sections d’audit ci-dessous décrivent le point de départ du lot 1 ; elles sont
-conservées pour expliquer les choix. La section finale « Refonte de tous les modèles
-et survol vidéo » décrit la dernière livraison et ses 800 crédits facturés.
+**Lot 1 réalisé. Lots 2 à 10 non commencés, en attente de validation conformément au cahier des charges fourni.** Ce document est un plan de réalisation : les comportements proposés ci-dessous ne sont pas encore dans le jeu. Aucun code de gameplay, modèle ou fichier audio du jeu n'a été modifié lors de cette analyse. Aucune génération Tripo facturée.
 
 ## Demande et références examinées
 
@@ -63,7 +14,7 @@ et survol vidéo » décrit la dernière livraison et ses 800 crédits facturés
 
 L'image contient une infobulle avec prix et bouton « Acheter ». Le texte demande explicitement **aucune infobulle**, aucun prix sur les objets et un achat direct : ces instructions textuelles priment sur ce détail de l'image. Le mode Simplifié possède déjà deux villages par joueur ; conserver aussi les quatre villages du Classique et du tutoriel, sans les supprimer.
 
-## État initial — audit du lot 1
+## État actuel
 
 | Élément | Constat dans le code |
 | --- | --- |
@@ -89,7 +40,7 @@ Prix ci-dessous relevés dans `js/config.js`, avec les statuts provisoires déj�
 | Article | Prix en or | Condition et comportement actuels |
 | --- | ---: | --- |
 | Chèvre / cochon / vache | 50 / 65 / 90 | Bergerie T1 ; un animal par achat. Enclos vivant compatible choisi aléatoirement, sinon slot libre compatible. Achats répétables. |
-| Âne | 150 | Bergerie T2. Attribution automatique dans le village à un agriculteur puis à un berger disponible. L’âne attend à la base si personne ne peut le recevoir. |
+| Âne | 150 | Bergerie T2 ; habitant choisi, non engagé, n'ayant pas déjà un âne. Attaché à cet habitant, pas une unité à placer. |
 | Chien / sanglier | 120 / 180 | Bergerie T3 ; compagnons répétables conservés dans le village avant ordre. |
 | Outils bois / bronze / fer | 150 / 250 / 400 | Artisanat T1 / T2 / T3 ; +5 / +10 / +20 dégâts. Bois : +20 % vitesse de production ; bronze/fer : +30 % / +50 % rendement. |
 | Armures cuir / maille / fer | 150 / 250 / 400 | Artisanat T1 / T2 / T3 ; +15 / +35 / +50 PV. Filière indépendante des outils. |
@@ -102,7 +53,7 @@ Ventes exactes ×10 / ×100 / ×1000 : blé 1, châtaigne 1,5, raisin 1,5, viand
 
 Les devis refusent notamment pause, partie inactive, village détruit, manque d'or et prérequis absents. Certains refusent aussi le terrain brûlé ; conserver les distinctions actuelles, sans uniformisation arbitraire.
 
-### Changements identifiés au lot 1 — maintenant appliqués
+### Changements demandés, à appliquer après validation du lot 1
 
 1. **Pierre T1 remplace l'appellation et l'apparence Bois T1** dans la nouvelle demande. Conserver prix et bonus du T1 existant, sans ajouter de ressource pierre. Une clé technique historique `bois` peut rester temporairement pour la compatibilité ; harmoniser les libellés, les rendus et le GDD lors du lot Progression.
 2. **Achats T1 → T2 → T3 obligatoires**, indépendamment pour outils et armures, en plus des bâtiments requis. Contrôle dans `Equipment.quote/buy`, partagé par PC, XR, IA et commandes de l'invité. Les tests qui achètent directement un tier supérieur devront être adaptés. Conserver les équipements des états déjà existants, sans inventer des achats ni prélever rétroactivement de l'or.
@@ -172,7 +123,7 @@ Préfixe artistique commun aux prompts : « Stylized Corsican medieval market pr
 
 Âne, chien, sanglier : commencer avec leurs modèles procéduraux existants. Leur amélioration Tripo est une option ultérieure à comparer au rendu, pas une régénération automatique. Barque, chèvre, cochon, vache : aucun prompt de régénération nécessaire.
 
-### Pancarte Tripo — constat initial et plan préparatoire (historique)
+### Pancarte Tripo — état réel et plan préparatoire
 
 - Le connecteur Tripo expose génération, consultation/attente des tâches, historique et solde. Consultation du solde réussie : **960 crédits**, **0 gelé** au moment de l'analyse. Cela vérifie l'accès au compte, pas une génération ni une identité de titulaire.
 - La commande `tripo` est introuvable dans le terminal de cette session. Aucun paquet installé. Le connecteur MCP est néanmoins accessible ; son outil de génération n'expose pas le budget de faces ni le mode dry-run.
@@ -231,15 +182,15 @@ Ordre proposé au lot 7 :
 | Lot | Statut | Résultat attendu |
 | --- | --- | --- |
 | 1 — Analyse | **Réalisé** | Présent document, inventaire, règles/écarts, références, vérifications initiales. |
-| 2 — Scène | Implémenté PC | Étal 3D, caméra, cadrage, décor et emplacements indépendants ; comparer une capture à la référence, tête de l'âne visible. |
-| 3 — Assets | Implémenté, finition artistique possible | Réutiliser barque/animaux, produire la pancarte Tripo suivant plan accepté ; intégrer les modèles indépendants manquants, mesurer poids/triangles. |
-| 4 — Interactions | Implémenté PC | Raycast PC, contour de silhouette, mouvement doux, état verrouillé, clavier ; zéro infobulle. |
-| 5 — Économie | Implémenté | Devis/actions communs, ventes exactes, état autoritaire, feedback et transactions identifiées. |
-| 6 — Progression | Implémenté et testé | Pierre → bronze → fer, cuir → maille → fer ; actuels/futurs, pas de cumul, VINDUTU par village. |
+| 2 — Scène | À valider | Étal 3D, caméra, cadrage, décor et emplacements indépendants ; comparer une capture à la référence, tête de l'âne visible. |
+| 3 — Assets | À faire | Réutiliser barque/animaux, produire la pancarte Tripo suivant plan accepté ; intégrer les modèles indépendants manquants, mesurer poids/triangles. |
+| 4 — Interactions | À faire | Raycast PC, contour de silhouette, mouvement doux, état verrouillé, clavier ; zéro infobulle. |
+| 5 — Économie | À faire | Devis/actions communs, ventes exactes, état autoritaire, feedback et transactions identifiées. |
+| 6 — Progression | À faire | Pierre → bronze → fer, cuir → maille → fer ; actuels/futurs, pas de cumul, VINDUTU par village. |
 | 7 — Interface | À faire | Déplacement des fonctions de parcelles avant retrait du panneau ; compagnons sous Légende ; accès Voilier et Âne conservés. |
-| 8 — Ambiance | Implémenté PC | Son MP3 confirmé, respiration/vent/poussière sobres, réglages son et mouvements réduits. |
-| 9 — PC et VR | PC implémenté ; nouvel étal XR à faire | Même scène/catalogue, pointage et gâchette, lisibilité, optimisation ; validation physique Quest distincte des tests simulés. |
-| 10 — Régression | Moteur et boutique PC validés ; futurs lots à revalider | Transactions, village détruit pendant achat, double événement, changement de village, multijoueur, économie en arrière-plan, interfaces. |
+| 8 — Ambiance | À faire | Son MP3 confirmé, respiration/vent/poussière sobres, réglages son et mouvements réduits. |
+| 9 — PC et VR | À faire | Même scène/catalogue, pointage et gâchette, lisibilité, optimisation ; validation physique Quest distincte des tests simulés. |
+| 10 — Régression | À faire | Transactions, village détruit pendant achat, double événement, changement de village, multijoueur, économie en arrière-plan, interfaces. |
 
 Les lots peuvent partager de petites fondations, mais chaque livraison reste testable. La génération de tous les assets du tableau n'est ni nécessaire ni autorisée comme dépense automatique par ce plan.
 
@@ -254,138 +205,6 @@ Commande : `npm run test:shop` sur le code existant, avant toute modification de
 - Lecture GLB effectuée pour les 56 modèles et inventaire détaillé des sources utiles ci-dessus. Pas de certification visuelle de chaque modèle.
 - Vidéo et audio accessibles, métadonnées lisibles. Connecteur Tripo joignable. Aucun test de génération ni test physique Quest effectué.
 
-## Vérifications de la construction
+## Prochaine validation
 
-- `npm test` : réussi après mise à jour du libellé Pierre dans l’attendu du catalogue.
-- Tests équipements : progression, paiement unique, remplacements, blessures, exclusions,
-  habitants futurs, isolation des villages et snapshots réussis.
-- `tests/shop-transactions.test.js` : réussi ; deux contextes moteur distincts hôte/invité,
-  refus, son confirmé, commandes dupliquées, journal limité et déduplication persistante.
-- `tests/network-server.test.js` : réussi ; le relais WebSocket conserve le commandId.
-- `tests/audio-browser.test.js` : réussi ; sons existants, retours sans doublon et sourdine.
-  Le nouveau son boutique est contrôlé séparément par la suite 3D et les reçus moteur.
-- `tests/illustrated-shop-browser.test.js` : réussi avec la vue de repli explicitement
-  choisie. L’ancien contrôle fragile de l’animation d’or utilise maintenant un observateur
-  installé avant le clic, pour ne pas rater un effet de 1,2 s entre deux échanges CDP.
-- `tests/shop3d-browser.test.js` : réussi après stabilisation du pointage pendant le
-  survol et correction des coordonnées du test (pixels entiers, comme les événements
-  click du navigateur). Modèles sans erreur, raycast, VINDUTU, son confirmé, progression,
-  stocks locaux, trois filets, pièges inactifs, ventes, refus, destruction, chronomètre,
-  réouverture, trois dimensions de fenêtre et repli WebGL validés.
-- Captures : `eredita3D/previews/shop/boutique-3d.png` et
-  `eredita3D/previews/shop/boutique-3d-vindutu.png`, ainsi que les formats 844×390 et 390×844.
-  La tête de l’âne et les deux noms de pièges restent visibles.
-- La vérification hôte/invité utilise deux contextes moteur et un test du relais
-  WebSocket ; aucune partie réelle à deux joueurs ni session matérielle Quest annoncée.
-
-## Suite prévue
-
-1. Lot 7 : rendre toutes les commandes de parcelles accessibles depuis la carte, puis
-   retirer le panneau décrit et installer les compagnons sous Légende.
-2. Lot 9 : exposer le même étal dans la scène WebXR existante, avec pointage/gâchette,
-   navigation et lisibilité adaptées. Conserver les commandes économiques communes.
-3. Fin du lot 10 : régression de ces nouveaux accès et vérification physique Quest 3.
-
-L’accord de construction est déjà reçu ; aucune nouvelle validation du lot 1 n’est requise.
-
-
-## Passe visuelle — 17 novembre 2026
-
-Demande actuelle : améliorer fortement les textures et le décor de la boutique,
-retirer le voilier, utiliser Tripo lorsque pertinent.
-
-### Réalisé
-
-- Nouveau module `js/shop-materials.js` : 7 familles PBR avec normales/rugosité,
-  textures partagées 512/1024 px, filtrage anisotrope. Cuir/lin/osier réutilisés du
-  projet ; bois/pierre/métal/terre cuite générés localement, sans dépendance ajoutée.
-- Maçonnerie irrégulière, présentoir central en châtaignier, bois orienté selon
-  les pièces, arêtes adoucies, tuiles canal, lanternes et rambardes cloutées.
-- Lin plissé et bordures, feuillage affiné, éclairage chaud, réflexion locale
-  pour les métaux ; géométrie de décor fusionnée par matériau.
-- Cuir grainé, armures cintrées, mailles affinées, collier cousu, paniers tressés,
-  blé plus fin, peau des fruits, écailles, veinures de viande et cruches de lait.
-- Nouveaux âne/sanglier Tripo indépendants, PBR 1024, 4 698/4 938 triangles.
-- Interface brun encre/lin/laiton, onglets sobres, ventes lisibles, contour clavier.
-- Voilier retiré du sélecteur, de la scène et du catalogue commun (Gestion/XR compris).
-  La barque reste disponible ; les anciens états et leur transport sont lisibles.
-- `GAME_DESIGN.md` synchronisé sur ce retrait du catalogue et la présentation.
-
-### Tripo — dépenses réelles
-
-1. `text_to_model` âne — `672760ed-f236-410c-9d7e-eeb4346ebe48` : **40 crédits**.
-2. `text_to_model` sanglier — `b8ef5922-5dc4-4265-b133-a6a1a30c568b` : **40 crédits**.
-
-**Total : 80 crédits ; solde après ces tâches : 840 crédits.**
-P1 (`P1-20260311`), une génération par animal, aucun nouvel essai ni conversion
-payante. Textures optimisées localement avec Blender. Détails dans
-`assets/models/shop/README.md`.
-
-### Vérifications et limites
-
-- `npm test` réussi, après adaptation de l’attendu du catalogue sans Voilier.
-- Test navigateur illustré réussi : achats souris/clavier, ventes, refus,
-  stocks locaux, Gestion sans Voilier et trois formats.
-- Tests 3D exécutés sur le navigateur local : import des modèles et textures,
-  pointage, achats, VINDUTU, villages, filets, ventes, temps réel et repli WebGL.
-- Pas de nouvelle validation physique Quest 3 ; le nouvel étal 3D reste la vue PC.
-- Les fonctionnalités des lots 7/9 listées plus haut ne font pas partie de cette
-  passe esthétique. Les prix, bonus et conditions d’achat ne changent pas.
-
-
-## Refonte de tous les modèles et survol vidéo — 17 novembre 2026
-
-### Demande du concepteur
-
-Refaire tous les modèles de la boutique sauf l’âne et la barque ; reproduire
-le survol de `IMG_9788.MOV`. Précision ultérieure : le sanglier doit être
-uniquement sa tête sur le mur. Budget Tripo de 800 crédits accepté explicitement.
-La vidéo est une référence visuelle, pas une source de règles de gameplay.
-
-### Réalisé
-
-- 20 nouveaux modèles PBR indépendants : chien, tête murale de sanglier, vache,
-  chèvre, cochon, trois paires d’armes/outils, trois armures, filet, deux pièges
-  et six paniers de ressources. Sources/GLB optimisés/reçus conservés.
-- L’âne et la barque sont identiques à leurs fichiers précédents (SHA-256 contrôlés).
-- Le modèle de secours du sanglier représente lui aussi une tête seule pendant
-  le chargement ou si le fichier GLB est indisponible.
-- Décor et pancartes reconstruits dans `js/shop-decor.js` : charpente chevillée,
-  moellons, trois présentoirs en retrait, couverture, toiles, comptoir, enclos,
-  étagères, lanternes et feuilles d’olivier. Pancarte VINDUTU locale, texte exact.
-- Survol dans `js/shop-hover.js` : agrandissement, déplacement en profondeur,
-  inclinaison X/Y selon le curseur, interpolation à l’entrée/sortie, contour
-  ivoire et doré à épaisseur constante en pixels. Aucun déplacement du décor.
-- Le pointeur est actualisé au sein du même objet. Le raycast neutralise
-  temporairement les transformations de survol pour éviter les cibles fuyantes.
-- Le survol concerne chaque article visible, y compris articles verrouillés
-  et pièges inactifs ; ils ne deviennent pas achetables. Les paniers réagissent
-  également depuis leurs boutons de vente et au clavier. Les objets vendus
-  ne peuvent plus être survolés. Le mode mouvements réduits conserve le contour.
-- Filet : retrait local du fond gris généré et reconstruction de vraies cordes
-  croisées avec des nœuds en volume, pour des mailles ouvertes. 7 762 triangles
-  après cette retouche, sans relance Tripo ni autre coût.
-
-### Coût
-
-**800 crédits réels : 20 générations × 40 crédits. Solde restant vérifié : 40.**
-Chaque tâche et son montant figurent dans `assets/models/shop/v2/README.md` et
-`BOUTIQUE_MODELES_PLAN.md`. Aucun crédit pour la reconstruction locale, le
-survol, l’optimisation des textures ou les tests.
-
-### Vérifications — 18 novembre 2026
-
-- `npm test` : réussi, simulation et transactions communes.
-- `npm run test:shop` : réussi, ventes, stocks, réseau, interface illustrée et 3D.
-- `npm run test:shop3d` : réussi après les dernières retouches ; import des 22
-  modèles, achat à la souris, VINDUTU, villages indépendants, filets, ventes,
-  refus, simulation continue, affichage mobile, réouverture et repli WebGL.
-- `npm run test:shop-hover` : réussi ; les 22 silhouettes, agrandissement,
-  profondeur, suivi du curseur, retour au repos, paniers, refus d’achat verrouillé,
-  décor fixe et mouvements réduits sont contrôlés. Une exécution a expiré sur
-  une commande CDP ; la relance complète a réussi.
-- Contrôle visuel des captures `eredita3D/previews/shop/boutique-3d.png`,
-  `boutique-hover-cuir.png`, `boutique-3d-vindutu.png` et des formats mobiles.
-  Empreintes de l’âne et de la barque vérifiées ; `git diff --check` réussi.
-- Les limites XR matérielles décrites plus haut restent applicables : aucune
-  validation physique Quest 3 n’a été faite dans cette passe.
+Valider le passage à la construction de la scène 3D selon ce plan. Le cahier des charges impose : « Commencer uniquement par le Lot 1 » et « Attendre ma validation avant les modifications importantes ». La pancarte sera préparée avec Tripo ; le parcours CLI précis et son éventuelle installation doivent être validés avant une génération facturée.
