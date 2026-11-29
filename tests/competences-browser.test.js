@@ -52,10 +52,15 @@ async function run() {
     assert.deepEqual((await getSave()).banks, [0, 300, 0, 0]);
     await page.click(selector("0-0"));
     assert.equal((await getSave()).levels["0-0"], 2);
-    await move('.popup-actions [data-action="buy"]');
-    await delay(350);
-    assert.equal(await page.evaluate("document.querySelector('#skill-popup').classList.contains('is-visible')"), true);
-    await page.click('.popup-actions [data-action="buy"]');
+    assert.equal(await page.evaluate(`(() => {
+      const p = document.getElementById("skill-popup").getBoundingClientRect();
+      const n = document.querySelector('[data-id="0-0"] .frame').getBoundingClientRect();
+      return p.right <= n.left || p.left >= n.right || p.bottom <= n.top || p.top >= n.bottom;
+    })()`), true, "la fiche ne recouvre pas la compétence survolée");
+    await page.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 });
+    await delay(50);
+    assert.equal(await page.evaluate("document.querySelector('#skill-popup').classList.contains('is-visible')"), false);
+    await page.click(selector("0-0"));
     assert.equal((await getSave()).levels["0-0"], 3);
     assert.equal(await page.evaluate("getComputedStyle(document.querySelector('[data-id=\"0-0\"] .primary-star')).visibility"), "visible");
     assert.match(await page.evaluate("document.getElementById('skill-popup').textContent"), /Niveau maximum/);
@@ -114,15 +119,31 @@ async function run() {
     await page.click(selector("0-0"));
     assert.equal((await getSave()).levels["0-0"], 2);
     assert.equal((await getSave()).equipped.length, 32);
+    // Retirer 1-0 retire aussi en cascade 1-15, qui exige les 15 autres compétences de la branche.
+    const capstoneRefund = await page.evaluate(`competenceSkills.find(s => s.id === "1-15").prices[0]`);
     await rightClick(selector("1-0"));
-    assert.equal((await getSave()).equipped.length, 31);
-    assert.deepEqual((await getSave()).banks, [0, 25, 0, 0]);
+    assert.equal((await getSave()).levels["1-15"], undefined);
+    assert.equal((await getSave()).equipped.length, 30);
+    assert.deepEqual((await getSave()).banks, [0, 25 + capstoneRefund, 0, 0]);
     await page.click(selector("2-0"));
     assert.equal((await getSave()).levels["2-0"], 1);
     assert.ok((await getSave()).equipped.includes("2-0"));
-    assert.equal((await getSave()).equipped.length, 32);
+    assert.equal((await getSave()).equipped.length, 31);
     assert.equal((await getSave()).neutral, 0);
-    assert.deepEqual((await getSave()).banks, [0, 25, 0, 0]);
+    assert.deepEqual((await getSave()).banks, [0, 25 + capstoneRefund, 0, 0]);
+
+    // Retrait en cascade : sans 0-0, la grande 0-3 n'a plus deux petites compétences,
+    // puis 0-4 perd la grande compétence précédente. 0-1 reste, son chemin est valide.
+    await setSave({ neutral: 0, banks: [0, 0, 0, 0], levels: { "0-0": 1, "0-1": 1, "0-3": 1, "0-4": 2 },
+      equipped: ["0-0", "0-1", "0-3", "0-4"] });
+    await reload();
+    await rightClick(selector("0-0"));
+    assert.deepEqual((await getSave()).levels, { "0-1": 1 });
+    assert.deepEqual((await getSave()).equipped, ["0-1"]);
+    assert.equal((await getSave()).banks[0], await page.evaluate(`(() => {
+      const p = id => competenceSkills.find(s => s.id === id).prices;
+      return p("0-0")[0] + p("0-3")[0] + p("0-4")[0] + p("0-4")[1];
+    })()`));
 
     await setSave({ neutral: 50, banks: [0, 0, 0, 0], equipped: [], levels: { "0-0": 1 } });
     await reload();

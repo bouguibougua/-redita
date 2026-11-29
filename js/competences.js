@@ -83,8 +83,28 @@
     } else {
       delete state.levels[skill.id];
       state.equipped = state.equipped.filter(id => id !== skill.id);
+      removeOrphans();
     }
     updateProgress();
+  }
+
+  // Après le retour d'une compétence au niveau zéro, l'arbre vérifie que chaque
+  // compétence débloquée a toujours un chemin valide. Sinon, elle est retirée
+  // entièrement et chacun de ses niveaux est remboursé dans la réserve de sa branche.
+  // On recommence jusqu'à ce que plus rien ne change (effet en cascade).
+  function removeOrphans() {
+    let removed;
+    do {
+      removed = false;
+      for (const skill of competenceSkills) {
+        const rank = level(skill.id);
+        if (!rank || !requirement(skill)) continue;
+        for (let i = 0; i < rank; i++) state.banks[skill.branch] += skill.prices[i];
+        delete state.levels[skill.id];
+        state.equipped = state.equipped.filter(id => id !== skill.id);
+        removed = true;
+      }
+    } while (removed);
   }
 
   function updateProgress() {
@@ -258,7 +278,6 @@
     const rightEdge = leftEdge + (view?.width ?? document.documentElement.clientWidth);
     const bottomEdge = topEdge + (view?.height ?? window.innerHeight);
     const margin = 8;
-    const gap = 9;
     if (box.right < Math.max(leftEdge, visible.left) || box.left > Math.min(visible.right, rightEdge) ||
         box.bottom < topEdge || box.top > bottomEdge) {
       closePopup();
@@ -271,23 +290,16 @@
     popup.style.maxWidth = Math.max(0, rightEdge - leftEdge - 2 * margin) + "px";
     const width = popup.offsetWidth;
     const height = popup.offsetHeight;
-    const maxLeft = rightEdge - margin - width;
-    const maxTop = bottomEdge - margin - height;
-    const right = box.right + gap;
-    const left = box.left - gap - width;
-    const bottom = box.bottom + gap;
-    const top = box.top - gap - height;
-    const centerX = (box.left + box.right - width) / 2;
+    // La fiche se colle juste à côté de la compétence (peu de déplacement des yeux),
+    // du côté qui a le plus de place, sans jamais recouvrir la compétence survolée.
+    const gap = 12;
+    const roomRight = rightEdge - box.right;
+    const roomLeft = box.left - leftEdge;
+    const x = roomRight >= width + gap + margin || roomRight >= roomLeft
+      ? Math.min(box.right + gap, rightEdge - margin - width)
+      : Math.max(leftEdge + margin, box.left - gap - width);
     const centerY = (box.top + box.bottom - height) / 2;
-    const candidates = [[right, centerY], [left, centerY], [centerX, bottom], [centerX, top]]
-      .map(([x, y]) => [Math.max(leftEdge + margin, Math.min(x, maxLeft)), Math.max(minTop, Math.min(y, maxTop))]);
-    const frames = [...tree.querySelectorAll(".frame")].map(frame => frame.getBoundingClientRect());
-    function coveredArea([x, y]) {
-      const overlap = rect => Math.max(0, Math.min(x + width, rect.right) - Math.max(x, rect.left)) *
-        Math.max(0, Math.min(y + height, rect.bottom) - Math.max(y, rect.top));
-      return overlap(box) * 100 + frames.reduce((area, rect) => area + overlap(rect), 0);
-    }
-    const [x, y] = candidates.reduce((best, candidate) => coveredArea(candidate) < coveredArea(best) ? candidate : best);
+    const y = Math.max(minTop, Math.min(centerY, bottomEdge - margin - height));
     popup.style.left = x + "px";
     popup.style.top = y + "px";
   }
@@ -338,16 +350,22 @@
     const node = nodeAt(event.target);
     if (!node || node !== anchor || event.pointerType === "touch" || nodeAt(event.relatedTarget) === node) return;
     hovering = false;
-    scheduleClose();
+    // Survol à la souris : la fiche disparaît dès que le curseur quitte la compétence.
+    if (!sticky && !popup.contains(document.activeElement)) closePopup();
   });
-  popup.addEventListener("pointerenter", () => { hovering = true; clearTimeout(closeTimer); });
+  popup.addEventListener("pointerenter", () => { if (anchor) { hovering = true; clearTimeout(closeTimer); } });
   popup.addEventListener("pointerleave", () => { hovering = false; scheduleClose(); });
   tree.addEventListener("click", event => {
     const node = nodeAt(event.target);
     if (!node) return;
     const skill = skills.get(node.dataset.id);
     const touch = event.pointerType === "touch" || event.sourceCapabilities?.firesTouchEvents;
-    if (!touch) buy(skill);
+    // La fiche se ferme au départ de la souris : le clic équipe aussi une compétence
+    // déjà débloquée qu'on ne peut plus améliorer (ex. niveau 3 déséquipée).
+    if (!touch) {
+      if (canBuy(skill)) buy(skill);
+      else if (equip(skill)) updateProgress();
+    }
     if (anchor !== node || touch) showPopup(node, touch);
   });
   tree.addEventListener("contextmenu", event => {

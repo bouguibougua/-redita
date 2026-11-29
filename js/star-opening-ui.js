@@ -291,6 +291,7 @@
   function mount(host) {
     const cfg = Core().normalizeConfig(E.Config.starOpening);
     const rarityById = Object.fromEntries(cfg.rarities.map(rarity => [rarity.id, rarity]));
+    const mentions = { new: "Nouvelle légende", level: "Niveau supérieur", copy: "Exemplaire supplémentaire" };
     const colorOf = index => hex(cfg.rarities[index].color);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const pace = () => reduced.matches ? .35 : 1;
@@ -306,6 +307,18 @@
     const rarityLabel = el("p", "destiny-rarity");
     head.append(kicker, rarityLabel);
     const countEl = el("p", "destiny-count");
+    const historyButton = el("button", "destiny-history-button", "Historique des packs"); historyButton.type = "button";
+    const historyDialog = el("dialog", "destiny-history-dialog");
+    historyDialog.setAttribute("aria-labelledby", "destiny-history-title");
+    const historyHead = el("div", "destiny-history-head");
+    const historyTitle = el("h2", "", "Historique des packs"); historyTitle.id = "destiny-history-title";
+    const historyClose = el("button", "destiny-history-close", "Fermer"); historyClose.type = "button";
+    historyHead.append(historyTitle, historyClose);
+    const historySummary = el("p", "destiny-history-summary");
+    const historyList = el("ol", "destiny-history-list"); historyList.setAttribute("aria-label", "Packs ouverts, du plus récent au plus ancien");
+    const historyEmpty = el("p", "destiny-history-empty", "Aucun pack ouvert pour le moment. Les récompenses de vos prochaines étoiles apparaîtront ici.");
+    historyDialog.append(historyHead, historySummary, historyEmpty, historyList);
+    historyButton.setAttribute("aria-haspopup", "dialog");
     const sandboxBadge = el("p", "destiny-sandbox"); sandboxBadge.hidden = true;
     const hit = el("button", "destiny-star-hit"); hit.type = "button";
     const prompt = el("p", "destiny-prompt");
@@ -316,7 +329,7 @@
     const ledger = el("ol", "destiny-ledger"); ledger.setAttribute("aria-label", "Étoiles obtenues");
     const final = el("div", "destiny-final"); final.hidden = true; final.setAttribute("role", "dialog"); final.setAttribute("aria-label", "Récompenses de l’ouverture");
     const announcer = el("p", "visually-hidden"); announcer.setAttribute("aria-live", "polite");
-    root.append(canvas, head, countEl, sandboxBadge, hit, prompt, attemptsEl, dustEl, ledger, final, announcer);
+    root.append(canvas, head, countEl, historyButton, historyDialog, sandboxBadge, hit, prompt, attemptsEl, dustEl, ledger, final, announcer);
     const dev = developmentEnabled() ? buildDevelopmentPanel() : null;
     if (dev) root.append(dev.panel);
     host.replaceChildren(root);
@@ -454,6 +467,7 @@
       countEl.innerHTML = `${starSvg}<b>${available}</b><span>étoile${available > 1 ? "s" : ""} à ouvrir</span>`;
       if (shownCount !== null && available !== shownCount) retrigger(countEl, "is-pop");
       shownCount = available;
+      historyButton.disabled = !["ready", "empty", "waiting", "done"].includes(phase);
       sandboxBadge.hidden = !profile.sandbox; sandboxBadge.textContent = `Bac à sable · ${sandboxLabel} · vos données ne changent pas`;
       const opened = ["appearing", "waiting", "clicking", "failing", "upgrading", "mythic", "reveal", "distributing"].includes(phase);
       dustEl.hidden = ledger.hidden = !opened;
@@ -738,7 +752,6 @@
       }
       art.append(el("span", "destiny-legend-foil"));
       const status = info.after;
-      const mentions = { new: "Nouvelle légende", level: "Niveau supérieur", copy: "Exemplaire supplémentaire" };
       const copy = el("div", "destiny-legend-copy");
       const mention = el("p", "destiny-legend-mention", mentions[info.mention]); mention.dataset.mention = info.mention;
       // Nom écrit lettre par lettre.
@@ -761,10 +774,40 @@
       opening = null; boot();
     }
 
+    function showHistory() {
+      // L’historique réel reste séparé des démonstrations et ne dévoile pas un gain avant sa révélation.
+      const entries = E.StarProfile.snapshot().history.filter(entry => entry.id !== opening?.id || phase === "done");
+      historySummary.textContent = `${entries.length} pack${entries.length > 1 ? "s" : ""} ouvert${entries.length > 1 ? "s" : ""} · du plus récent au plus ancien`;
+      historyEmpty.hidden = entries.length > 0;
+      historyList.replaceChildren();
+      for (const entry of entries) {
+        const result = entry.result, rarity = rarityById[result.finalRarity];
+        const item = el("li", "destiny-history-item"); item.dataset.openingId = entry.id;
+        item.style.setProperty("--c", rarity?.color || cfg.rarities[0].color);
+        const icon = el("span", "destiny-history-star"); icon.innerHTML = starSvg; icon.setAttribute("aria-hidden", "true");
+        const content = el("div", "destiny-history-content");
+        content.append(el("h3", "", rarity ? `Étoile ${rarity.label.toLowerCase()}` : "Étoile du destin"));
+        const date = new Date(entry.completedAt || NaN);
+        const time = el("time", "destiny-history-date", Number.isFinite(date.getTime())
+          ? date.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "Date inconnue · ancienne ouverture");
+        if (Number.isFinite(date.getTime())) time.dateTime = date.toISOString();
+        content.append(time);
+        if (result.legend) {
+          const info = result.legend, name = E.Mythology.get(info.id)?.name || info.id;
+          content.append(el("p", "destiny-history-legend", `${name} · ${mentions[info.mention] || "Légende obtenue"} · Niveau ${info.after.level}`));
+        }
+        const dust = el("p", "destiny-history-dust", `+${result.dust} poussières neutres`);
+        item.append(icon, content, dust); historyList.append(item);
+      }
+      historyDialog.showModal();
+    }
+    historyButton.addEventListener("click", showHistory);
+    historyClose.addEventListener("click", () => historyDialog.close());
+
     hit.addEventListener("click", () => { if (phase === "ready") begin(); else if (phase === "waiting") tap(); else if (phase === "reveal") finish(); });
     // Touches de triche (C, P, R, E, L, M) : actives seulement quand cet écran est affiché.
     const onCheatKey = event => {
-      if (!cheatsEnabled || event.ctrlKey || event.metaKey || event.altKey || event.repeat || !root.getClientRects().length) return;
+      if (historyDialog.open || !cheatsEnabled || event.ctrlKey || event.metaKey || event.altKey || event.repeat || !root.getClientRects().length) return;
       if (event.target?.closest?.("input, textarea, select, [contenteditable]")) return;
       const id = CHEAT_KEYS[String(event.key || "").toLowerCase()];
       if (!id) return;

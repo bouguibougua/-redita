@@ -1,6 +1,6 @@
 // Étoile du destin — sauvegarde : étoiles à ouvrir, ouverture en cours, collection des légendes.
 // Tout vit dans la sauvegarde existante du joueur (`eredita-player-v5`, CompetenceProfile) :
-//   destinyStars = { count, active, last, claimed, serial }   legendCollection = { [idLégende]: exemplaires }
+//   destinyStars = { count, active, last, history, claimed, serial }   legendCollection = { [idLégende]: exemplaires }
 // Les poussières vont au véritable solde neutre (`neutral`), avec la même clé anti-doublon que
 // les récompenses de partie (`claimedRewards`). Le bac à sable (mode développement) ne touche jamais
 // la sauvegarde réelle.
@@ -30,12 +30,21 @@
 
   // Profil sans section Étoile du destin : il reçoit la dotation de départ (Config.starOpening.initialStars).
   const initialStars = () => valid(E.Config.starOpening.initialStars) ? E.Config.starOpening.initialStars : 0;
+  function remember(stars, opening) {
+    if (!opening?.id || !opening.result || stars.history.some(entry => entry.id === opening.id)) return;
+    stars.history.unshift({ id: opening.id, completedAt: opening.completedAt || null, result: clone(opening.result) });
+  }
   function section(save) {
     const raw = save.destinyStars && typeof save.destinyStars === "object" ? save.destinyStars : null;
-    if (!raw) return { count: initialStars(), active: null, last: null, claimed: [], serial: 0 };
-    return { count: valid(raw.count) ? raw.count : 0, active: raw.active && typeof raw.active === "object" ? raw.active : null,
+    if (!raw) return { count: initialStars(), active: null, last: null, history: [], claimed: [], serial: 0 };
+    const stars = { count: valid(raw.count) ? raw.count : 0, active: raw.active && typeof raw.active === "object" ? raw.active : null,
       last: raw.last && typeof raw.last === "object" ? raw.last : null, claimed: Array.isArray(raw.claimed) ? raw.claimed : [],
+      history: Array.isArray(raw.history) ? raw.history.filter(entry => entry && typeof entry.id === "string" && entry.result) : [],
       serial: valid(raw.serial) ? raw.serial : 0 };
+    // Les anciens profils ne conservaient que le dernier résultat : on le reprend sans inventer sa date.
+    remember(stars, stars.last);
+    if (stars.active?.finished && stars.active.distributed) remember(stars, stars.active);
+    return stars;
   }
   const neutral = save => valid(save.neutral) ? save.neutral : E.CompetenceProfile.initialDust;
   function collectionOf(save) {
@@ -55,7 +64,7 @@
     }
     // Distribution unique : poussières au solde neutre, exemplaire de légende dans la collection.
     function distribute(save, stars, opening) {
-      if (opening.distributed) return opening;
+      if (opening.distributed) { remember(stars, opening); return opening; }
       const cfg = config(), reward = core().rewards(opening, cfg);
       const claimedRewards = new Set(Array.isArray(save.claimedRewards) ? save.claimedRewards : []);
       const dustKey = `etoile:${opening.id}:poussieres`;
@@ -76,14 +85,18 @@
         }
         legend = { id: reward.legendId, mention: copy.mention, before: copy.before, after: copy.after };
       }
-      return { ...opening, distributed: true, result: { dust: reward.dust, entries: reward.entries, finalRarity: reward.finalRarity, legend } };
+      const done = { ...opening, distributed: true, completedAt: opening.completedAt || Date.now(),
+        result: { dust: reward.dust, entries: reward.entries, finalRarity: reward.finalRarity, legend } };
+      // Même écriture que les gains : fermer avant l’animation finale ne perd pas l’historique.
+      remember(stars, done);
+      return done;
     }
 
     return {
       sandbox: store.sandbox,
       snapshot() {
         const save = store.read(), stars = section(save);
-        return { count: stars.count, active: stars.active, last: stars.last, neutral: neutral(save), collection: collectionOf(save) };
+        return { count: stars.count, active: stars.active, last: stars.last, history: stars.history, neutral: neutral(save), collection: collectionOf(save) };
       },
       // Crédit d’étoiles, une seule fois par clé (ex. « <partie>:victoire:red »).
       grant(key, amount = 1) {
@@ -121,7 +134,7 @@
         return mutate((save, stars) => {
           if (!stars.active?.finished) return null;
           const done = distribute(save, stars, stars.active);
-          stars.last = { id: done.id, result: done.result, mythic: done.mythic, rarity: done.rarity };
+          stars.last = { id: done.id, result: done.result, mythic: done.mythic, rarity: done.rarity, completedAt: done.completedAt || null };
           stars.active = null;
           return done;
         });

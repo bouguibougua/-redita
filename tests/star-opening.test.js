@@ -118,6 +118,7 @@ const started = profile().start({ forced: { rolls: [M] } });
 assert.equal(started.forced, null, 'Les tirages forcés sont refusés sur la sauvegarde réelle');
 assert.equal(profile().snapshot().count, 100, 'L’ouverture consomme l’étoile');
 assert.equal(profile().start().id, started.id, 'Recommencer reprend l’ouverture en cours');
+assert.equal(profile().snapshot().history.length, 0, 'Une ouverture inachevée ne figure pas dans l’historique');
 const firstClick = profile().click();
 // « Rechargement » : nouvelle page, même stockage. Le clic déjà joué est conservé, le suivant est imposé par la graine.
 session = loadGame(storage);
@@ -129,16 +130,23 @@ assert.equal(last.step.outcome, expectedNext, 'Le tirage après rechargement est
 while (!last.opening.finished) last = profile().click();
 const neutralBefore = session.E.CompetenceProfile.initialDust;
 const result = last.opening.result;
+const recorded = plain(profile().snapshot().history);
+assert.equal(recorded.length, 1, 'Historique enregistré avant la révélation et la touche Continuer');
+assert.equal(recorded[0].id, last.opening.id);
+assert.deepEqual(recorded[0].result, plain(result));
+assert.ok(Number.isSafeInteger(recorded[0].completedAt) && recorded[0].completedAt > 0, 'Date de fin sauvegardée');
 assert.equal(session.save().neutral, neutralBefore + result.dust, 'Poussières versées au solde neutre réel');
 assert.ok(session.save().claimedRewards.includes(`etoile:${last.opening.id}:poussieres`));
 assert.equal(profile().click(), null, 'Plus de clic après la fin');
 profile().recover(); profile().recover();
 session = loadGame(storage); profile().recover();
+assert.deepEqual(plain(profile().snapshot().history), recorded, 'Rechargement et reprises ne dupliquent ni ne redatent l’historique');
 assert.equal(session.save().neutral, neutralBefore + result.dust, 'Ni rechargement ni reprise ne versent deux fois');
 const done = profile().acknowledge();
 assert.equal(done.id, last.opening.id); assert.equal(profile().snapshot().active, null); assert.equal(profile().acknowledge(), null);
 assert.equal(session.save().neutral, neutralBefore + result.dust);
 assert.equal(session.save().banks, undefined, 'Les réserves de branche ne changent pas');
+assert.deepEqual(plain(profile().snapshot().history), recorded, 'Continuer ne crée pas une seconde entrée');
 
 // ---- Légendes : collection réelle et mentions (bac à sable pour forcer le rouge) ----
 const legend = legendIds[0];
@@ -164,6 +172,34 @@ real.E.StarProfile.recover(); real.E.StarProfile.acknowledge();
 assert.deepEqual(real.save().legendCollection, { [legend]: 1 });
 assert.equal(real.E.StarProfile.legendStatus(legend).level, 1);
 assert.equal(real.E.StarProfile.levelEffects(legend, 2), null, 'Effets de niveau à définir : aucun bonus inventé');
+
+// ---- Historique : ordre, gains de légende figés, isolation et anciens profils ----
+const beforeHistorySandbox = storage.get('eredita-player-v5');
+const historySandbox = profile().createSandbox({ destinyStars: { count: 2 }, legendCollection: {} });
+const common = historySandbox.start({ forced: { rolls: [F, F, F] } });
+historySandbox.click(); historySandbox.click(); historySandbox.click(); historySandbox.acknowledge();
+const mythic = historySandbox.start({ forced: { rolls: [U, M], legendId: legend } });
+historySandbox.click(); historySandbox.click();
+assert.deepEqual(plain(historySandbox.snapshot().history.map(entry => entry.id)), [mythic.id, common.id], 'Ouvertures de la plus récente à la plus ancienne');
+assert.deepEqual(plain(historySandbox.snapshot().history.map(entry => [entry.result.finalRarity, entry.result.dust])), [['mythic', 35], ['common', 10]]);
+assert.equal(historySandbox.snapshot().history[0].result.legend.mention, 'new');
+assert.equal(historySandbox.snapshot().history[0].result.legend.after.level, 1);
+historySandbox.recover(); historySandbox.acknowledge(); historySandbox.recover();
+assert.equal(historySandbox.snapshot().history.length, 2);
+assert.equal(storage.get('eredita-player-v5'), beforeHistorySandbox, 'L’historique du bac à sable ne touche pas au profil réel');
+
+const legacyStorage = new Map([['eredita-player-v5', JSON.stringify({ neutral: 1234, legendCollection: { [legend]: 7 },
+  destinyStars: { count: 4, last: { id: 'ancien-resultat', result: done.result },
+    active: { ...plain(realEnd.opening), id: 'ancienne-active', completedAt: 1234567890000 } } })]]);
+let legacy = loadGame(legacyStorage);
+assert.deepEqual(plain(legacy.E.StarProfile.snapshot().history.map(entry => entry.id)), ['ancienne-active', 'ancien-resultat'], 'Les deux résultats encore disponibles sont récupérés');
+assert.equal(legacy.E.StarProfile.snapshot().history[1].completedAt, null, 'La date d’une ancienne ouverture n’est pas inventée');
+legacy.E.StarProfile.recover(); legacy.E.StarProfile.acknowledge(); legacy.E.StarProfile.recover();
+legacy = loadGame(legacyStorage); legacy.E.StarProfile.recover();
+assert.equal(legacy.save().destinyStars.history.length, 2, 'Migration persistante et sans doublon');
+assert.equal(legacy.save().neutral, 1234, 'La récupération de l’historique ne verse pas de poussières');
+assert.deepEqual(legacy.save().legendCollection, { [legend]: 7 }, 'La récupération ne verse pas de légende');
+assert.equal(legacy.save().destinyStars.count, 4, 'La récupération ne consomme pas d’étoile');
 
 // ---- Réglage réel du jeu (provisoire) : le calcul exact et le simulateur concordent, et à 100 % le rouge sort au premier clic ----
 const live = loadGame(new Map(), { rules: 'config' });

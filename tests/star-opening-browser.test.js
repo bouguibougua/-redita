@@ -47,6 +47,13 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     await p.click('[data-menu-screen="stars"]'); await phase('empty');
     assert.equal(await p.evaluate(`${D}.development`), false, 'Mode développement inaccessible sans ?dev=etoiles');
     assert.match(await p.evaluate("document.querySelector('.destiny-prompt').textContent"), /victoire/);
+    await p.click('.destiny-history-button');
+    assert.equal(await p.evaluate("document.querySelector('.destiny-history-dialog').open"), true);
+    assert.equal(await p.evaluate("document.querySelector('.destiny-history-empty').hidden"), false, 'État vide explicite');
+    await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+    await p.waitFor("!document.querySelector('.destiny-history-dialog').open");
+    assert.equal(await p.evaluate("document.activeElement.classList.contains('destiny-history-button')"), true, 'Le focus revient au bouton après Échap');
 
     // Mode développement : scénario « rouge depuis le violet » en bac à sable.
     await open('&dev=etoiles');
@@ -107,16 +114,17 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     await p.click('.destiny-star-hit'); await phase('done');
     assert.ok(await p.evaluate("!!document.querySelector('.destiny-legend-name')"), 'Triche mythique : une légende est révélée');
     assert.equal(await p.evaluate("localStorage.getItem('eredita-player-v5')"), realBefore, 'La triche ne touche pas la sauvegarde');
+    assert.equal(await p.evaluate("Eredita.StarProfile.snapshot().history.length"), 0, 'Les démonstrations ne créent pas d’historique réel');
     await p.click('.destiny-continue'); await phase('empty');
     // Triche A : parcours complet, trois touches par rareté (échec, échec, amélioration), rouge à la dernière du légendaire.
     await key('a'); await phase('waiting');
-    const path = [];
+    const journeyPath = [];
     for (let tap = 1; tap <= 15; tap += 1) {
       await p.click('.destiny-star-hit');
       await p.waitFor(`['waiting','reveal'].includes(${D}.phase)`, 60000);
-      if (tap % 3 === 0) path.push(await p.evaluate(`${D}.rarity`));
+      if (tap % 3 === 0) journeyPath.push(await p.evaluate(`${D}.rarity`));
     }
-    assert.deepEqual(path, [1, 2, 3, 4, 5], 'Commune, peu commune, rare, épique, légendaire, puis rouge');
+    assert.deepEqual(journeyPath, [1, 2, 3, 4, 5], 'Commune, peu commune, rare, épique, légendaire, puis rouge');
     assert.equal(await p.evaluate(`${D}.phase`), 'reveal');
     await p.click('.destiny-star-hit'); await phase('done');
     assert.ok(await p.evaluate("!!document.querySelector('.destiny-legend-name')"));
@@ -149,8 +157,20 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     const real = await p.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('eredita-player-v5'));return {neutral:s.neutral,count:s.destinyStars.count,dust:s.destinyStars.active.result.dust};})()");
     assert.equal(real.neutral, 10000 + real.dust, 'Poussières ajoutées au vrai solde neutre');
     assert.equal(real.count, 0);
+    assert.equal(await p.evaluate("Eredita.StarProfile.snapshot().history.length"), 1, 'Ouverture enregistrée avant Continuer');
+    const historySave = await p.evaluate("localStorage.getItem('eredita-player-v5')");
+    await p.click('.destiny-history-button');
+    assert.equal(await p.evaluate("document.querySelectorAll('.destiny-history-item').length"), 1);
+    assert.match(await p.evaluate("document.querySelector('.destiny-history-dust').textContent"), new RegExp(`\\+${real.dust} poussières neutres`));
+    assert.ok(await p.evaluate("document.querySelector('.destiny-history-date').dateTime"), 'Date consultable');
+    await p.click('.destiny-history-close');
+    assert.equal(await p.evaluate("localStorage.getItem('eredita-player-v5')"), historySave, 'Consulter l’historique ne modifie pas les gains');
     await p.click('.destiny-continue'); await phase('empty');
     assert.equal(await p.evaluate("JSON.parse(localStorage.getItem('eredita-player-v5')).neutral"), 10000 + real.dust, 'Aucun second versement');
+    await open(); await p.click('[data-menu-screen="stars"]'); await phase('empty');
+    await p.click('.destiny-history-button');
+    assert.equal(await p.evaluate("document.querySelectorAll('.destiny-history-item').length"), 1, 'Historique conservé après rechargement');
+    await p.click('.destiny-history-close');
 
     // Victoire : une étoile, une seule fois, et accès direct à l’ouverture.
     await p.click('#menu-back');
@@ -180,6 +200,22 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     await playToEnd(); await delay(1200); await shot('telephone');
     assert.equal(await p.evaluate("document.documentElement.scrollWidth<=innerWidth && document.querySelector('.destiny-final-card').getBoundingClientRect().right<=innerWidth"), true);
     assert.equal(await p.evaluate("document.querySelector('.destiny-legend-mention').textContent"), 'Niveau supérieur');
+    // Historique sur téléphone, avec assez d’entrées pour défiler et une légende au nom long.
+    await p.evaluate(`(() => {
+      const save = Eredita.CompetenceProfile.read();
+      const entry = save.destinyStars.history[0];
+      const legend = Eredita.Mythology.all[0];
+      save.destinyStars.history = Array.from({ length: 25 }, (_, i) => ({ ...entry, id: 'history-mobile-' + i,
+        result: { ...entry.result, finalRarity: 'mythic', legend: { id: legend.id, mention: 'level', after: { level: 2 } } } }));
+      localStorage.setItem('eredita-player-v5', JSON.stringify(save));
+    })()`);
+    await p.click('.destiny-history-button');
+    assert.equal(await p.evaluate("document.querySelectorAll('.destiny-history-item').length"), 26, 'Toutes les entrées, dont le dernier résultat migré, restent consultables');
+    assert.match(await p.evaluate("document.querySelector('.destiny-history-legend').textContent"), /Niveau supérieur · Niveau 2/);
+    assert.equal(await p.evaluate(`(() => { const d = document.querySelector('.destiny-history-dialog'); const r = d.getBoundingClientRect();
+      return r.left >= 0 && r.right <= innerWidth && r.height <= innerHeight && d.scrollWidth <= d.clientWidth && d.scrollHeight > d.clientHeight; })()`), true, 'Historique défilable sans débordement sur téléphone');
+    await shot('historique-telephone');
+    await p.click('.destiny-history-close');
     assert.deepEqual(p.errors, [], 'Aucune erreur JavaScript');
     console.log('Étoile du destin : menu, mode développement, bac à sable, double clic, orbites, révélation, simulateur, rechargement sans relance, versement unique, étoile de victoire, collection et téléphone validés.');
   } finally { if (browser) await browser.close(); await new Promise(resolve => site.server.close(resolve)); }

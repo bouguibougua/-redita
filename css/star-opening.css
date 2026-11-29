@@ -45,6 +45,30 @@
 .destiny-sandbox { position: absolute; top: 70px; right: 20px; z-index: 5; max-width: min(360px, calc(100% - 40px)); margin: 0; padding: 6px 12px;
   border-radius: 6px; color: #1d1405; background: #ffca50; font: 600 12px/1.35 system-ui, sans-serif; }
 
+/* ---------- Historique des packs ---------- */
+.destiny-history-button, .destiny-history-close { min-height: 44px; padding: 10px 16px; border: 1px solid #ffca504d; border-radius: 999px;
+  color: #f1dfb7; background: #15101e; font: 13px system-ui, sans-serif; cursor: pointer; }
+.destiny-history-button { position: absolute; top: 72px; left: 18px; z-index: 5; }
+.destiny-history-button:hover, .destiny-history-close:hover { background: #282033; border-color: #ffca5099; }
+.destiny-history-button:focus-visible, .destiny-history-close:focus-visible { outline: 2px solid #ffca50; outline-offset: 3px; }
+.destiny-history-button:disabled { opacity: .4; cursor: default; }
+.destiny-history-dialog { box-sizing: border-box; width: min(740px, calc(100% - 28px)); max-height: calc(100dvh - 40px); padding: 24px;
+  border: 1px solid #ffca5059; border-radius: 16px; color: #f1e6cf; background: #100c19; box-shadow: 0 24px 90px #000b; user-select: text; }
+.destiny-history-dialog::backdrop { background: #030208c9; }
+.destiny-history-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.destiny-history-head h2 { margin: 0; font: 400 clamp(23px, 4vw, 30px)/1.15 Georgia, serif; }
+.destiny-history-summary, .destiny-history-empty { color: #c1b49c; font: 14px/1.6 system-ui, sans-serif; }
+.destiny-history-empty { padding: 20px 0; }
+.destiny-history-list { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+.destiny-history-item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px;
+  border: 1px solid #ffffff14; border-left: 3px solid var(--c); border-radius: 8px; background: #ffffff04; }
+.destiny-history-star svg { display: block; width: 30px; height: 30px; fill: var(--c); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--c) 45%, transparent)); }
+.destiny-history-content { min-width: 0; overflow-wrap: anywhere; }
+.destiny-history-content h3 { margin: 0 0 5px; color: var(--c); font: 400 20px/1.2 Georgia, serif; }
+.destiny-history-date { color: #a99d88; font: 12px/1.5 system-ui, sans-serif; }
+.destiny-history-legend { margin: 8px 0 0; font: 13px/1.5 system-ui, sans-serif; }
+.destiny-history-dust { margin: 0; color: #ffdf99; font: 600 13px/1.5 system-ui, sans-serif; }
+
 /* ---------- Étoile interactive ---------- */
 .destiny-star-hit {
   position: absolute; z-index: 3; left: calc(var(--star-x, 50%) - var(--star-r, 90px)); top: calc(var(--star-y, 45%) - var(--star-r, 90px) * 1.05);
@@ -182,13 +206,18 @@
 .destiny:has(.destiny-dev) .destiny-final { bottom: 66px; }
 .destiny:has(.destiny-dev) .destiny-ledger { bottom: 70px; }
 @media (max-width: 640px) {
+  .destiny-history-button { top: 68px; left: 14px; }
+  .destiny-history-dialog { max-height: calc(100dvh - 24px); padding: 18px; }
+  .destiny-history-item { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 12px; }
+  .destiny-history-star svg { width: 26px; height: 26px; }
+  .destiny-history-dust { grid-column: 2; }
   .destiny-legend { grid-template-columns: 1fr; gap: 14px; }
   .destiny-final-card { padding: 16px; }
   .destiny-count { right: 14px; padding: 8px 12px; }
-  .destiny-sandbox { top: 66px; left: 14px; right: 14px; max-width: none; }
+  .destiny-sandbox { top: 120px; left: 14px; right: 14px; max-width: none; }
   /* « Continuer » reste visible pendant le défilement du récapitulatif. */
   .destiny-final-actions { position: sticky; bottom: -20px; margin: 0 -16px -20px; padding: 12px 16px 16px; background: linear-gradient(180deg, #08060d00, #08060d 35%); }
-  .destiny:has(.destiny-sandbox:not([hidden])) .destiny-head { top: max(118px, calc(var(--star-y) - var(--star-r) * 2.3)); }
+  .destiny:has(.destiny-sandbox:not([hidden])) .destiny-head { top: max(172px, calc(var(--star-y) - var(--star-r) * 2.3)); }
   .destiny-dust b { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
