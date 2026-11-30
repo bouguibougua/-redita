@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { spawn } = require('node:child_process');
 const { startBrowser } = require('../scripts/export-menu-gif');
+const { ownAllLegends } = require('./browser-helpers');
 const port = 8894, url = `http://127.0.0.1:${port}/?intro=0`;
 async function run() {
   const server = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
@@ -58,6 +59,7 @@ async function run() {
     }
   }
   async function startLocal(page) {
+    await ownAllLegends(page);
     await page.evaluate("Eredita.Network.startMode('local');Eredita.GameView.command('confirmBiomes','red','keep');Eredita.GameView.command('confirmBiomes','blue','keep')");
     await page.click('#start-game');
     await page.waitFor(`${diagnostic}.privateView?.pending && ${diagnostic}.crystal?.ready`);

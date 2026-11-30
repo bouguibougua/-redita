@@ -25,6 +25,11 @@ body:has(#game-screen:not([hidden])) { height: 100dvh; overflow: hidden; backgro
 #game-screen .board-columns, #game-screen .units-layer { inset: 76px 0 51px; }
 #game-screen .lane { grid-template-rows: 0 minmax(0, 1fr) 12px minmax(0, 1fr) 0; }
 #game-screen .village-token { display: none; }
+/* Vignettes masquées : chaque bande garde sa rangée. Sans cela, la région rouge glissait dans la rangée de hauteur nulle
+   (6 px) et la frontière recouvrait ses emplacements — bloquant l’étape « champs de blé » du tutoriel (30 novembre 2026). */
+#game-screen .lane > .region.red { grid-row: 2; }
+#game-screen .lane > .frontier { grid-row: 3; }
+#game-screen .lane > .region.blue { grid-row: 4; }
 #game-screen .region { padding: 3px; }
 #game-screen .region-name { font-size: max(.48rem, var(--ui-min-font, 12px)); }
 #game-screen .terrain-building-layer { height: 25px; }

@@ -19,7 +19,7 @@ async function run() {
     await loadMenu();
     assert.equal(await page.evaluate("location.pathname"), "/-redita/");
     assert.equal(await page.evaluate("Eredita.MenuScene.diagnostics.mode"), "cinematic");
-    assert.equal(await page.evaluate("Eredita.MenuScene.diagnostics.environmentAsset"), "assets/menu-360.png", "L’accueil conserve son illustration originale");
+    assert.equal(await page.evaluate("Eredita.MenuScene.diagnostics.environmentAsset"), "assets/menu-360.webp", "L’accueil conserve son illustration originale");
     assert.equal(await page.evaluate("Eredita.MenuScene.diagnostics.immersive"), false);
     assert.equal(await page.evaluate("Eredita.MenuScene.diagnostics.active"), true);
     await page.waitFor("document.querySelector('#menu-status').textContent.trim().length > 0");
@@ -27,13 +27,14 @@ async function run() {
     // Libellés sans la pastille du nombre d’étoiles à ouvrir (un nouveau profil en a 100).
     assert.deepEqual(await page.evaluate("Array.from(document.querySelectorAll('#main-menu .main-menu-actions button'), b=>{const c=b.cloneNode(true);c.querySelectorAll('[data-destiny-count]').forEach(n=>n.remove());return c.textContent.trim();})"), ["JOUER", "LÉGENDES", "ARBRE DE COMPÉTENCES", "ÉTOILE DU DESTIN", "RÉALITÉ MIXTE · QUEST 3"]);
     assert.equal(await page.evaluate("document.querySelector('[data-destiny-count]').textContent"), "100", "Un nouveau profil commence avec 100 Étoiles du destin");
-    assert.equal(await page.evaluate("Array.from(document.querySelectorAll('#main-menu img')).some(i=>i.src.endsWith('/-redita/assets/eredita-logo.png') && i.complete && i.naturalWidth>0)"), true);
+    assert.equal(await page.evaluate("Array.from(document.querySelectorAll('#main-menu img')).some(i=>i.src.endsWith('/-redita/assets/eredita-logo.webp') && i.complete && i.naturalWidth>0)"), true);
     assert.ok(await page.evaluate("document.querySelector('.menu-logo').naturalWidth >= 2048"), "Le nouveau logo reste net à la taille du menu");
-    const panorama = await fetch(new URL("assets/menu-360.png", staticSite.url));
+    // Panorama allégé en WebP (29 novembre 2026) : toujours équirectangulaire au ratio 2:1.
+    const panorama = await fetch(new URL("assets/menu-360.webp", staticSite.url));
     assert.equal(panorama.status, 200);
-    const png = Buffer.from(await panorama.arrayBuffer());
-    assert.equal(png.subarray(1, 4).toString(), "PNG");
-    assert.equal(png.readUInt32BE(16), png.readUInt32BE(20) * 2, "Panorama equirectangulaire au ratio 2:1");
+    const webp = Buffer.from(await panorama.arrayBuffer());
+    assert.equal(webp.subarray(0, 4).toString() + webp.subarray(8, 12).toString(), "RIFFWEBP");
+    assert.equal(await page.evaluate("(async()=>{const i=new Image();i.src='assets/menu-360.webp';await i.decode();return i.naturalWidth===2*i.naturalHeight;})()"), true, "Panorama equirectangulaire au ratio 2:1");
     assert.ok(await page.evaluate("Eredita.MenuScene.getContext().renderer.info.programs.length > 0"), "Le vrai shader WebGL doit avoir été compilé");
     assert.equal(page.consoleErrors.some((error) => /shader|WebGL|GL_INVALID/i.test(error)), false, `Erreurs WebGL : ${page.consoleErrors.join('\n')}`);
 
@@ -50,12 +51,12 @@ async function run() {
     await page.waitFor("Eredita.MenuScene.diagnostics.mode === 'panorama'");
     await delay(150);
     const rotated = await page.evaluate("({...Eredita.MenuScene.diagnostics})");
-    assert.equal(rotated.environmentAsset, "assets/panorama-360.png", "Le décor avec sol est réservé au panorama");
+    assert.equal(rotated.environmentAsset, "assets/panorama-360.webp", "Le décor avec sol est réservé au panorama");
     assert.equal(rotated.altarVisible, true, "L’autel est présent dans l’exploration panoramique");
     assert.ok(Math.abs(rotated.yaw - initial.yaw) > 0.01 || Math.abs(rotated.pitch - initial.pitch) > 0.01, "La souris doit orienter le panorama");
     await page.click("#menu-look");
     await page.waitFor("Eredita.MenuScene.diagnostics.mode === 'cinematic'");
-    assert.equal(await page.evaluate("Eredita.MenuScene.diagnostics.environmentAsset"), "assets/menu-360.png");
+    assert.equal(await page.evaluate("Eredita.MenuScene.diagnostics.environmentAsset"), "assets/menu-360.webp");
     await page.waitFor("!Eredita.MenuScene.diagnostics.altarVisible");
 
     await page.click('[data-menu-screen="legends"]');

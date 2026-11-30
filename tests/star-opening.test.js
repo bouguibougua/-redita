@@ -13,7 +13,7 @@ function loadGame(storage = new Map(), { rules = 'document' } = {}) {
   const context = vm.createContext({ console, crypto: globalThis.crypto, URLSearchParams, location: { search: '', hostname: 'localhost' } });
   context.window = context;
   context.localStorage = { getItem: key => storage.has(key) ? storage.get(key) : null, setItem: (key, value) => storage.set(key, String(value)), removeItem: key => storage.delete(key) };
-  for (const file of ['config.js', 'competences-data.js', 'competences-profile.js', 'mythology-data.js', 'star-opening-core.js', 'star-opening-profile.js']) {
+  for (const file of ['config.js', 'competences-data.js', 'competences-profile.js', 'mythology-data.js', 'legend-levels.js', 'star-opening-core.js', 'star-opening-profile.js']) {
     vm.runInContext(fs.readFileSync(path.join(root, 'js', file), 'utf8'), context, { filename: file });
     if (file === 'config.js' && rules === 'document') context.Eredita.Config.starOpening.mythicChance = DOCUMENT_MYTHIC_CHANCE;
   }
@@ -150,14 +150,20 @@ assert.deepEqual(plain(profile().snapshot().history), recorded, 'Continuer ne cr
 
 // ---- Légendes : collection réelle et mentions (bac à sable pour forcer le rouge) ----
 const legend = legendIds[0];
-for (const [copies, mention, levelAfter] of [[0, 'new', 1], [1, 'level', 2], [2, 'copy', 2], [4, 'level', 3], [10, 'copy', 4]]) {
+// Au niveau maximal (10 exemplaires), le doublon est converti en poussières (décision du 29 novembre 2026).
+for (const [copies, mention, levelAfter] of [[0, 'new', 1], [1, 'level', 2], [2, 'copy', 2], [4, 'level', 3], [10, 'converted', 4]]) {
   const before = storage.get('eredita-player-v5');
   const sandbox = session.E.StarProfile.createSandbox({ destinyStars: { count: 1 }, legendCollection: copies ? { [legend]: copies } : {} });
   sandbox.start({ forced: { rolls: [U, M], legendId: legend } });
   sandbox.click(); const end = sandbox.click();
-  assert.equal(end.opening.result.dust, 35); assert.equal(end.opening.result.legend.id, legend);
+  const converted = mention === 'converted';
+  assert.equal(end.opening.result.dust, converted ? 35 + 200 : 35); assert.equal(end.opening.result.legend.id, legend);
   assert.equal(end.opening.result.legend.mention, mention); assert.equal(end.opening.result.legend.after.level, levelAfter);
-  assert.equal(sandbox.legendStatus(legend).copies, copies + 1);
+  assert.equal(sandbox.legendStatus(legend).copies, converted ? copies : copies + 1);
+  if (converted) {
+    assert.equal(end.opening.result.legend.convertedDust, 200);
+    assert.deepEqual(plain(end.opening.result.entries.at(-1)), { rarity: 'surplus', label: 'Doublon converti', color: '#FFCA50', dust: 200 });
+  }
   assert.equal(storage.get('eredita-player-v5'), before, 'Le bac à sable ne modifie jamais la sauvegarde réelle');
 }
 // Collection réelle : un exemplaire versé une seule fois.
@@ -169,7 +175,8 @@ save.destinyStars.count = 0; real.storage.set('eredita-player-v5', JSON.stringif
 const realEnd = real.E.StarProfile.click();
 assert.equal(realEnd.opening.result.legend.mention, 'new');
 real.E.StarProfile.recover(); real.E.StarProfile.acknowledge();
-assert.deepEqual(real.save().legendCollection, { [legend]: 1 });
+const starterCopies = Object.fromEntries(game.E.Config.legendLevels.starterLegends.map(id => [id, 1]));
+assert.deepEqual(real.save().legendCollection, { ...starterCopies, [legend]: 1 }, 'Légendes de départ + la légende obtenue');
 assert.equal(real.E.StarProfile.legendStatus(legend).level, 1);
 assert.equal(real.E.StarProfile.levelEffects(legend, 2), null, 'Effets de niveau à définir : aucun bonus inventé');
 
@@ -198,8 +205,64 @@ legacy.E.StarProfile.recover(); legacy.E.StarProfile.acknowledge(); legacy.E.Sta
 legacy = loadGame(legacyStorage); legacy.E.StarProfile.recover();
 assert.equal(legacy.save().destinyStars.history.length, 2, 'Migration persistante et sans doublon');
 assert.equal(legacy.save().neutral, 1234, 'La récupération de l’historique ne verse pas de poussières');
-assert.deepEqual(legacy.save().legendCollection, { [legend]: 7 }, 'La récupération ne verse pas de légende');
+assert.deepEqual(legacy.save().legendCollection, { ...starterCopies, [legend]: 7 }, 'La récupération ne verse pas de légende (seules les légendes de départ, une fois)');
 assert.equal(legacy.save().destinyStars.count, 4, 'La récupération ne consomme pas d’étoile');
+
+// ---- Décisions du 29 novembre 2026 : légendes de départ, doublons convertis, achat d’étoiles, niveaux en partie ----
+const starters = game.E.Config.legendLevels.starterLegends;
+const starterGame = loadGame(new Map());
+assert.deepEqual(Object.keys(starterGame.E.StarProfile.snapshot().collection).sort(), [...starters].sort(), 'Quatre légendes offertes à un nouveau profil');
+assert.equal(new Set(starters.map(id => game.E.Mythology.get(id).gameplay.category)).size, 4, 'Une légende de départ par catégorie');
+starterGame.E.StarProfile.grant('premiere-ecriture', 1);
+assert.equal(starterGame.save().legendStarterGiven, true);
+const withoutStarter = starterGame.save(); delete withoutStarter.legendCollection[starters[0]];
+starterGame.storage.set('eredita-player-v5', JSON.stringify(withoutStarter)); starterGame.E.StarProfile.grant('deuxieme-ecriture', 1);
+assert.equal(starterGame.E.StarProfile.snapshot().collection[starters[0]], undefined, 'Les légendes de départ ne sont données qu’une fois');
+const starterSandbox = starterGame.E.StarProfile.createSandbox({ destinyStars: { count: 1 } });
+starterSandbox.start({ forced: { rolls: [M], legendId: starters[1] } });
+const starterDrop = starterSandbox.click().opening.result.legend;
+assert.deepEqual([starterDrop.mention, starterDrop.after.level], ['level', 2], 'Obtenir une légende de départ : deuxième exemplaire, niveau 2');
+
+const shop = loadGame(new Map([['eredita-player-v5', JSON.stringify({ neutral: 320, destinyStars: { count: 0 } })]]));
+assert.equal(shop.E.StarProfile.buy(), true);
+assert.deepEqual([shop.save().neutral, shop.E.StarProfile.snapshot().count], [170, 1], 'Une étoile achetée pour 150 poussières');
+assert.equal(shop.E.StarProfile.buy(), true);
+assert.equal(shop.E.StarProfile.buy(), false, 'Pas assez de poussières');
+assert.deepEqual([shop.save().neutral, shop.E.StarProfile.snapshot().count], [20, 2]);
+
+const L = game.E.LegendLevels;
+assert.deepEqual([0, 1, 2, 4, 5, 9, 10, 15].map(L.levelOf), [0, 1, 2, 2, 3, 3, 4, 4]);
+assert.deepEqual([0, 1, 2, 3, 4].map(L.bonusFor), [0, 0, .1, .2, .3]);
+const base = game.E.Config.reinforcementPowers;
+const orcu4 = L.powers(base, 'l-orcu', 1 + L.bonusFor(4));
+assert.deepEqual([orcu4.orcuHp, orcu4.orcuDamage, orcu4.orcuSpeed], [260, 39, base.orcuSpeed], 'Orcu niveau 4 : +30 % de PV et de dégâts, vitesse inchangée');
+const fullettu3 = L.powers(base, 'u-fullettu', 1.2);
+assert.deepEqual([fullettu3.fullettuCount, fullettu3.fullettuHp, fullettu3.fullettuGatherInterval], [6, 24, base.fullettuGatherInterval]);
+assert.equal(L.powers(base, 'a-fata', 1.1).fataFishingSpeed, 1.275, 'Fata : seul le bonus de pêche grandit');
+assert.equal(L.powers(base, 'i-lacrimenti', 1.3).lacramantiHpPerDeath, 2.6);
+assert.equal(L.powers(base, 'l-orcu', 1), base, 'Niveau 1 : valeurs de base');
+assert.equal(L.powers(base, 'a-mumma', 1.3), base, 'Sans chiffre à renforcer : valeurs de base');
+assert.deepEqual(Object.keys(game.E.Config.legendLevels.scaledParameters).length, 15);
+for (const [id, keys] of Object.entries(game.E.Config.legendLevels.scaledParameters)) {
+  assert.ok(game.E.Mythology.get(id), id);
+  for (const key of Object.keys(keys)) assert.ok(Number.isFinite(base[key]), `${id} : ${key}`);
+}
+const soloMatch = { players: { red: {}, blue: {} } };
+L.start(soloMatch, 'solo');
+assert.deepEqual(plain(soloMatch.players.red.legendPool).sort(), Object.keys(game.E.StarProfile.snapshot().collection).sort(), 'Solo : Rouge joue sa collection');
+assert.equal(soloMatch.players.blue.legendPool, undefined, 'Solo : l’IA garde tout le catalogue au niveau de base');
+const onlineMatch = { players: { red: {}, blue: { legendCollectionOffer: L.normalize([['u-diavulu', 5], ['inconnue', 3], ['l-orcu', -1], 'x']) } } };
+L.start(onlineMatch, 'host');
+assert.deepEqual(plain(onlineMatch.players.blue.legendLevels), { 'u-diavulu': 3 }, 'Collection de l’invité nettoyée');
+assert.deepEqual(plain(onlineMatch.players.blue.legendPool), ['u-diavulu']);
+assert.equal(L.factor(onlineMatch, 'blue', 'u-diavulu'), 1.2);
+assert.equal(L.factor(onlineMatch, 'red', 'u-diavulu'), 1, 'Légende hors collection : valeurs de base');
+const oldGuest = { players: { red: {}, blue: {} } }; L.start(oldGuest, 'host');
+assert.equal(oldGuest.players.blue.legendPool, undefined, 'Invité sans collection transmise : pas de restriction');
+const localMatch = { players: { red: {}, blue: {} } }; L.start(localMatch, 'local');
+assert.deepEqual(plain(localMatch.players.blue.legendPool), plain(localMatch.players.red.legendPool), 'Local : les deux camps jouent le profil');
+const tutorialMatch = { players: { red: {}, blue: {} } }; L.start(tutorialMatch, 'tutorial');
+assert.equal(tutorialMatch.players.red.legendPool, undefined, 'Tutoriel : inchangé');
 
 // ---- Réglage réel du jeu (provisoire) : le calcul exact et le simulateur concordent, et à 100 % le rouge sort au premier clic ----
 const live = loadGame(new Map(), { rules: 'config' });

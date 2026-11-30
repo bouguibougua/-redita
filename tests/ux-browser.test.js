@@ -49,6 +49,15 @@ const {startStaticServer,startBrowser,delay}=require('../scripts/export-menu-gif
   assert.equal(await p.evaluate("[document.querySelector('#start-game').textContent,!!document.querySelector('[data-biome-choice][data-lane=\"0\"][data-player=\"red\"] .biome-swap-tag')].join('|')"),'Échanger et lancer|true');
   await p.click('#start-game');await p.waitFor("Eredita.GameView.getState().phase==='running'");
   assert.notEqual(await p.evaluate("Eredita.GameView.getState().players.red.villages[0].biome"),before,'Le lancement applique l’échange sélectionné');
+  // Plateau 2D (étape « champs » du tutoriel) : chaque région garde sa hauteur et ses emplacements restent cliquables,
+  // sans être recouverts par la frontière (régression du 4 novembre corrigée le 30 novembre 2026).
+  await p.evaluate("document.querySelector('#battlefield').classList.contains('three-mode')&&Eredita.Board3D.toggle()");await delay(300);
+  const board2d=await p.evaluate(`(()=>{const lane=document.querySelector('.lane'),red=lane.querySelector('.region.red'),blue=lane.querySelector('.region.blue'),frontier=lane.querySelector('.frontier');
+    const h=el=>Math.round(el.getBoundingClientRect().height);const slots=[...red.querySelectorAll('[data-slot-visual]')].map(el=>{const r=el.getBoundingClientRect(),top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!top&&(top===el||el.contains(top)||!!top.closest('.unit'));});
+    return {red:h(red),blue:h(blue),frontier:h(frontier),slots};})()`);
+  assert.ok(board2d.red>100&&board2d.blue>100&&board2d.frontier<=24,`Bandes du plateau 2D : ${JSON.stringify(board2d)}`);
+  assert.ok(board2d.slots.length>=2&&board2d.slots.every(Boolean),`Emplacements rouges cliquables : ${JSON.stringify(board2d.slots)}`);
+  await p.evaluate("Eredita.Board3D.toggle()");
   await p.waitFor("[...document.querySelectorAll('#game-feed li')].some(li=>/^Préparation : \\d+ s/.test(li.textContent))",20000);
   await p.evaluate('Eredita.GameView.returnToLobby()');await p.click('[data-menu-screen="play"]');await p.click('#training-button');await p.waitFor("Eredita.Network.mode==='solo'");
 

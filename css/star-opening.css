@@ -49,6 +49,20 @@
 .destiny-history-button, .destiny-history-close { min-height: 44px; padding: 10px 16px; border: 1px solid #ffca504d; border-radius: 999px;
   color: #f1dfb7; background: #15101e; font: 13px system-ui, sans-serif; cursor: pointer; }
 .destiny-history-button { position: absolute; top: 72px; left: 18px; z-index: 5; }
+/* Achat d’une étoile avec des poussières neutres (29 novembre 2026), sous le compteur. */
+.destiny-shop { position: absolute; top: 70px; right: 20px; z-index: 5; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.destiny-shop[hidden] { display: none; }
+.destiny-buy { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px; border: 1px solid #ffca504d; border-radius: 999px;
+  color: #f1e6cf; background: #0d0a14b3; font: 13px system-ui, sans-serif; cursor: pointer; transition: background .2s, border-color .2s; }
+.destiny-buy svg { width: 14px; height: 14px; fill: #ffca50; filter: drop-shadow(0 0 5px #ffca5099); }
+.destiny-buy b { display: inline-flex; align-items: center; gap: 5px; padding-left: 9px; border-left: 1px solid #ffffff26; color: #fff4dc; font-weight: 600; }
+.destiny-buy .competence-dust-logo { width: 13px; height: 13px; }
+.destiny-buy:hover:not(:disabled), .destiny-buy:focus-visible { border-color: #ffca5099; background: #1a1424; outline: none; }
+.destiny-buy:disabled { opacity: .45; cursor: default; }
+.destiny-balance { margin: 0; color: #b9ab90; font: 12px system-ui, sans-serif; text-shadow: 0 1px 6px #000; }
+/* Niveau de la légende sur les cartes de choix en partie. */
+.mythology-level { position: absolute; top: 6px; left: 6px; z-index: 3; padding: 2px 8px; border-radius: 999px; color: #2a1a00; background: #ffca50;
+  font: 700 12px/1.3 system-ui, sans-serif; white-space: nowrap; box-shadow: 0 0 10px #ffca5066; pointer-events: none; }
 .destiny-history-button:hover, .destiny-history-close:hover { background: #282033; border-color: #ffca5099; }
 .destiny-history-button:focus-visible, .destiny-history-close:focus-visible { outline: 2px solid #ffca50; outline-offset: 3px; }
 .destiny-history-button:disabled { opacity: .4; cursor: default; }
@@ -207,6 +221,7 @@
 .destiny:has(.destiny-dev) .destiny-ledger { bottom: 70px; }
 @media (max-width: 640px) {
   .destiny-history-button { top: 68px; left: 14px; }
+  .destiny-shop { top: 120px; right: 14px; }
   .destiny-history-dialog { max-height: calc(100dvh - 24px); padding: 18px; }
   .destiny-history-item { grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 12px; }
   .destiny-history-star svg { width: 26px; height: 26px; }

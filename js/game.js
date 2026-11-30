@@ -8,7 +8,7 @@
   let previousDesktopRender = 0;
   let pendingBulkTasks = [];
   const localViewMethods = new Set(["selectVillage", "selectResident"]);
-  const guestCommands = new Set(["toggleBiome", "confirmBiomes", "placeCrop", "placeLivestock", "upgradeCrop", "removeSlot", "slaughter", "changeJob", "assignResidentMission", "setCombatProfession", "assignAllResidents", "releaseResident", "releaseAllResidents", "build", "setProfession", "assignProfessionToAll", "setNextResidentMission", "setNextResidentProfession", "sell", "buyResident", "buyShopItem", "buyAnimal", "buyEquipment", "buySpecialAnimal", "orderAnimal", "slaughterSpecialAnimal", "upgrade", "deploy", "chooseRedirect", "concede"]);
+  const guestCommands = new Set(["toggleBiome", "confirmBiomes", "placeCrop", "placeLivestock", "upgradeCrop", "removeSlot", "slaughter", "changeJob", "assignResidentMission", "transferResident", "setCombatProfession", "assignAllResidents", "releaseResident", "releaseAllResidents", "build", "setProfession", "assignProfessionToAll", "setNextResidentMission", "setNextResidentProfession", "sell", "buyResident", "buyShopItem", "buyAnimal", "buyEquipment", "buySpecialAnimal", "orderAnimal", "slaughterSpecialAnimal", "upgrade", "deploy", "chooseRedirect", "concede"]);
 
   function addLog(message) {
     state.logs.unshift(message);
@@ -26,7 +26,7 @@
       E.UI.render(state);
     },
 
-    confirmBiomes(playerId, action, loadout) {
+    confirmBiomes(playerId, action, loadout, legends) {
       const player = state.players[playerId];
       if (state.phase !== "setup" || !player || player.setupConfirmed) return;
       if (action === "exchange") {
@@ -40,6 +40,8 @@
       player.setupSelection = [];
       if (E.Network.mode === "host" && playerId === "blue") {
         player.competenceLoadout = E.CompetenceMatch?.networkLoadout(loadout);
+        // Collection de légendes de l’invité : niveaux et légendes disponibles de Bleu (js/legend-levels.js).
+        if (Array.isArray(legends) && E.LegendLevels) player.legendCollectionOffer = E.LegendLevels.normalize(legends);
       }
       player.setupConfirmed = true;
       E.UI.render(state);
@@ -51,6 +53,7 @@
       state.elapsed = 0;
       state.preparationRemaining = E.Network.mode === "tutorial" ? 0 : E.Config.preparation.duration;
       E.CompetenceMatch?.start(state, E.Network.mode);
+      E.LegendLevels?.start(state, E.Network.mode);
       if (E.Network.mode !== "tutorial") E.MythologyEffects?.init(state);
       if (E.Network.mode !== 'tutorial') E.MythologySession?.start(state);
       previousTimestamp = performance.now();
@@ -162,6 +165,20 @@
         pendingBulkTasks = pendingBulkTasks.filter(task => task.playerId !== playerId || task.lane !== lane || task.residentId !== residentId);
         const label = mission === "disponible" ? "redevenir disponible" : mission === "attaque" ? "attaquer" : mission === "defense" ? "défendre" : mission === "defenseur" ? "garder le village" : E.Config.jobs[mission].label.toLowerCase();
         addLog(`${resident.name} du village ${lane + 1} reçoit la mission : ${label}.`);
+      }
+      E.UI.render(state);
+    },
+
+    // Glisser-déposer vers une autre colonne avec la compétence Tacticien : l’habitant rejoint le village de cette
+    // colonne, puis reçoit la mission du lâcher (un seul ordre, appliqué par l’autorité).
+    transferResident(residentId, toLane, mission, choice) {
+      const { playerId, lane } = state.selectedVillage;
+      const resident = E.Economy.getResident(state, playerId, lane, residentId);
+      if (!resident || !Number.isInteger(toLane) || !E.Economy.transferResident(state, playerId, lane, residentId, toLane)) { E.UI.render(state); return; }
+      addLog(`${resident.name} quitte le village ${lane + 1} pour le village ${toLane + 1} (Tacticien).`);
+      if (mission && mission !== "disponible" && E.Economy.assignResidentMission(state, playerId, toLane, residentId, mission, choice)) {
+        const label = mission === "attaque" ? "attaquer" : mission === "defense" ? "défendre" : E.Config.jobs[mission]?.label.toLowerCase() || mission;
+        addLog(`${resident.name} du village ${toLane + 1} reçoit la mission : ${label}.`);
       }
       E.UI.render(state);
     },
@@ -495,7 +512,7 @@
         }
         if (E.Network.mode === "guest") {
           const commandArgs = method === "confirmBiomes" && E.CompetenceMatch
-            ? [args[0], args[1], Object.entries(E.CompetenceMatch.playerLoadout())] : args;
+            ? [args[0], args[1], Object.entries(E.CompetenceMatch.playerLoadout()), E.LegendLevels?.collectionEntries() || []] : args;
           return E.Network.sendCommand(method, commandArgs, viewState());
         }
         const result = executeCommand(target,method,args);

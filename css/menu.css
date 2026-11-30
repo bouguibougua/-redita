@@ -7,7 +7,7 @@
 }
 .menu-environment {
   position: fixed; inset: 0; z-index: 110; overflow: hidden;
-  background: #100e0c url('../assets/menu-360.png') center / cover no-repeat;
+  background: #100e0c url('../assets/menu-360.webp') center / cover no-repeat;
   pointer-events: none;
 }
 .menu-environment[hidden] { display: none; }

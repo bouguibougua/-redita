@@ -25,7 +25,7 @@
     if (!active || paused || document.hidden) return;
     seconds=Math.min(cfg.duration,(now-startMs)/1000);
     const fps=innerWidth < cfg.mobileBreakpoint ? cfg.mobileFps : cfg.desktopFps;
-    if (now-lastDraw >= 1000/fps) { renderer?.draw(seconds);lastDraw=now; }
+    if (now-lastDraw >= 1000/fps - 4) { renderer?.draw(seconds);lastDraw=now; } // marge : 30 i/s tenus sur un écran 60 Hz
     if (seconds >= cfg.duration) { finish();return; }
     raf=requestAnimationFrame(tick);
   }

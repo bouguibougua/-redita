@@ -27,8 +27,8 @@
     shopCatalogLimits: { 'piege-defense': 5, 'piege-chasse': 10 },
     // Présentation de la boutique : aucune incidence sur les prix ou les prérequis.
     illustratedShop: { width: 1672, height: 941, hoverDuration: 240, goldDuration: 1200,
-      background: "assets/shop/background.png", merchandise: "assets/shop/merchandise.png",
-      master: "assets/shop/art-master.png", hoverScale: 1.05, particles: 5 },
+      background: "assets/shop/background.webp", merchandise: "assets/shop/merchandise.webp",
+      master: "assets/shop/art-master.webp", hoverScale: 1.05, particles: 5 },
     // Présentation de l'étal 3D ; aucune valeur économique.
     shopScene: { enabled: true, width: 16.72, height: 9.41, pixelRatio: 1.5,
       shadowSize: 2048, maxFPS: 30,
@@ -264,7 +264,7 @@
     badOmen: { thresholdRatio: .15, maxHpPerDeath: 15, shotInterval: 9,
       // TEMP_BALANCE_VALUE — vitesse et durée minimum de vol ; aucun impact instantané.
       projectileSpeed: 80, minFlightDuration: .2, releaseDelay: .75, growthPulseDuration: 1.1,
-      icon: "assets/mythology/mauvais-presage.png", markerSize: .28, projectileHeight: .48, projectileArc: .15 },
+      icon: "assets/mythology/mauvais-presage.webp", markerSize: .28, projectileHeight: .48, projectileArc: .15 },
     reinforcementPowers: {
       mazzeruHp: 45, mazzeruDamage: 15,
       // TEMP_BALANCE_VALUE — vitesse de marche non précisée, cadence fixée à 9 s.
@@ -307,11 +307,15 @@
       ],
       // Exemplaires cumulés pour atteindre les niveaux 1 à 4 d’une légende.
       legendLevelThresholds: [1, 2, 5, 10],
-      // TEMP_BALANCE_VALUE — décision provisoire du concepteur : une étoile par victoire
+      // Décision du concepteur (confirmée le 29 novembre 2026) : une étoile par victoire
       // (solo, mode Légende et en ligne ; ni local partagé, ni tutoriel), une seule fois par partie.
+      // Les étoiles s’achètent aussi avec des poussières (starPrice).
       victoryStars: 1,
       // TEMP_BALANCE_VALUE — décision du concepteur (26 novembre 2026) : un nouveau profil commence avec 100 étoiles à ouvrir.
       initialStars: 100,
+      // TEMP_BALANCE_VALUE — décision du concepteur (29 novembre 2026) : une étoile s’achète avec des poussières neutres,
+      // en plus de l’étoile de victoire. Prix supérieur aux ~81 poussières rapportées en moyenne par ouverture.
+      starPrice: 150,
       // Synthèse sonore cristalline (aucun fichier son dédié n’existe) ; coupée avec la sourdine.
       sound: true,
       // Cristal rendu dans Blender (npm run assets:etoile) : demi-rotation en niveaux de gris, teintée en jeu.
@@ -324,12 +328,48 @@
       // du concepteur, ajouté le 27 novembre 2026 pour les essais de son. Vider la liste pour la version publique.
       development: { urlFlag: "etoiles", allowedHosts: ["localhost", "127.0.0.1", "", "bouguibougua.github.io"] }
     },
-    // Effets des niveaux de légende : à définir par le concepteur, légende par légende.
-    // Forme prévue : effects["u-mazzeru"] = { 2: { … }, 3: { … }, 4: { … } }. Aucun bonus n’est appliqué en partie.
-    legendLevels: { effects: {} },
+    // Chargement (29 novembre 2026) : les modèles de partie ne se chargent plus avec le menu. Ils partent au clic
+    // sur JOUER, au lancement d’un mode ou à l’entrée dans le casque, sinon après ce délai d’attente au menu (ms).
+    loading: { idlePrefetchDelay: 4000 },
+    // Glisser-déposer d’un habitant sur le plateau (ajout du concepteur du 30 novembre 2026). Positions sur l’échelle
+    // de la colonne, comptées depuis la porte de son propre village (0) jusqu’à la frontière (50).
+    // TEMP_BALANCE_VALUE — limites des zones à confirmer en jeu : enclos du village jusqu’à villageZone,
+    // défense jusqu’à huntStart, chasse au-delà (dernier tiers avant la frontière).
+    residentDrag: { startDistance: 6, villageZone: 2, huntStart: 33, refusalMs: 1400 },
+    // Niveaux des légendes (décisions du concepteur du 29 novembre 2026, js/legend-levels.js).
+    legendLevels: {
+      // TEMP_BALANCE_VALUE — bonus de puissance par niveau : [non obtenue, niveau 1, 2, 3, 4].
+      powerBonus: [0, 0, .10, .20, .30],
+      // TEMP_BALANCE_VALUE — légendes offertes à chaque profil (une par catégorie), pour jouer dès le début.
+      starterLegends: ["lion-roccapina", "l-orcu", "a-stregha", "u-stregu"],
+      // TEMP_BALANCE_VALUE — un exemplaire obtenu au niveau maximal est converti en poussières neutres.
+      surplusDust: 200,
+      // Chiffres renforcés par le niveau, légende par légende. Les vitesses et cadences ne changent pas
+      // (animations, équilibre du temps) ; A Mumma et l’Œil de sainte Lucie n’ont aucun chiffre à renforcer.
+      scaledParameters: {
+        "u-mazzeru": { mazzeruHp: "round", mazzeruDamage: "round" },
+        "a-stregha": { stregaDuration: "round" },
+        "u-stregu": { streguDuration: "round" },
+        "a-fata": { fataFishingSpeed: "bonus" },
+        "anima-in-pena": { animaHp: "decimal", animaDps: "decimal" },
+        "l-orcu": { orcuHp: "round", orcuDamage: "round" },
+        "lion-roccapina": { roccapinaHp: "round", roccapinaDamage: "round" },
+        "u-magu": { maguStatMultiplier: "bonus" },
+        "u-surpatore": { vampireHp: "round", vampireDamage: "round" },
+        "u-lupu-mannaru": { lupuHp: "round", lupuDamage: "round" },
+        "u-diavulu": { burnFirstDamage: "round", burnTickDamage: "round" },
+        "a-stregha-bianca": { biancaDuration: "round" },
+        "squadra-arozza": { resurrectionWindow: "round" },
+        "i-lacrimenti": { lacramantiHpPerDeath: "decimal", lacramantiDamagePerDeath: "decimal" },
+        "u-fullettu": { fullettuCount: "round", fullettuHp: "round" }
+      },
+      effects: {}
+    },
     // TEMP_BALANCE_VALUE — volumes et limite des effets sonores d’interface.
     audio: {
       musicVolume: 0.38, effectVolume: 0.5, shopSaleVolumeMultiplier: 0.45, maxEffectVoices: 4,
+      // Voix du narrateur du tutoriel (synthèse, 30 novembre 2026) : plus fortes que la musique pour rester intelligibles.
+      voiceVolume: 0.95,
       effects: {
         pageAdd: "assets/audio/interface/page-turn.wav",
         pageRemove: "assets/audio/interface/page-turn-reverse.wav",
@@ -352,8 +392,8 @@
     },
     // TEMP_BALANCE_VALUE — présentation du menu uniquement, sans effet sur le jeu.
     menu: {
-      panorama: "assets/menu-360.png", logo: "assets/eredita-logo.png",
-      explorationPanorama: "assets/panorama-360.png",
+      panorama: "assets/menu-360.webp", logo: "assets/eredita-logo.webp",
+      explorationPanorama: "assets/panorama-360.webp",
       desktopFov: 76, sphereRadius: 40, maxPixelRatio: 1.5,
       desktopFps: 30, animationSeconds: 6, particleCount: 55,
       gifFps: 12, gifWidth: 960, gifHeight: 480,
@@ -365,8 +405,8 @@
     xr: {
       // TEMP_BALANCE_VALUE — réglages de présentation/confort, sans effet sur les règles.
       environment: {
-        enabledDuringMatch: true, panorama: "assets/panorama-360.png",
-        groundTexture: "assets/vr-stone-floor.png",
+        enabledDuringMatch: true, panorama: "assets/panorama-360.webp",
+        groundTexture: "assets/vr-stone-floor.webp",
         sphereRadius: 24, floorRadius: 3, floorEdgeStart: 0.4, fallbackEyeHeight: 1.65,
         fadeSeconds: 1.1, floorTileMeters: 2.4, sphereSegments: 48,
         groundColor: "#463522", groutColor: "#241d14", stoneColor: "#6f5740",
@@ -614,7 +654,8 @@
       // les prix et les vitesses des bateaux ne sont pas encore définis.
       waterRanges: { red: { min: 38, max: 50 }, blue: { min: 50, max: 62 } },
       shop: {
-        barque: { label: "Barque", icon: "🛶", gold: 100, max: 1, capacity: 2, unlock: "boucherie-t1" },
+        // capacity: null — l'achat débloque les traversées simultanées sans limite pour le village.
+        barque: { label: "Barque", icon: "🛶", gold: 100, max: 1, capacity: null, unlock: "boucherie-t1" },
         voilier: { label: "Voilier", icon: "⛵", gold: 350, max: 2, capacity: 15, biome: "littoral", unlock: "boucherie-t3" },
         filet: { label: "Filet de pêche", icon: "🕸", gold: 75, max: 3, fishAmount: 1, interval: 30, biome: "littoral", unlock: "boucherie-t1" }
       }

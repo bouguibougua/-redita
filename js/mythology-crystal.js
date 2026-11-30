@@ -266,7 +266,7 @@
         ambientTime = (now - ambientStartMs) / 1000;
         if (playing) { seconds = (now - startMs) / 1000; burstProgress = Math.min(1, seconds * 1000 / codex.duration); if (burstProgress === 1) playing = false; }
         const fps = playing || hovered ? innerWidth < cfg.mobileBreakpoint ? cfg.mobileFps : cfg.desktopFps : codex.ambientFps;
-        if (now - lastFrame >= 1000 / fps) { lastFrame = now; paint(); }
+        if (now - lastFrame >= 1000 / fps - 4) { lastFrame = now; paint(); } // marge : cadence visée tenue sur un écran 60 Hz
         raf = requestAnimationFrame(frame);
         return;
       }

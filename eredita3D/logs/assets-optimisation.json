@@ -1,0 +1,758 @@
+{
+  "date": "2026-11-29T22:49:15.684Z",
+  "dry": false,
+  "quality": {
+    "color": 0.86,
+    "data": 0.92,
+    "normal": 0.95
+  },
+  "files": [
+    {
+      "file": "assets/models/agriculteur.glb",
+      "before": 2406228,
+      "after": 1480304,
+      "images": 3,
+      "animations": 5,
+      "textures": 3,
+      "minPsnr": 39.9
+    },
+    {
+      "file": "assets/models/artisanat_t1.glb",
+      "before": 599172,
+      "after": 599172,
+      "images": 0
+    },
+    {
+      "file": "assets/models/artisanat_t2.glb",
+      "before": 1084184,
+      "after": 1084184,
+      "images": 0
+    },
+    {
+      "file": "assets/models/artisanat_t3.glb",
+      "before": 1037812,
+      "after": 1037812,
+      "images": 0
+    },
+    {
+      "file": "assets/models/barque.glb",
+      "before": 479968,
+      "after": 372536,
+      "images": 1,
+      "animations": 0,
+      "textures": 1,
+      "minPsnr": 40.7
+    },
+    {
+      "file": "assets/models/berger.glb",
+      "before": 2051776,
+      "after": 1936040,
+      "images": 1,
+      "animations": 5,
+      "textures": 1,
+      "minPsnr": 39.9
+    },
+    {
+      "file": "assets/models/bergerie_t1.glb",
+      "before": 565836,
+      "after": 565836,
+      "images": 0
+    },
+    {
+      "file": "assets/models/bergerie_t2.glb",
+      "before": 1073948,
+      "after": 1073948,
+      "images": 0
+    },
+    {
+      "file": "assets/models/bergerie_t3.glb",
+      "before": 1037536,
+      "after": 1037536,
+      "images": 0
+    },
+    {
+      "file": "assets/models/ble.glb",
+      "before": 480500,
+      "after": 480500,
+      "images": 0
+    },
+    {
+      "file": "assets/models/ble_grand.glb",
+      "before": 721624,
+      "after": 721624,
+      "images": 0
+    },
+    {
+      "file": "assets/models/ble_moyen.glb",
+      "before": 474660,
+      "after": 474660,
+      "images": 0
+    },
+    {
+      "file": "assets/models/ble_petit.glb",
+      "before": 227696,
+      "after": 227696,
+      "images": 0
+    },
+    {
+      "file": "assets/models/boucherie_t1.glb",
+      "before": 1160480,
+      "after": 1160480,
+      "images": 0
+    },
+    {
+      "file": "assets/models/boucherie_t2.glb",
+      "before": 1073192,
+      "after": 1073192,
+      "images": 0
+    },
+    {
+      "file": "assets/models/boucherie_t3.glb",
+      "before": 1054756,
+      "after": 1054756,
+      "images": 0
+    },
+    {
+      "file": "assets/models/chantier-construction.glb",
+      "before": 776604,
+      "after": 145180,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 41
+    },
+    {
+      "file": "assets/models/chasseur.glb",
+      "before": 1725692,
+      "after": 1607400,
+      "images": 1,
+      "animations": 4,
+      "textures": 1,
+      "minPsnr": 40.4
+    },
+    {
+      "file": "assets/models/chataignier_grand.glb",
+      "before": 806736,
+      "after": 806736,
+      "images": 0
+    },
+    {
+      "file": "assets/models/chataignier_moyen.glb",
+      "before": 598008,
+      "after": 598008,
+      "images": 0
+    },
+    {
+      "file": "assets/models/chataignier_petit.glb",
+      "before": 389264,
+      "after": 389264,
+      "images": 0
+    },
+    {
+      "file": "assets/models/diavule.glb",
+      "before": 2084608,
+      "after": 1729588,
+      "images": 1,
+      "animations": 2,
+      "textures": 1,
+      "minPsnr": 42.2
+    },
+    {
+      "file": "assets/models/elevage_chevre_grand.glb",
+      "before": 756600,
+      "after": 756600,
+      "images": 0
+    },
+    {
+      "file": "assets/models/elevage_chevre_moyen.glb",
+      "before": 485024,
+      "after": 485024,
+      "images": 0
+    },
+    {
+      "file": "assets/models/elevage_chevre_petit.glb",
+      "before": 287108,
+      "after": 287108,
+      "images": 0
+    },
+    {
+      "file": "assets/models/elevage_cochon_grand.glb",
+      "before": 753084,
+      "after": 753084,
+      "images": 0
+    },
+    {
+      "file": "assets/models/elevage_cochon_moyen.glb",
+      "before": 494248,
+      "after": 494248,
+      "images": 0
+    },
+    {
+      "file": "assets/models/elevage_cochon_petit.glb",
+      "before": 304824,
+      "after": 304824,
+      "images": 0
+    },
+    {
+      "file": "assets/models/elevage_vache_grand.glb",
+      "before": 1056352,
+      "after": 1056352,
+      "images": 0
+    },
+    {
+      "file": "assets/models/elevage_vache_moyen.glb",
+      "before": 645896,
+      "after": 645896,
+      "images": 0
+    },
+    {
+      "file": "assets/models/elevage_vache_petit.glb",
+      "before": 335036,
+      "after": 335036,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/chene_vert.glb",
+      "before": 15804,
+      "after": 15804,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/chene_vert_2.glb",
+      "before": 16124,
+      "after": 16124,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/chene_vert_2_far.glb",
+      "before": 4232,
+      "after": 4232,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/chene_vert_far.glb",
+      "before": 3852,
+      "after": 3852,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/crete_granite_1.glb",
+      "before": 20912,
+      "after": 20912,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/crete_granite_1_far.glb",
+      "before": 4396,
+      "after": 4396,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/crete_granite_2.glb",
+      "before": 20912,
+      "after": 20912,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/crete_granite_2_far.glb",
+      "before": 4400,
+      "after": 4400,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/granite_1.glb",
+      "before": 10352,
+      "after": 10352,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/granite_1_far.glb",
+      "before": 2856,
+      "after": 2856,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/granite_2.glb",
+      "before": 10348,
+      "after": 10348,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/granite_2_far.glb",
+      "before": 2860,
+      "after": 2860,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/granite_3.glb",
+      "before": 10352,
+      "after": 10352,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/granite_3_far.glb",
+      "before": 2860,
+      "after": 2860,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/olivier.glb",
+      "before": 16432,
+      "after": 16432,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/olivier_far.glb",
+      "before": 4364,
+      "after": 4364,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/pin_laricio.glb",
+      "before": 16604,
+      "after": 16604,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/pin_laricio_far.glb",
+      "before": 4364,
+      "after": 4364,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/rocher_cotier_1.glb",
+      "before": 10348,
+      "after": 10348,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/rocher_cotier_1_far.glb",
+      "before": 2860,
+      "after": 2860,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/rocher_cotier_2.glb",
+      "before": 10348,
+      "after": 10348,
+      "images": 0
+    },
+    {
+      "file": "assets/models/environment/rocher_cotier_2_far.glb",
+      "before": 2856,
+      "after": 2856,
+      "images": 0
+    },
+    {
+      "file": "assets/models/feu_camp_t1.glb",
+      "before": 1025864,
+      "after": 1024464,
+      "images": 1,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 54.3
+    },
+    {
+      "file": "assets/models/feu_camp_t2.glb",
+      "before": 959012,
+      "after": 959012,
+      "images": 0
+    },
+    {
+      "file": "assets/models/feu_camp_t3.glb",
+      "before": 971756,
+      "after": 971756,
+      "images": 0
+    },
+    {
+      "file": "assets/models/fullettu.glb",
+      "before": 2462804,
+      "after": 1991820,
+      "images": 2,
+      "animations": 4,
+      "textures": 2,
+      "minPsnr": 40.8
+    },
+    {
+      "file": "assets/models/guerrier.glb",
+      "before": 3694232,
+      "after": 2540940,
+      "images": 3,
+      "animations": 5,
+      "textures": 3,
+      "minPsnr": 42.1
+    },
+    {
+      "file": "assets/models/habitant.glb",
+      "before": 2093168,
+      "after": 1261044,
+      "images": 3,
+      "animations": 5,
+      "textures": 3,
+      "minPsnr": 40.9
+    },
+    {
+      "file": "assets/models/hotel_t1.glb",
+      "before": 1100580,
+      "after": 1100580,
+      "images": 0
+    },
+    {
+      "file": "assets/models/hotel_t2.glb",
+      "before": 1096284,
+      "after": 1096284,
+      "images": 0
+    },
+    {
+      "file": "assets/models/hotel_t3.glb",
+      "before": 985872,
+      "after": 985872,
+      "images": 0
+    },
+    {
+      "file": "assets/models/lion-roccapina.glb",
+      "before": 7423812,
+      "after": 6576164,
+      "images": 55,
+      "animations": 5,
+      "textures": 75,
+      "minPsnr": 40
+    },
+    {
+      "file": "assets/models/littoral_bleu.glb",
+      "before": 3711884,
+      "after": 1172496,
+      "images": 2,
+      "animations": 0,
+      "textures": 2,
+      "minPsnr": 40.1
+    },
+    {
+      "file": "assets/models/littoral_rouge.glb",
+      "before": 3717904,
+      "after": 1197028,
+      "images": 2,
+      "animations": 0,
+      "textures": 2,
+      "minPsnr": 40.5
+    },
+    {
+      "file": "assets/models/lupu_mannaru.glb",
+      "before": 1749260,
+      "after": 1359356,
+      "images": 1,
+      "animations": 5,
+      "textures": 1,
+      "minPsnr": 41.9
+    },
+    {
+      "file": "assets/models/mazzeru.glb",
+      "before": 1946204,
+      "after": 1925916,
+      "images": 2,
+      "animations": 4,
+      "textures": 4,
+      "minPsnr": 41.6
+    },
+    {
+      "file": "assets/models/montagne.glb",
+      "before": 4287052,
+      "after": 1606936,
+      "images": 2,
+      "animations": 0,
+      "textures": 2,
+      "minPsnr": 40.2
+    },
+    {
+      "file": "assets/models/orcu.glb",
+      "before": 2347012,
+      "after": 1959104,
+      "images": 1,
+      "animations": 5,
+      "textures": 1,
+      "minPsnr": 42.1
+    },
+    {
+      "file": "assets/models/plaine.glb",
+      "before": 4398280,
+      "after": 1638048,
+      "images": 2,
+      "animations": 0,
+      "textures": 2,
+      "minPsnr": 39.6
+    },
+    {
+      "file": "assets/models/ravageur.glb",
+      "before": 3563292,
+      "after": 2303324,
+      "images": 4,
+      "animations": 4,
+      "textures": 4,
+      "minPsnr": 36.7
+    },
+    {
+      "file": "assets/models/remparts_t1.glb",
+      "before": 198844,
+      "after": 198844,
+      "images": 0
+    },
+    {
+      "file": "assets/models/remparts_t2.glb",
+      "before": 165744,
+      "after": 165744,
+      "images": 0
+    },
+    {
+      "file": "assets/models/remparts_t3.glb",
+      "before": 165732,
+      "after": 165732,
+      "images": 0
+    },
+    {
+      "file": "assets/models/shop/boar.glb",
+      "before": 3741988,
+      "after": 650392,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 41.3
+    },
+    {
+      "file": "assets/models/shop/collier.glb",
+      "before": 1172440,
+      "after": 1094216,
+      "images": 19,
+      "animations": 0,
+      "textures": 25,
+      "minPsnr": 41.1
+    },
+    {
+      "file": "assets/models/shop/donkey.glb",
+      "before": 3762900,
+      "after": 630616,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 41.2
+    },
+    {
+      "file": "assets/models/shop/v2/armors-cuir.glb",
+      "before": 2181320,
+      "after": 428692,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 34.9
+    },
+    {
+      "file": "assets/models/shop/v2/armors-fer.glb",
+      "before": 2179976,
+      "after": 815524,
+      "images": 2,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 41.9
+    },
+    {
+      "file": "assets/models/shop/v2/armors-maille.glb",
+      "before": 3105428,
+      "after": 1072324,
+      "images": 2,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 32.4
+    },
+    {
+      "file": "assets/models/shop/v2/ble.glb",
+      "before": 2436460,
+      "after": 569764,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 39.2
+    },
+    {
+      "file": "assets/models/shop/v2/chataigne.glb",
+      "before": 2229312,
+      "after": 477428,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 39.2
+    },
+    {
+      "file": "assets/models/shop/v2/chevre.glb",
+      "before": 1981564,
+      "after": 316132,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 41.9
+    },
+    {
+      "file": "assets/models/shop/v2/chien.glb",
+      "before": 2362664,
+      "after": 486612,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 38
+    },
+    {
+      "file": "assets/models/shop/v2/cochon.glb",
+      "before": 1726640,
+      "after": 261676,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 42.9
+    },
+    {
+      "file": "assets/models/shop/v2/filet.glb",
+      "before": 3130896,
+      "after": 861276,
+      "images": 4,
+      "animations": 0,
+      "textures": 4,
+      "minPsnr": 32.8
+    },
+    {
+      "file": "assets/models/shop/v2/lait.glb",
+      "before": 2177020,
+      "after": 435296,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 37.5
+    },
+    {
+      "file": "assets/models/shop/v2/piege-chasse.glb",
+      "before": 1813744,
+      "after": 348092,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 39.9
+    },
+    {
+      "file": "assets/models/shop/v2/piege-defense.glb",
+      "before": 2136888,
+      "after": 426652,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 34.2
+    },
+    {
+      "file": "assets/models/shop/v2/poisson.glb",
+      "before": 2253868,
+      "after": 464956,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 39
+    },
+    {
+      "file": "assets/models/shop/v2/raisin.glb",
+      "before": 2341620,
+      "after": 492072,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 39.1
+    },
+    {
+      "file": "assets/models/shop/v2/sanglier.glb",
+      "before": 1970424,
+      "after": 367980,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 41.6
+    },
+    {
+      "file": "assets/models/shop/v2/tools-bois.glb",
+      "before": 2299544,
+      "after": 753700,
+      "images": 2,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 38.7
+    },
+    {
+      "file": "assets/models/shop/v2/tools-bronze.glb",
+      "before": 1947800,
+      "after": 281388,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 35.6
+    },
+    {
+      "file": "assets/models/shop/v2/tools-fer.glb",
+      "before": 2303036,
+      "after": 407020,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 35
+    },
+    {
+      "file": "assets/models/shop/v2/vache.glb",
+      "before": 2197164,
+      "after": 430504,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 40.3
+    },
+    {
+      "file": "assets/models/shop/v2/viande.glb",
+      "before": 2027400,
+      "after": 376612,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 40.5
+    },
+    {
+      "file": "assets/models/shop/vindutu-sign.glb",
+      "before": 698712,
+      "after": 98116,
+      "images": 3,
+      "animations": 0,
+      "textures": 3,
+      "minPsnr": 40.4
+    },
+    {
+      "file": "assets/models/surpatore_vampire.glb",
+      "before": 2044588,
+      "after": 1687208,
+      "images": 1,
+      "animations": 4,
+      "textures": 1,
+      "minPsnr": 42.2
+    },
+    {
+      "file": "assets/models/vignoble_grand.glb",
+      "before": 844040,
+      "after": 844040,
+      "images": 0
+    },
+    {
+      "file": "assets/models/vignoble_moyen.glb",
+      "before": 600156,
+      "after": 600156,
+      "images": 0
+    },
+    {
+      "file": "assets/models/vignoble_petit.glb",
+      "before": 356252,
+      "after": 356252,
+      "images": 0
+    }
+  ],
+  "before": 133315324,
+  "after": 73208220,
+  "worstPsnr": 32.4
+}

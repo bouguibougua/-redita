@@ -25,13 +25,13 @@ function scenario(ownerId = "red", biome = "plaine", ownCoast = false) {
   return { state, village, ownerId, enemyId };
 }
 
-function deploy({ state, village, ownerId }, index = 0) {
+function deploy({ state, village, ownerId }, index = 0, profession) {
   const resident = village.residents[index];
-  assert.equal(E.Economy.deployResident(state, ownerId, village.lane, resident.id, "attaque"), true);
+  assert.equal(E.Economy.deployResident(state, ownerId, village.lane, resident.id, "attaque", profession), true);
   return state.units.find((unit) => unit.residentId === resident.id);
 }
 
-test("barques can be bought and stocked locally in all biomes, only with a Boucherie, respecting local limits", () => {
+test("one barque purchase unlocks unlimited local boarding in all biomes, only with a Boucherie", () => {
   for (const ownerId of ["red", "blue"]) for (const biome of ["plaine", "montagne", "littoral"]) {
     const { state, village } = scenario(ownerId, biome);
     assert.equal(E.Transport.buy(state, ownerId, 0, "barque"), false);
@@ -45,7 +45,8 @@ test("barques can be bought and stocked locally in all biomes, only with a Bouch
     assert.equal(state.players[ownerId].gold, gold - boat.max * boat.gold);
     assert.equal(state.players[ownerId].villages[1].maritime.barque, 0);
     assert.equal(E.Transport.buy(state, ownerId, 0, "barque"), false);
-    assert.equal(E.Transport.fleetStatus(state, village).available, boat.max * boat.capacity);
+    assert.equal(E.Transport.fleetStatus(state, village).available, Infinity);
+    assert.equal(E.Transport.fleetCapacity(state.players[ownerId].villages[1]), 0);
     if (biome !== "littoral") {
       assert.equal(E.Transport.shopQuote(state, ownerId, 0, "voilier").reason, "Littoral requis");
       assert.equal(E.Transport.shopQuote(state, ownerId, 0, "filet").reason, "Littoral requis");
@@ -84,41 +85,71 @@ test("attackers from any biome automatically cross allied and enemy water in bot
         boarded = true;
         assert.equal(unit.waterTransport, "barque");
         assert.equal(unit.transportHomeId, village.id);
-        assert.equal(E.Transport.fleetStatus(state, village).available, boat.capacity - 1);
+        assert.equal(E.Transport.fleetStatus(state, village).available, Infinity);
       }
     }
     assert.equal(boarded, true);
     assert.equal(unit.waterTransport, null);
     assert.equal(unit.transportHomeId, null);
     assert.equal(village.maritime.barque, 1, "The crossing does not consume the boat");
-    assert.equal(E.Transport.fleetStatus(state, village).available, boat.capacity);
+    assert.equal(E.Transport.fleetStatus(state, village).available, Infinity);
   }
 });
 
-test("a barque has two seats, releases them on land or death, and remains reusable after a snapshot", () => {
+test("one barque carries every resident simultaneously and stays unlocked after landing, death and a snapshot", () => {
   const setup = scenario();
   const { state, village } = setup;
   village.maritime.barque = 1;
   const range = E.Config.maritime.waterRanges.blue;
-  const first = deploy(setup, 0), second = deploy(setup, 1), excess = deploy(setup, 2);
-  for (const unit of [first, second]) {
+  while (village.residents.length < 12) E.Economy.addResident(village);
+  const units = village.residents.map((resident, index) => deploy(setup, index, E.Config.combatProfessions[index % E.Config.combatProfessions.length]));
+  assert.equal(new Set(units.map(unit => unit.profession)).size, E.Config.combatProfessions.length);
+  for (const unit of units) {
     unit.position = range.min + 1;
     assert.equal(E.Transport.updateUnitWaterState(state, unit), true);
+    assert.equal(unit.waterTransport, "barque");
+    assert.equal(unit.transportHomeId, village.id);
+    assert.equal(unit.drowned, false);
+    assert.ok(unit.hp > 0);
+  }
+  assert.deepEqual(E.Transport.fleetStatus(state, village),
+    { barque: 1, voilier: 0, capacity: Infinity, occupied: units.length, available: Infinity });
+  const [first, second] = units;
+  first.position = range.max + 1;
+  assert.equal(E.Transport.updateUnitWaterState(state, first), true);
+  assert.equal(first.waterTransport, null);
+  assert.equal(first.transportHomeId, null);
+  second.hp = 0;
+  const snapshot = JSON.parse(JSON.stringify(state));
+  const restoredVillage = snapshot.players.red.villages[0];
+  assert.deepEqual(restoredVillage.maritime, village.maritime);
+  assert.deepEqual(E.Transport.fleetStatus(snapshot, restoredVillage),
+    { barque: 1, voilier: 0, capacity: Infinity, occupied: units.length - 2, available: Infinity });
+  const returning = snapshot.units.find(unit => unit.id === first.id);
+  returning.position = range.min + 1;
+  assert.equal(E.Transport.updateUnitWaterState(snapshot, returning), true);
+  E.Economy.addResident(restoredVillage);
+  const next = deploy({ state: snapshot, village: restoredVillage, ownerId: "red" }, restoredVillage.residents.length - 1);
+  next.position = range.min + 1;
+  assert.equal(E.Transport.updateUnitWaterState(snapshot, next), true);
+  assert.equal(E.Transport.fleetStatus(snapshot, restoredVillage).occupied, units.length);
+  assert.equal(E.Transport.fleetStatus(snapshot, restoredVillage).available, Infinity);
+  assert.equal(restoredVillage.maritime.barque, 1);
+});
+
+test("legacy voiliers keep their limited capacity when no barque has been purchased", () => {
+  const { state, village } = scenario("red", "littoral");
+  village.maritime.voilier = 1;
+  const capacity = E.Config.maritime.shop.voilier.capacity;
+  assert.equal(E.Transport.fleetCapacity(village), capacity);
+  for (let index = 0; index <= capacity; index++) {
+    const unit = E.Units.create("red", 0, "habitant");
+    unit.position = E.Config.maritime.waterRanges.blue.min + 1;
+    state.units.push(unit);
+    assert.equal(E.Transport.updateUnitWaterState(state, unit), index < capacity);
+    assert.equal(unit.drowned, index === capacity);
   }
   assert.equal(E.Transport.fleetStatus(state, village).available, 0);
-  excess.position = range.min + 1;
-  assert.equal(E.Transport.updateUnitWaterState(state, excess), false);
-  assert.equal(excess.drowned, true);
-  first.position = range.max + 1;
-  E.Transport.updateUnitWaterState(state, first);
-  const next = deploy(setup, 3);
-  next.position = range.min + 1;
-  assert.equal(E.Transport.updateUnitWaterState(state, next), true);
-  second.hp = 0;
-  assert.equal(E.Transport.fleetStatus(state, village).available, 1);
-  const snapshot = JSON.parse(JSON.stringify(state));
-  assert.deepEqual(E.Transport.fleetStatus(snapshot, snapshot.players.red.villages[0]),
-    { barque: 1, voilier: 0, capacity: 2, occupied: 1, available: 1 });
 });
 
 test("automatic boarding uses only the origin village reserve, including after a lane change", () => {

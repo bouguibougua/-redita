@@ -75,3 +75,16 @@ async function createBrowser({ url, serverPort = 8878, debugPort = 9446 } = {}) 
   } catch (error) { await close(); throw error; }
 }
 module.exports = { createBrowser };
+
+// Collection de légendes (décision du 29 novembre 2026) : seules les légendes obtenues sortent du cristal.
+// Les tests qui visent des légendes précises du tirage possèdent les 17 légendes au niveau 1
+// (aucun bonus de puissance, même tirage qu’avec le catalogue complet).
+async function ownAllLegends(page) {
+  await page.evaluate(`(() => {
+    const save = JSON.parse(localStorage.getItem('eredita-player-v5') || '{}');
+    save.legendCollection = Object.fromEntries(Eredita.Mythology.all.map(legend => [legend.id, 1]));
+    save.legendStarterGiven = true;
+    localStorage.setItem('eredita-player-v5', JSON.stringify(save));
+  })()`);
+}
+module.exports.ownAllLegends = ownAllLegends;

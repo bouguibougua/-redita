@@ -110,6 +110,7 @@
   }
 
   function startMode(nextMode, nextFormat = format) {
+    E.Board3D?.preload("partie");
     if (mode !== "pending" || !["solo", "local", "legend"].includes(nextMode)) return false;
     if (!selectFormat(nextFormat)) return false;
     unlimitedLegendDraws = nextMode === "legend";
@@ -201,6 +202,8 @@
       sub.querySelector(".menu-subpanel")?.classList.toggle("play-panel", screen === "play");
       sub.querySelector(".menu-subpanel")?.classList.toggle("stars-panel", screen === "stars");
       if (screen === "play") {
+        // Le joueur se dirige vers une partie : les modèles 3D se chargent pendant le choix du mode et du territoire.
+        E.Board3D?.preload("jouer");
         subTitle.textContent = "L’armurerie";
         subContent.innerHTML = playMenuHtml();
         bindFormats(subContent);

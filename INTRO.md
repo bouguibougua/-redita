@@ -5,7 +5,7 @@ Au chargement, le logo du menu principal apparaît de gauche à droite pendant
 et animé ; les boutons sont immédiatement utilisables. Il n’y a plus d’écran
 d’introduction séparé, de bouton de passage ou d’effets colorés avant le logo.
 
-Le logo reste **`assets/eredita-logo.png`**, 2172 × 724, avec son ratio et son
+Le logo reste **`assets/eredita-logo.webp`**, 2172 × 724, avec son ratio et son
 alpha d’origine. Il n’est ni réécrit ni remplacé par du texte.
 
 ## Rendu et comportement

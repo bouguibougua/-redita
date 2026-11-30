@@ -54,6 +54,36 @@
     wood: 0x70482b
   };
 
+  // Chargement des modèles de partie, une seule fois (js/board3d.js, décision du 29 novembre 2026).
+  let modelsRequested = false, preloadReason = null, pendingPreload = null, idleTimer = null;
+  function preload(reason = 'demande') {
+    if (modelsRequested) return true;
+    if (!THREE) { pendingPreload ||= reason; return false; }
+    modelsRequested = true; preloadReason = reason; clearTimeout(idleTimer);
+    E.DiavuleEffects?.loadModel?.();
+    E.ConstructionSites?.init(THREE).then(loaded=>{if(loaded&&latestState)update(latestState,true);});
+    E.VillagerModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.FarmerModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.ShepherdModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.HunterModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.RavagerModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.WarriorModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.MazzeruModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.RoccapinaModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.OrcuModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.FullettuModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.LupuModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.SurpatoreModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.PlainTerrain?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.MountainTerrain?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.CoastTerrain?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.CropModels?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.LivestockModels?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.RowboatModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    E.VillageModels?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    return true;
+  }
+
   function init(options = {}) {
     container = options.container || document.querySelector("#battlefield-3d");
     onSelectVillage = options.onSelectVillage || null;
@@ -63,27 +93,11 @@
       THREE = module;
       setup();
       E.CharacterHUD?.init(THREE);
-      E.ConstructionSites?.init(THREE).then(loaded=>{if(loaded&&latestState)update(latestState,true);});
       ready = true;
-      E.VillagerModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.FarmerModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.ShepherdModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.HunterModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.RavagerModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.WarriorModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.MazzeruModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.RoccapinaModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.OrcuModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.FullettuModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.LupuModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.SurpatoreModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.PlainTerrain?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.MountainTerrain?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.CoastTerrain?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.CropModels?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.LivestockModels?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.RowboatModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-      E.VillageModels?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+      // Les modèles de partie (~75 Mo avant compression) ne se chargent plus avec le menu : ils partent
+      // quand le joueur se dirige vers une partie (JOUER, mode lancé, casque), sinon après un temps d’attente au menu.
+      if (pendingPreload) preload(pendingPreload);
+      else idleTimer = setTimeout(() => preload('attente au menu'), E.Config.loading?.idlePrefetchDelay ?? 4000);
       E.XR?.refreshAvailability();
       setMode(enabled);
       if (latestState) update(latestState, true);
@@ -107,6 +121,7 @@
     const graphics = E.GraphicsSettings?.profile || E.Config.graphics.levels[E.Config.graphics.defaultLevel];
     camera = new THREE.PerspectiveCamera(E.Config.strategyCamera.fov, 1, 0.1, 400);
     renderer = new THREE.WebGLRenderer({ alpha: true, antialias: graphics.antialias, powerPreference: "high-performance" });
+    E.PerfProbe?.attach(renderer, "plateau"); // mesure de fluidité, seulement avec ?perf=1
     renderer.xr.enabled = true;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, graphics.pixelRatio));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -1660,6 +1675,32 @@
     return null;
   }
 
+  // Glisser-déposer d’un habitant : ce qui se trouve sous le curseur, sans tenir compte des personnages debout
+  // (ils ne doivent pas cacher une case). position suit l’échelle logique de la colonne : 0 porte rouge,
+  // 50 frontière, 100 porte bleue ; l’enclos du village est derrière la porte.
+  function dropTargetAt(clientX,clientY) {
+    if(!ready||!renderer?.domElement)return null;
+    const rect=renderer.domElement.getBoundingClientRect();
+    if(clientX<rect.left||clientX>rect.right||clientY<rect.top||clientY>rect.bottom)return null;
+    const raycaster=new THREE.Raycaster();
+    raycaster.setFromCamera(new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1),camera);
+    world.updateMatrixWorld(true);
+    for(const hit of raycaster.intersectObjects([terrainGroup],true)){
+      let object=hit.object,target=null,visible=true,river=false;
+      while(object){
+        if(!object.visible){visible=false;break;}
+        if(object.name==='mythology-river')river=true;
+        target ||= object.userData.mapTarget;
+        object=object.parent;
+      }
+      if(!visible||!target?.playerId||!Number.isInteger(target.lane))continue;
+      const local=world.worldToLocal(hit.point.clone());
+      return {playerId:target.playerId,lane:target.lane,kind:target.kind==='slot'?'slot':target.kind==='building'||target.buildingType?'building':'ground',
+        slotIndex:target.kind==='slot'?target.slotIndex:null,position:E.Board.combatPosition(local.z),river};
+    }
+    return null;
+  }
+
   function selectionOutline(width,depth) {
     const group=new THREE.Group();group.visible=false;
     for(const [thickness,opacity]of [[.10,.09],[.055,.22],[.022,.95]]){
@@ -1807,7 +1848,8 @@
 
   E.Board3D = {
     createShopAnimal: type => ready ? animalModel('red', type) : null,
-    getBoardWidth: boardWidth, targetAt, init, update, toggle, setMode, setXRPreview, resize,
+    getBoardWidth: boardWidth, targetAt, dropTargetAt, init, update, toggle, setMode, setXRPreview, resize, preload,
+    get modelsRequested() { return modelsRequested; }, get preloadReason() { return preloadReason; },
     focusVillage, releaseEnvironment, playableBounds, regionLayout,
     get renderMode() { return renderMode; },
     get camera() { return camera; }, get strategyCamera() { return strategyCamera; },

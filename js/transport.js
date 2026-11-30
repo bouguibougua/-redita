@@ -49,9 +49,15 @@
     return quote;
   }
 
+  function vesselCapacity(village, type) {
+    const count = maritimeState(village)[type] || 0;
+    if (count <= 0) return 0;
+    const capacity = E.Config.maritime.shop[type].capacity;
+    return capacity === null ? Infinity : count * capacity;
+  }
+
   function fleetCapacity(village) {
-    const fleet = maritimeState(village);
-    return vesselTypes.reduce((total, type) => total + fleet[type] * E.Config.maritime.shop[type].capacity, 0);
+    return vesselTypes.reduce((total, type) => total + vesselCapacity(village, type), 0);
   }
 
   function waterOwnerAt(state, lane, position) {
@@ -77,10 +83,9 @@
   function boardUnit(state, unit) {
     const village = state.players[unit.ownerId]?.villages[unit.originLane];
     if (!village) return false;
-    const fleet = maritimeState(village);
     for (const type of vesselTypes) {
-      const capacity = fleet[type] * E.Config.maritime.shop[type].capacity;
-      if (occupiedSeats(state, village, type, unit) < capacity) {
+      const capacity = vesselCapacity(village, type);
+      if (capacity === Infinity || (capacity > 0 && occupiedSeats(state, village, type, unit) < capacity)) {
         unit.waterTransport = type;
         unit.transportHomeId = village.id;
         return true;

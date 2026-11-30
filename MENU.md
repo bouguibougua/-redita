@@ -108,9 +108,9 @@ panoramique utilise un décor distinct de Bonifacio depuis les remparts,
 avec falaises calcaires et mer à gauche, citadelle à droite. Le logo fourni
 reste en haute résolution :
 
-- `assets/menu-360.png` : **1774 × 887**, accueil avec le drapeau corrigé ;
-- `assets/panorama-360.png` : **1774 × 887**, Bonifacio avec terrasse pavée ;
-- `assets/eredita-logo.png` : **2172 × 724**, nouveau logo fourni, détouré avec
+- `assets/menu-360.webp` : **1774 × 887**, accueil avec le drapeau corrigé ;
+- `assets/panorama-360.webp` : **1774 × 887**, Bonifacio avec terrasse pavée ;
+- `assets/eredita-logo.webp` : **2172 × 724**, nouveau logo fourni, détouré avec
   imagegen et vérifié dans le rendu web.
 
 La texture n'est pas inversée : le drapeau est à gauche et le brasero à droite
@@ -119,7 +119,7 @@ dans le cadrage initial. Le ratio est 2:1, adapté à une projection
 Le raccord arrière et l’étirement des pierres/nuages aux pôles doivent être
 inspectés au casque sur cette illustration générée.
 Un sol pavé 3D complète la texture sous les pieds **en mode panorama seulement**.
-La texture `assets/vr-stone-floor.png` apporte un pavage détaillé sur un disque
+La texture `assets/vr-stone-floor.webp` apporte un pavage détaillé sur un disque
 de 3 m de rayon, avec un bord fondu pour conserver la vue sur la mer.
 Un autel en pierre avec corniche et ornements bronze est visible à l’exploration.
 En partie, sa dalle supérieure suit précisément le dessous du plateau, sa

@@ -1,6 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {startStaticServer,startBrowser,delay}=require('../scripts/export-menu-gif');
+const { ownAllLegends } = require('./browser-helpers');
 (async()=>{const site=await startStaticServer();let browser;
  try{
   browser=await startBrowser();const p=browser.page;
@@ -8,6 +9,7 @@ const {startStaticServer,startBrowser,delay}=require('../scripts/export-menu-gif
   await p.send('Page.navigate',{url:(process.env.EREDITA_TEST_URL||site.url)+'?intro=0'});
   await p.waitFor('window.Eredita?.Board3D?.ready&&Eredita.GameView?.getState()');
   await p.waitFor('Eredita.DiavuleEffects.diagnostics.ready&&Eredita.VillageModels.ready&&Eredita.PlainTerrain.ready',45000);
+  await ownAllLegends(p);
   await p.evaluate(`(()=>{const E=Eredita;window.realRandom=Math.random;const pool=E.Mythology.all.filter(E.MythologyMatch.activatable),index=pool.findIndex(l=>l.id==='u-diavulu');Math.random=()=>(index+.1)/pool.length;
    E.Network.startMode('local');E.GameView.command('confirmBiomes','red','keep');E.GameView.command('confirmBiomes','blue','keep');E.GameView.command('start');Math.random=realRandom;
    const s=window.dState=E.GameView.getState();E.AI.update=()=>false;for(const player of Object.values(s.players))for(const v of player.villages){v.biome=v.lane===0?'plaine':'littoral';v.slots=E.Biomes.createSlots(v.biome);v.terrain={};v.buildings=[];}

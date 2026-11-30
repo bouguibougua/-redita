@@ -106,7 +106,7 @@ async function run() {
     assert.deepEqual(fallback.errors,[]);
 
     const failed=await browser.newPage();
-    await failed.send('Network.setBlockedURLs',{urls:['*/assets/eredita-logo.png']});
+    await failed.send('Network.setBlockedURLs',{urls:['*/assets/eredita-logo.webp']});
     await failed.send('Page.navigate',{url:site.url});
     await failed.waitFor("window.Eredita?.Intro?.diagnostics.error==='Logo indisponible' && !Eredita.Intro.active");
     await failed.click('[data-menu-screen="play"]');

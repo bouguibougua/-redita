@@ -150,7 +150,7 @@ async function run() {
   f.setViewer({ position: new core.Vector3(2, 1.6, 0), orientation: new core.Quaternion() });
   f.step();
   assert.ok(f.group().position.equals(position), "Menu remains stable while the viewer moves");
-  assert.ok(f.textures.every((url) => url === "https://example.test/-redita/assets/eredita-logo.png"), "Logo honors the GitHub Pages subpath");
+  assert.ok(f.textures.every((url) => url === "https://example.test/-redita/assets/eredita-logo.webp"), "Logo honors the GitHub Pages subpath");
   f.select("JOUER", 1);
   assert.equal(f.E.MenuVR.diagnostics.scope, "play", "Left-controller ray opens existing play navigation");
   assert.equal(f.stats.clicks.at(-1), "jouer");

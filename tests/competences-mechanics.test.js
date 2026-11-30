@@ -287,3 +287,28 @@ test("Popups : valeurs définitives lues dans le registre", () => {
     assert.ok(Object.hasOwn(E.CompetenceMatch.effects, id), `${id} raccordée`);
   }
 });
+
+test("BEN-14 Tacticien : transfert d’un habitant vers un autre village, recharge du rang", () => {
+  const without = fixture();
+  assert.match(without.E.Economy.transferRefusal(without.state, "red", 0, without.state.players.red.villages[0].residents[0].id, 1), /Hors de la colonne du village 1/);
+  const { E, state } = fixture({ "3-13": 2 });
+  const red = state.players.red, [from, to] = red.villages;
+  assert.equal(red.competenceBonuses.transferCooldown, 15, "Rang 2 : 15 s");
+  const resident = from.residents[0], before = [from.population, to.population];
+  assert.equal(E.Crops.place(state, "red", 0, 0, "ble"), true);
+  assert.equal(E.Economy.assignResidentMission(state, "red", 0, resident.id, "agriculture"), true);
+  assert.equal(from.jobs.agriculture, 1);
+  assert.equal(E.Economy.transferRefusal(state, "red", 0, resident.id, 1), "");
+  assert.equal(E.Economy.transferResident(state, "red", 0, resident.id, 1), true);
+  assert.deepEqual([from.residents.includes(resident), to.residents.includes(resident), resident.mission], [false, true, "disponible"]);
+  assert.deepEqual([from.population, to.population], [before[0] - 1, before[1] + 1]);
+  assert.equal(from.jobs.agriculture || 0, 0, "La tâche quittée libère sa place");
+  const other = from.residents[0];
+  assert.match(E.Economy.transferRefusal(state, "red", 0, other.id, 1), /Tacticien prêt dans 15 s/);
+  state.elapsed += 15;
+  assert.equal(E.Economy.transferRefusal(state, "red", 0, other.id, 1), "", "Recharge terminée");
+  assert.equal(E.Economy.assignResidentMission(state, "red", 0, other.id, "attaque"), true);
+  assert.match(E.Economy.transferRefusal(state, "red", 0, other.id, 1), /Rappelez-le/, "Un habitant déployé reste dans sa colonne");
+  to.population = to.populationMax;
+  assert.match(E.Economy.transferRefusal(state, "red", 0, from.residents.find(r => !r.unitId).id, 1), /Village 2 complet/);
+});

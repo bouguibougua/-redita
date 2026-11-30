@@ -14,7 +14,9 @@
     "2-9": ["idleHealing", "idleHealingInterval"], "2-11": ["legendIntervalReduction"], "2-12": ["reincarnationDust"],
     "3-0": ["cropYield"], "3-1": ["livestockYield"], "3-2": ["huntBonusMin", "huntBonusMax"], "3-4": ["cropDiscount"],
     "3-5": ["enclosureDiscount"], "3-7": ["shopDiscount"], "3-8": ["legendUtilityWeight"], "3-9": ["donkeyMultiplier"],
-    "3-10": ["saleBonus"], "3-11": ["constructionDiscount"]
+    "3-10": ["saleBonus"], "3-11": ["constructionDiscount"],
+    // Tacticien : temps de recharge en secondes entre deux transferts d’habitant (glisser-déposer vers une autre colonne).
+    "3-13": ["transferCooldown"]
   };
 
   function bonusValues(loadout) {

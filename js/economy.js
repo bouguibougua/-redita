@@ -213,6 +213,46 @@
       deployResident(state, playerId, lane, residentId, mission, desired);
   }
 
+  // Compétence Tacticien (3-13, ajout du concepteur du 30 novembre 2026) : un habitant rejoint un autre village du même
+  // joueur, puis le temps de recharge du rang (30 / 15 / 5 s) s'écoule avant le transfert suivant. Renvoie la raison
+  // d'un refus, ou une chaîne vide si le transfert est possible.
+  function transferRefusal(state, playerId, fromLane, residentId, toLane) {
+    const player = state.players[playerId];
+    const from = player?.villages[fromLane], to = player?.villages[toLane];
+    const resident = getResident(state, playerId, fromLane, residentId);
+    const cooldown = player?.competenceBonuses?.transferCooldown;
+    if (state.phase !== 'running' || state.paused) return 'Partie en pause';
+    if (!Number.isFinite(cooldown)) return `Hors de la colonne du village ${fromLane + 1}`;
+    const wait = Math.ceil((player.tacticianReadyAt || 0) - state.elapsed);
+    if (wait > 0) return `Tacticien prêt dans ${wait} s`;
+    if (!from || from.destroyed || !resident) return 'Habitant introuvable';
+    if (!to || to.destroyed || fromLane === toLane) return 'Village de destination détruit';
+    if (resident.isLegend) return 'Une légende reste dans sa colonne';
+    if (resident.unitId || resident.pendingMission) return 'Rappelez-le d’abord au village';
+    if (to.population >= to.populationMax) return `Village ${toLane + 1} complet`;
+    if (E.MythologyEffects?.isBurned(state, to)) return `Village ${toLane + 1} brûlé`;
+    return '';
+  }
+
+  function transferResident(state, playerId, fromLane, residentId, toLane) {
+    if (transferRefusal(state, playerId, fromLane, residentId, toLane)) return false;
+    const player = state.players[playerId], from = player.villages[fromLane], to = player.villages[toLane];
+    const resident = getResident(state, playerId, fromLane, residentId);
+    if (economicMissions.includes(resident.mission)) unassignResidentJob(state, playerId, fromLane, residentId, true);
+    resident.mission = 'disponible';
+    for (const key of ['bodyPoint', 'aiGoal', 'workHome', 'pendingMission', 'pendingProfession']) delete resident[key];
+    Object.assign(resident, { workPosition: null, workPhase: null, workTimer: 0, targetSlotIndex: null, carrying: null,
+      huntTargetPosition: null, huntTargetLaneOffset: null });
+    from.residents.splice(from.residents.indexOf(resident), 1);
+    to.residents.push(resident);
+    E.Equipment?.applyVillage(to, resident);
+    from.population = from.residents.filter(person => !person.isLegend).length;
+    to.population = to.residents.filter(person => !person.isLegend).length;
+    E.Animals?.assignWaitingDonkeys(from); E.Animals?.assignWaitingDonkeys(to);
+    player.tacticianReadyAt = state.elapsed + player.competenceBonuses.transferCooldown;
+    return true;
+  }
+
   // L'interruption défensive conserve la tâche, les outils et la récolte en cours.
   function applyResidentSkills(village, resident, unit) {
     if (resident.isLegend) return;
@@ -779,7 +819,7 @@
     combatMissions, isCombatMission,
     isBoosted, workBonus, canSetProfession, setProfession, assignProfessionToAll,
     setNextResidentMission, setNextResidentProfession, saleQuote, sell, deployResident,
-    canAssignResidentMission, assignResidentMission, completeRecall, startProximityDefense, finishProximityDefense,
+    canAssignResidentMission, assignResidentMission, transferRefusal, transferResident, completeRecall, startProximityDefense, finishProximityDefense,
     update,
     updatePopulation,
     updateProduction,

@@ -237,7 +237,7 @@ async function run() {
   assert.equal(await evaluate("Eredita.XR.diagnostics.environment.visible && Eredita.XR.diagnostics.environment.opacity === 1"), true, "Le décor entoure le plateau dès la préparation");
   assert.equal(await evaluate("!!Eredita.Board3D.getXRContext().scene.getObjectByName('xr-stone-ground')"), true, "Le sol existe sous les pieds");
   assert.equal(await evaluate("Eredita.XR.diagnostics.environment.altarVisible"), true, "L’autel est visible sous le plateau en panorama");
-  assert.equal(await evaluate("Eredita.Config.xr.environment.panorama"), "assets/panorama-360.png");
+  assert.equal(await evaluate("Eredita.Config.xr.environment.panorama"), "assets/panorama-360.webp");
   assert.equal(await evaluate("JSON.stringify({...Eredita.GameView.getState(),xrBoardWidth:null})"), originalState, "Placer le plateau ne modifie pas la simulation");
   await evaluate("xrFixture.step()"); await delay(20); await evaluate("xrFixture.step()");
   assert.equal(await evaluate("Eredita.XR.diagnostics.anchored"), true);

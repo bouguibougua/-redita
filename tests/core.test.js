@@ -151,7 +151,7 @@ assert.equal(E.Buildings.buildT1(maritimeState, "red", 0, "boucherie"), true);
 for (let count = 0; count < E.Config.maritime.shop.barque.max; count++) assert.ok(E.Transport.buy(maritimeState, "red", 0, "barque"));
 assert.equal(E.Transport.buy(maritimeState, "red", 0, "barque"), false);
 assert.equal(maritimeVillage.maritime.barque, 1);
-assert.equal(E.Transport.fleetCapacity(maritimeVillage), 2);
+assert.equal(E.Transport.fleetCapacity(maritimeVillage), Infinity);
 assert.ok(E.Transport.buy(maritimeState, "red", 0, "filet"));
 E.Transport.updateFishingNets(maritimeVillage, 30);
 assert.equal(maritimeVillage.resources.poisson, 1);
@@ -163,9 +163,9 @@ assert.equal(E.Buildings.upgrade(maritimeState, "red", 0, butcherIndex, "ble"), 
 assert.ok(E.Transport.buy(maritimeState, "red", 0, "voilier"));
 assert.ok(E.Transport.buy(maritimeState, "red", 0, "voilier"));
 assert.equal(E.Transport.buy(maritimeState, "red", 0, "voilier"), false);
-assert.equal(E.Transport.fleetCapacity(maritimeVillage), 32);
+assert.equal(E.Transport.fleetCapacity(maritimeVillage), Infinity);
 
-// Une seule Barque protège deux personnes ; la troisième se noie immédiatement.
+// Une seule Barque permet à tous les habitants de traverser simultanément.
 const waterState = E.Board.createState("classic");
 waterState.phase = "running";
 const waterVillage = waterState.players.red.villages[0];
@@ -174,12 +174,12 @@ waterVillage.slots = E.Biomes.createSlots("littoral");
 waterState.players.blue.villages[0].biome = "plaine";
 waterState.players.blue.villages[0].slots = E.Biomes.createSlots("plaine");
 waterVillage.maritime.barque = 1;
-for (const resident of waterVillage.residents.slice(0, 3)) assert.equal(E.Economy.deployResident(waterState, "red", 0, resident.id, "attaque"), true);
+for (const resident of waterVillage.residents) assert.equal(E.Economy.deployResident(waterState, "red", 0, resident.id, "attaque"), true);
 waterState.units.forEach((unit) => { unit.position = E.Config.maritime.waterRanges.red.min - 0.05; });
 E.Combat.update(waterState, 0.1);
-assert.equal(waterState.units.length, 2);
+assert.equal(waterState.units.length, waterVillage.residents.length);
 assert.equal(waterState.units.every((unit) => unit.waterTransport === "barque"), true);
-assert.equal(waterVillage.population, E.Config.startingPopulation - 1);
+assert.equal(waterVillage.population, E.Config.startingPopulation);
 waterState.units.forEach((unit) => { unit.position = E.Config.maritime.waterRanges.red.max + 0.1; });
 E.Combat.update(waterState, 0.1);
 assert.equal(waterState.units.every((unit) => unit.waterTransport === null), true);

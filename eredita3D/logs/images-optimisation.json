@@ -1,0 +1,125 @@
+{
+  "date": "2026-11-29T22:50:51.219Z",
+  "images": [
+    {
+      "source": "assets/menu-360.png",
+      "target": "assets/menu-360.webp",
+      "before": 2188894,
+      "after": 304058,
+      "size": [
+        1774,
+        887
+      ],
+      "from": [
+        1774,
+        887
+      ],
+      "psnr": 38.9
+    },
+    {
+      "source": "assets/eredita-logo.png",
+      "target": "assets/eredita-logo.webp",
+      "before": 1130509,
+      "after": 337468,
+      "size": [
+        2172,
+        724
+      ],
+      "from": [
+        2172,
+        724
+      ],
+      "psnr": 32.6
+    },
+    {
+      "source": "assets/panorama-360.png",
+      "target": "assets/panorama-360.webp",
+      "before": 3162279,
+      "after": 548392,
+      "size": [
+        1774,
+        887
+      ],
+      "from": [
+        1774,
+        887
+      ],
+      "psnr": 37.2
+    },
+    {
+      "source": "assets/vr-stone-floor.png",
+      "target": "assets/vr-stone-floor.webp",
+      "before": 4175076,
+      "after": 683438,
+      "size": [
+        1254,
+        1254
+      ],
+      "from": [
+        1254,
+        1254
+      ],
+      "psnr": 37.6
+    },
+    {
+      "source": "assets/mythology/mauvais-presage.png",
+      "target": "assets/mythology/mauvais-presage.webp",
+      "before": 1329144,
+      "after": 15992,
+      "size": [
+        320,
+        316
+      ],
+      "from": [
+        1261,
+        1247
+      ],
+      "psnr": 41.7
+    },
+    {
+      "source": "assets/shop/background.png",
+      "target": "assets/shop/background.webp",
+      "before": 2956583,
+      "after": 444264,
+      "size": [
+        1672,
+        941
+      ],
+      "from": [
+        1672,
+        941
+      ],
+      "psnr": 38.7
+    },
+    {
+      "source": "assets/shop/art-master.png",
+      "target": "assets/shop/art-master.webp",
+      "before": 3316345,
+      "after": 592862,
+      "size": [
+        1672,
+        941
+      ],
+      "from": [
+        1672,
+        941
+      ],
+      "psnr": 36.5
+    },
+    {
+      "source": "assets/shop/merchandise.png",
+      "target": "assets/shop/merchandise.webp",
+      "before": 1831233,
+      "after": 534112,
+      "size": [
+        1672,
+        941
+      ],
+      "from": [
+        1672,
+        941
+      ],
+      "psnr": 32.3
+    }
+  ]
+}

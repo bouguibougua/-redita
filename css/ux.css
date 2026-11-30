@@ -110,6 +110,8 @@
 #result-dialog .result-dialog[data-outcome="blue"] h2 { color: #a9c7dc; }
 #result-copy { margin: 0 0 14px; font-size: 16px; color: var(--ink); }
 .result-stats { margin: 0 0 14px; }
+.result-journal { margin: 10px 0 0; font-size: 13px; color: #b9ab90; text-align: center; }
+.result-journal a { color: #f0cf86; }
 .result-duration { margin: 0 0 8px; color: #c4b18d; font-size: 14px; }
 .result-duration b { color: var(--parchment); font: 400 18px Georgia, serif; margin-left: 6px; }
 .result-stats table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -358,3 +360,21 @@ body:has(#result-dialog:not([hidden])) .game-menu-button { display: none !import
 .destiny-result b { color: #fff4dc; }
 .destiny-result-star { width: 22px; height: 22px; background: radial-gradient(circle, #fff 0 18%, #e8e8f0 40%, #b7b4d8); clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); filter: drop-shadow(0 0 6px #fff); }
 .destiny-result .button { min-height: 36px; padding: 6px 16px; }
+/* Mesure de fluidité (?perf=1) : compteur discret hors casque. */
+.perf-probe { position: fixed; left: 8px; bottom: 8px; z-index: 5000; padding: 4px 8px; border-radius: 6px; background: #000000b3; color: #d9f7c4;
+  font: 12px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; pointer-events: none; }
+/* Glisser-déposer des habitants (30 novembre 2026) : popup de l’action, qui suit le curseur. */
+#residents-panel [data-select-resident], #slot-options [data-place-crop]:not(:disabled), #slot-options [data-place-livestock]:not(:disabled) { cursor: grab; }
+body.resident-dragging, body.resident-dragging * { cursor: grabbing !important; user-select: none; }
+.resident-drag { position: fixed; left: 0; top: 0; z-index: 1200; display: grid; gap: 2px; min-width: 160px; max-width: 280px; padding: 8px 12px;
+  border: 1px solid #ffca5066; border-radius: 9px; background: #1c1510f2; color: #f5ead2; font: 600 15px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif;
+  pointer-events: none; box-shadow: 0 10px 24px #000a; }
+.resident-drag strong { color: #d9c9a8; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.resident-drag span { color: #fff4dc; }
+.resident-drag small { color: #ecd59b; font-size: 12px; font-weight: 500; }
+.resident-drag[data-state="idle"] span { color: #b9ab90; font-weight: 500; }
+.resident-drag[data-state="allowed"] { border-color: #ffd36a; box-shadow: 0 0 0 1px #ffd36a55, 0 10px 24px #000a; }
+.resident-drag[data-state="refused"] { border-color: #e07a62; }
+.resident-drag[data-state="refused"] span { color: #d8c7b6; }
+.resident-drag[data-state="refused"] small { color: #f5b3a3; }
+.resident-drag.is-leaving { opacity: 0; transition: opacity .3s ease 1.1s; }

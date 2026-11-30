@@ -101,7 +101,7 @@
   function paint(seconds) {
     const cycle = seconds / cfg.animationSeconds * Math.PI * 2;
     const exploring = immersive || mode === 'panorama';
-    material.uniforms.uMap.value = exploring ? panoramaTexture : texture;
+    material.uniforms.uMap.value = exploring && panoramaTexture ? panoramaTexture : texture;
     material.uniforms.uFlag.value = exploring ? 0 : cfg.flagAmplitude;
     material.uniforms.uFire.value = exploring ? 0 : cfg.fireStrength;
     panoramaGround?.update(immersive ? null : { position: camera.position, quaternion: camera.quaternion }, exploring && !immersive, 0);
@@ -114,7 +114,8 @@
     if ((!active && !immersive) || (!immersive && document.hidden)) { previousTime = null; return; }
     if (previousTime !== null && !motionPaused) phase += Math.min((time - previousTime) / 1000, .1);
     previousTime = time;
-    if (!immersive && time - lastFrame < 1000 / cfg.desktopFps) return;
+    // Marge de 4 ms : sur un écran 60 Hz, l’image suivante arrive à 33,3 ms « à un cheveu près » ; sans marge, le menu tombait à 20 i/s au lieu de 30.
+    if (!immersive && time - lastFrame < 1000 / cfg.desktopFps - 4) return;
     if (motionPaused && !immersive && !needsRender) return;
     lastFrame = time;
     paint(phase);
@@ -133,8 +134,24 @@
     setVisible(shown);
   }
 
+  // Panorama d’exploration et sol de pierre : préparés au premier besoin, une seule fois.
+  let explorationLoading = null;
+  function ensureExploration() {
+    if (!ready || explorationLoading) return;
+    panoramaGround ||= E.XREnvironment?.create({ THREE, scene, panorama: false, altarPreview: true });
+    const loader = new THREE.TextureLoader();
+    explorationLoading = loader.loadAsync(cfg.explorationPanorama).catch(() => texture).then(result => {
+      if (result !== texture) {
+        result.colorSpace = THREE.SRGBColorSpace;
+        result.wrapS = THREE.RepeatWrapping; result.generateMipmaps = false;
+        result.minFilter = THREE.LinearFilter; result.magFilter = THREE.LinearFilter;
+      }
+      panoramaTexture = result; needsRender = true;
+    });
+  }
   function setImmersive(value) {
     immersive = Boolean(value);
+    if (immersive || mode === 'panorama') ensureExploration();
     panoramaGround?.reset();
     flat.visible = !immersive && mode === 'cinematic';
     flatParticles.visible = !immersive && mode === 'cinematic';
@@ -212,6 +229,7 @@
       camera = new THREE.PerspectiveCamera(cfg.desktopFov, 1, .01, cfg.sphereRadius + 10);
       scene.add(camera);
       renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, powerPreference: 'low-power' });
+      E.PerfProbe?.attach(renderer, 'menu', { target: () => cfg.desktopFps }); // mesure de fluidité, seulement avec ?perf=1
       renderer.setPixelRatio(Math.min(devicePixelRatio || 1, cfg.maxPixelRatio));
       renderer.xr.enabled = true; renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.xr.setFramebufferScaleFactor(cfg.vrFramebufferScale);
@@ -222,17 +240,12 @@
         $('#menu-enter-vr').disabled = true;
       });
       host.append(renderer.domElement);
-      const loader = new THREE.TextureLoader();
-      [texture, panoramaTexture] = await Promise.all([
-        loader.loadAsync(cfg.panorama),
-        loader.loadAsync(cfg.explorationPanorama).catch(() => loader.loadAsync(cfg.panorama))
-      ]);
+      // Seule l’illustration de l’accueil se charge avec le menu ; le panorama d’exploration et son sol
+      // (plusieurs Mo) attendent le premier passage en exploration ou dans le casque (ensureExploration).
+      texture = await new THREE.TextureLoader().loadAsync(cfg.panorama);
       texture.colorSpace = THREE.SRGBColorSpace;
       texture.wrapS = THREE.RepeatWrapping; texture.generateMipmaps = false;
       texture.minFilter = THREE.LinearFilter; texture.magFilter = THREE.LinearFilter;
-      panoramaTexture.colorSpace = THREE.SRGBColorSpace;
-      panoramaTexture.wrapS = THREE.RepeatWrapping; panoramaTexture.generateMipmaps = false;
-      panoramaTexture.minFilter = THREE.LinearFilter; panoramaTexture.magFilter = THREE.LinearFilter;
       textureLoaded = true;
       material = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: {
         uMap: { value: texture }, uTime: { value: 0 }, uOffset: { value: new THREE.Vector2() },
@@ -249,7 +262,6 @@
       ctx.fillStyle = gradient; ctx.fillRect(0, 0, 32, 32); particleTexture = new THREE.CanvasTexture(sprite);
       flatParticles = particles(false); worldParticles = particles(true); worldParticles.visible = false;
       camera.add(flatParticles); scene.add(worldParticles);
-      panoramaGround = E.XREnvironment?.create({ THREE, scene, panorama: false, altarPreview: true });
       ready = true; resize(); setVisible(active); E.MenuVR?.checkSupport();
     } catch (error) {
       loadError = String(error.message || error); ready = false;

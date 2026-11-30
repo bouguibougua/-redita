@@ -14,7 +14,7 @@ const rooms = new Map();
 const mimeTypes = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
-  ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".wav": "audio/wav",
+  ".png": "image/png", ".gif": "image/gif", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav",
   ".mp4": "video/mp4", ".webm": "video/webm", ".glb": "model/gltf-binary"
 };
 // Cache only text assets; audio/video files are streamed and images use browser caching.
@@ -41,7 +41,7 @@ function serveFile(request, response, filename) {
     const headers = { "Content-Type":mimeTypes[ext] || "application/octet-stream", "Cache-Control":"no-cache", ETag:etag, "Last-Modified":stat.mtime.toUTCString() };
     if (compressible) headers.Vary = "Accept-Encoding";
     if ((request.headers["if-none-match"] || "").split(",").some(tag => tag.trim() === "*" || tag.trim().replace(/^W\//, "") === etag.slice(2))) return response.writeHead(304,headers).end();
-    if ([".mp3", ".mp4", ".webm"].includes(ext)) {
+    if ([".mp3", ".m4a", ".mp4", ".webm"].includes(ext)) {
       let start = 0, end = stat.size - 1, status = 200;
       headers["Accept-Ranges"] = "bytes";
       if (request.headers.range && !request.headers["if-range"]) {
@@ -147,7 +147,7 @@ const server = http.createServer((request, response) => {
   catch (_) { response.writeHead(400).end("Adresse invalide"); return; }
   const filePath = path.resolve(root, `.${relative}`);
   const fromRoot = path.relative(root, filePath);
-  const publicPath = ["index.html", "competences.html"].includes(fromRoot) || ["css", "js", "assets"].includes(fromRoot.split(path.sep)[0]);
+  const publicPath = ["index.html", "competences.html", "equilibrage.html"].includes(fromRoot) || ["css", "js", "assets"].includes(fromRoot.split(path.sep)[0]);
   if (!publicPath || fromRoot.startsWith("..") || path.isAbsolute(fromRoot)) {
     response.writeHead(403).end("Interdit");
     return;

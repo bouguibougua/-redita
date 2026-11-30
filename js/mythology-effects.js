@@ -5,6 +5,9 @@
   const home = id => id === 'red' ? 0 : E.Config.movement.columnLength;
   const clone = value => JSON.parse(JSON.stringify(value));
   const cfg = () => E.Config.reinforcementPowers;
+  // Chiffres du pouvoir pour le joueur qui l’invoque : renforcés selon le niveau de la légende dans sa collection
+  // (js/legend-levels.js). Sans niveau (IA, tutoriel, module absent) : valeurs de base.
+  const power = (state, playerId, legendId) => E.LegendLevels ? E.LegendLevels.powers(cfg(), legendId, E.LegendLevels.factor(state, playerId, legendId)) : cfg();
   const humans = village => village.residents.filter(person => !person.isLegend);
   const isHuman = entity => !entity.isLegend && !entity.animalType && !['chien', 'sanglier'].includes(entity.role);
   const territory = position => position < E.Config.movement.columnLength / 2 ? 'red' : 'blue';
@@ -17,7 +20,7 @@
   const terrainVisualKey = village => String(Boolean(village.terrain?.river));
   function init(state) {
     E.BadOmen?.init(state);
-    state.mythology = { deaths: [], nextId: 1, executions: {}, resurrections: [] };
+    state.mythology = { deaths: [], nextId: 1, executions: {}, resurrections: [], activations: [] };
   }
   function runtime(state) { if (!state.mythology) init(state); return state.mythology; }
   const bindings = Object.freeze(Object.fromEntries(E.Mythology.all.map(legend => [legend.id,
@@ -34,7 +37,7 @@
   }
   function eligibleDeaths(state, playerId) {
     return (state.mythology?.deaths || []).filter(death => death.ownerId === playerId && death.human && !death.revived &&
-      state.elapsed - death.at <= cfg().resurrectionWindow);
+      state.elapsed - death.at <= power(state, playerId, 'squadra-arozza').resurrectionWindow);
   }
   function deathCount(state, playerId, lane) {
     return (state.mythology?.deaths || []).filter(death => death.ownerId === playerId && death.lane === lane).length;
@@ -81,14 +84,16 @@
   }
   function transformLupu(state, village, person) {
     village.residents = village.residents.filter(item => item !== person); village.population = humans(village).length;
+    const p = power(state, village.ownerId, 'u-lupu-mannaru');
     return summon(state, village.ownerId, village.lane, 'u-lupu-mannaru',
-      { role: 'ravageur', hp: cfg().lupuHp, damage: cfg().lupuDamage, structuresOnly: true, mythologyScale: 1.25 });
+      { role: 'ravageur', hp: p.lupuHp, damage: p.lupuDamage, structuresOnly: true, mythologyScale: 1.25 });
   }
   function onResidentBorn(state, village, resident) {
     if (village.nextLupuCharges > 0) { village.nextLupuCharges--; transformLupu(state, village, resident); return false; }
     if (village.nextMaguCharges > 0) {
       village.nextMaguCharges--;
-      Object.assign(resident, { mythologyStatMultiplier: cfg().maguStatMultiplier, mythologyScale: cfg().maguScale, mythologyMagu: true });
+      const p = power(state, village.ownerId, 'u-magu');
+      Object.assign(resident, { mythologyStatMultiplier: p.maguStatMultiplier, mythologyScale: p.maguScale, mythologyMagu: true });
     }
     return true;
   }
@@ -112,8 +117,9 @@
     const village = state.players[unit.ownerId]?.villages[unit.originLane];
     if (village) recordDeath(state, village, unit);
     if (unit.mythologyLegendId !== 'u-surpatore' || unit.mythologyForm !== 'boar') return false;
+    const p = power(state, unit.ownerId, 'u-surpatore');
     Object.assign(unit, { role: 'habitant', profession: 'habitant', animalType: null, animalId: null, mythologyForm: 'vampire',
-      hp: cfg().vampireHp, maxHp: cfg().vampireHp, damage: cfg().vampireDamage, speed: cfg().vampireSpeed,
+      hp: p.vampireHp, maxHp: p.vampireHp, damage: p.vampireDamage, speed: p.vampireSpeed,
       drowned: false, waterOwner: null, waterTransport: null, transportHomeId: null, attackCooldown: 0 });
     return true;
   }
@@ -164,7 +170,7 @@
       const village = state.players[ownerId].villages[lane];
       village.burnUntil = state.elapsed + cfg().burnDuration;
       village.burn = { id:activationId, casterId, startedAt:burnClock(state), nextTick:cfg().burnTickInterval };
-      burnHit(state,village,cfg().burnFirstDamage);
+      burnHit(state,village,power(state, casterId, 'u-diavulu').burnFirstDamage);
     }
     E.Combat.settleDeaths(state);
   }
@@ -177,19 +183,19 @@
       const age=burnAge(state,village);
       // 66 impacts : 10 à t=0, puis 6 à t=1..65, soit exactement 400.
       while (burn.nextTick<cfg().burnDuration && burn.nextTick<=age+1e-9) {
-        burnHit(state,village,cfg().burnTickDamage);burn.nextTick+=cfg().burnTickInterval;damaged=true;
+        burnHit(state,village,power(state, burn.casterId, 'u-diavulu').burnTickDamage);burn.nextTick+=cfg().burnTickInterval;damaged=true;
       }
       village.burnUntil=state.elapsed+Math.max(0,cfg().burnDuration-age);
     }
     if (damaged) E.Combat.settleDeaths(state);
   }
   const handlers = {
-    'u-mazzeru': (s,id,t) => summon(s,id,t.lane,'u-mazzeru',{hp:cfg().mazzeruHp,damage:cfg().mazzeruDamage,speed:cfg().mazzeruSpeed}),
-    'a-stregha': (s, id, t) => { s.players[t.playerId].villages[t.lane].curseUntil = s.elapsed + cfg().stregaDuration; },
-    'u-stregu': (s, id, t) => { s.players[t.playerId].villages[t.lane].blessingUntil = s.elapsed + cfg().streguDuration; },
-    'a-fata': (s, id, t) => { const v = s.players[t.playerId].villages[t.lane]; v.terrain ||= {}; v.terrain.river = true; v.fataFishingMultiplier = cfg().fataFishingSpeed; },
-    'l-orcu': (s, id, t) => summon(s, id, t.lane, 'l-orcu', { hp: cfg().orcuHp, damage: cfg().orcuDamage,
-      speed: cfg().orcuSpeed, mythologyScale: 1.8 }, cfg().regionSpawnByOwner[t.playerId]),
+    'u-mazzeru': (s,id,t) => { const p = power(s, id, 'u-mazzeru'); summon(s,id,t.lane,'u-mazzeru',{hp:p.mazzeruHp,damage:p.mazzeruDamage,speed:p.mazzeruSpeed}); },
+    'a-stregha': (s, id, t) => { s.players[t.playerId].villages[t.lane].curseUntil = s.elapsed + power(s, id, 'a-stregha').stregaDuration; },
+    'u-stregu': (s, id, t) => { s.players[t.playerId].villages[t.lane].blessingUntil = s.elapsed + power(s, id, 'u-stregu').streguDuration; },
+    'a-fata': (s, id, t) => { const v = s.players[t.playerId].villages[t.lane]; v.terrain ||= {}; v.terrain.river = true; v.fataFishingMultiplier = power(s, id, 'a-fata').fataFishingSpeed; },
+    'l-orcu': (s, id, t) => { const p = power(s, id, 'l-orcu'); summon(s, id, t.lane, 'l-orcu', { hp: p.orcuHp, damage: p.orcuDamage,
+      speed: p.orcuSpeed, mythologyScale: 1.8 }, cfg().regionSpawnByOwner[t.playerId]); },
     'lion-roccapina': (s, id, t) => {
       for (const unit of s.units) {
         if (unit.ownerId !== id || unit.hp <= 0 || unit.isLegend || unit.animalType || unit.autoDefense ||
@@ -203,8 +209,9 @@
       }
       s.pendingRedirects = s.pendingRedirects.filter(request => s.units.some(unit => unit.hp > 0 &&
         unit.ownerId === request.playerId && unit.lane === request.fromLane && unit.waitingForRedirect));
-      summon(s, id, t.lane, 'lion-roccapina', { hp: cfg().roccapinaHp, damage: cfg().roccapinaDamage,
-        speed: cfg().roccapinaSpeed }, cfg().regionSpawnByOwner[t.playerId]);
+      const p = power(s, id, 'lion-roccapina');
+      summon(s, id, t.lane, 'lion-roccapina', { hp: p.roccapinaHp, damage: p.roccapinaDamage,
+        speed: p.roccapinaSpeed }, cfg().regionSpawnByOwner[t.playerId]);
     },
     'u-magu': (s, id) => { s.players[id].villages.filter(v => !v.destroyed).forEach(v => { v.nextMaguCharges = (v.nextMaguCharges || 0) + cfg().maguResidentsPerVillage; }); },
     'u-surpatore': (s, id, t) => summon(s, id, t.lane, 'u-surpatore', { role: 'sanglier', mythologyForm: 'boar' }),
@@ -214,23 +221,24 @@
       if (person) transformLupu(s, v, person); else v.nextLupuCharges = (v.nextLupuCharges || 0) + 1;
     },
     'u-diavulu': (s, id, t, request) => burnColumn(s, t.lane, id, request.activationId),
-    'a-stregha-bianca': (s, id) => { s.players[id].mythologyProtectionUntil = s.elapsed + cfg().biancaDuration; },
+    'a-stregha-bianca': (s, id) => { s.players[id].mythologyProtectionUntil = s.elapsed + power(s, id, 'a-stregha-bianca').biancaDuration; },
     'squadra-arozza': (s, id) => {
       eligibleDeaths(s, id).forEach(death => { death.revived = true; runtime(s).resurrections.push({ ownerId: id,
         originLane: death.originLane, resident: clone(death.resident) }); }); restorePending(s);
     },
     'anima-in-pena': (s, id, t) => {
-      const v = s.players[id].villages[t.lane], count = deathCount(s, id, t.lane);
+      const v = s.players[id].villages[t.lane], count = deathCount(s, id, t.lane), p = power(s, id, 'anima-in-pena');
       for (let i = 0; i < count; i++) {
         const person = { id: `${v.id}-anima-${runtime(s).nextId++}`, name: 'Anima in Pena', mission: 'disponible', profession: 'habitant',
           tool: null, armor: null, unitId: null, workPosition: null, workTimer: 0, isLegend: true, mythologyLegendId: 'anima-in-pena',
-          hp: cfg().animaHp, maxHp: cfg().animaHp, mythologyDamage: cfg().animaDps * E.Config.combat.attackInterval };
+          hp: p.animaHp, maxHp: p.animaHp, mythologyDamage: p.animaDps * E.Config.combat.attackInterval };
         v.residents.push(person);
       }
     },
     'a-mumma': (s, id) => { s.units.filter(u => u.ownerId !== id && u.hp > 0 && territory(u.position) === id).forEach(u => { u.mythologyRetreating = true; }); },
     'i-lacrimenti': (s, id, t) => {
-      const count = deathCount(s, id, t.lane), hp = count * cfg().lacramantiHpPerDeath, damage = count * cfg().lacramantiDamagePerDeath;
+      const p = power(s, id, 'i-lacrimenti');
+      const count = deathCount(s, id, t.lane), hp = count * p.lacramantiHpPerDeath, damage = count * p.lacramantiDamagePerDeath;
       const affected = new Set();
       s.units.filter(u => u.ownerId === id && u.hp > 0 && u.lane === t.lane && isHuman(u)).forEach(u => {
         u.hp += hp; u.maxHp += hp; u.damage += damage;
@@ -241,8 +249,8 @@
       }));
     },
     'u-fullettu': (s, id) => {
-      const villages = s.players[id].villages.filter(v => !v.destroyed);
-      for (let i = 0; i < cfg().fullettuCount; i++) {
+      const villages = s.players[id].villages.filter(v => !v.destroyed), p = power(s, id, 'u-fullettu');
+      for (let i = 0; i < p.fullettuCount; i++) {
         const v = villages[Math.floor(Math.random() * villages.length)];
         const half = E.Config.movement.columnLength / 2;
         const coast = E.Config.maritime.waterRanges[id];
@@ -250,8 +258,8 @@
         const min = id === 'red' ? 0 : v.biome === 'littoral' ? coast.max : half;
         const max = id === 'red' && v.biome === 'littoral' ? coast.min : id === 'red' ? half : E.Config.movement.columnLength;
         const position = id === 'red' ? min + Math.random() * (max - min) : max - Math.random() * (max - min);
-        summon(s, id, v.lane, 'u-fullettu', { hp: cfg().fullettuHp, damage: cfg().fullettuDamage,
-          speed: cfg().fullettuSpeed, mythologyScale: .65, mythologyGatherTimer: 0 }, position);
+        summon(s, id, v.lane, 'u-fullettu', { hp: p.fullettuHp, damage: p.fullettuDamage,
+          speed: p.fullettuSpeed, mythologyScale: .65, mythologyGatherTimer: 0 }, position);
       }
     },
     'oeil-sainte-lucie': (s, id) => { s.players[id].revealEnemyStats = true; }
@@ -265,6 +273,9 @@
     handlers[legend.id](state, request.playerId, check.target, request);
     const result = { accepted: true, activationId: request.activationId, legendId: legend.id };
     runtime(state).executions[request.activationId] = result;
+    // Journal d’équilibrage (js/match-journal.js) : qui a lancé quelle légende, quand, à quel niveau.
+    (runtime(state).activations ||= []).push({ playerId: request.playerId, legendId: legend.id, at: state.elapsed,
+      level: E.LegendLevels?.level(state, request.playerId, legend.id) || 0 });
     state.logs.unshift(`${state.players[request.playerId].name} invoque ${legend.name}.`);
     if (state.matchStats?.[request.playerId]) state.matchStats[request.playerId].legends += 1;
     return { ...result };
@@ -304,7 +315,7 @@
       }
     }
   }
-  E.MythologyEffects = Object.freeze({ bindings, getBinding, init, targets, quote, activate, update, recordDeath,
+  E.MythologyEffects = Object.freeze({ bindings, getBinding, init, targets, quote, activate, update, recordDeath, power,
     onResidentBorn, decorateUnit, preventDeath, protectWorker, onUnitDeath, protectionActive, deathCount, vision, canSeeStats, residentVisible, unitVisible,
     productionMultiplier, isBurned, burnAge, updateBurns, terrainVisualKey });
 }());

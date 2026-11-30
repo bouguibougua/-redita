@@ -573,7 +573,7 @@
     const maritimeLayer = village.biome === "littoral" ? `<div class="maritime-layer" aria-label="Flotte du littoral">
       <span class="fleet-group fleet-voilier" data-terrain-fleet="voilier">${boatIcons("voilier")}<b>${maritime.voilier}/2</b></span>
       <span class="fleet-group fleet-filet" data-terrain-fleet="filet"><span class="terrain-net">🕸</span><b>${maritime.filet}</b></span>
-      <span class="fleet-group fleet-barque" data-terrain-fleet="barque">${boatIcons("barque")}<b>${maritime.barque}/4</b></span>
+      <span class="fleet-group fleet-barque" data-terrain-fleet="barque" title="${maritime.barque > 0 ? 'Barque acquise · traversées sans limite' : 'Barque non acquise'}">${boatIcons("barque")}<b>${maritime.barque > 0 ? '∞' : '0'}</b></span>
     </div>` : "";
     return `<div class="region ${village.biome} ${playerId} ${village.burnUntil > state.elapsed ? "mythology-burned" : ""} ${village.curseUntil > state.elapsed ? "mythology-cursed" : ""} ${village.blessingUntil > state.elapsed ? "mythology-blessed" : ""}" tabindex="0" role="group" aria-label="Village ${village.lane+1}" data-mythology-region data-player="${playerId}" data-lane="${village.lane}">
       <div class="region-name"><span>${E.Biomes.labels[village.biome]}</span><span data-region-population>${village.population}/${village.populationMax} hab.</span></div>
@@ -1149,13 +1149,14 @@
   }
 
   function shopItemAmount(type, quote) {
-    return type === "filet" ? `${quote.count} installé${quote.count > 1 ? "s" : ""}` : `${quote.count}/${quote.max} · ${quote.capacity} places chacun`;
+    if (type === "filet") return `${quote.count} installé${quote.count > 1 ? "s" : ""}`;
+    return `${quote.count}/${quote.max} · ${quote.capacity === null ? 'traversées sans limite' : `${quote.capacity} places chacun`}`;
   }
 
 
   function shopItemEffect(type, quote) {
     if (type === "filet") return `+${quote.fishAmount} poisson toutes les ${quote.interval} s par filet`;
-    return type === "barque" ? "Réserve du village · embarquement automatique" : "Transport maritime lourd · côté gauche";
+    return type === "barque" ? "Tous les habitants du village peuvent embarquer simultanément" : "Transport maritime lourd · côté gauche";
   }
 
   function updateShopState(state) {
@@ -1307,6 +1308,11 @@
     elements.resultStats.innerHTML = `<p class="result-duration">Durée du combat <b>${formatTime(state.elapsed || 0)}</b></p>
       <table><thead><tr><th scope="col"><span class="visually-hidden">Statistique</span></th>${order.map(id => `<th scope="col" class="${id}">${heading(id)}</th>`).join("")}</tr></thead>
       <tbody>${rows.map(([label, value]) => `<tr><th scope="row">${label}</th>${order.map(id => `<td>${value(id)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    // Journal d’équilibrage (js/match-journal.js) : partie notée une fois ; lien vers la page d’analyse sur les hôtes de test.
+    E.MatchJournal?.record(state, E.Network.mode);
+    const testHost = (E.Config.starOpening?.development?.allowedHosts || []).includes(location.hostname);
+    if (testHost && E.MatchJournal && E.Network.mode !== "tutorial") elements.resultStats.insertAdjacentHTML("beforeend",
+      '<p class="result-journal">Partie notée dans le <a href="equilibrage.html">journal d’équilibrage</a>.</p>');
     const guest = E.Network.mode === "guest";
     document.querySelector("#restart-game").hidden = guest;
     document.querySelector("#result-wait").hidden = !guest;

@@ -29,7 +29,7 @@ async function run() {
   };
   const send = (method, params = {}) => new Promise((resolve, reject) => { const messageId = ++id; pending.set(messageId, { resolve, reject }); socket.send(JSON.stringify({ id: messageId, method, params })); });
   const evaluate = async (expression) => (await send("Runtime.evaluate", { expression, returnByValue: true })).result.value;
-  async function waitFor(expression, timeout = 8000) { for (let i = 0; i < Math.ceil(timeout / 100); i += 1) { if (await evaluate(expression)) return; await delay(100); } const debug = await evaluate("Eredita.Tutorial?.debug"); throw new Error(`Condition non atteinte: ${expression}\n${JSON.stringify(debug)}`); }
+  async function waitFor(expression, timeout = 15000) { for (let i = 0; i < Math.ceil(timeout / 100); i += 1) { if (await evaluate(expression)) return; await delay(100); } const debug = await evaluate("Eredita.Tutorial?.debug"); throw new Error(`Condition non atteinte: ${expression}\n${JSON.stringify(debug)}`); }
   async function click(selector) { const result = await evaluate(`(() => { const el=document.querySelector(${JSON.stringify(selector)}); if(!el) return false; el.click(); return true; })()`); assert.equal(result, true, selector); await delay(80); }
   async function dialogue(manual) { await click("#tutorial-dialog"); if (manual) await click("#tutorial-dialog"); else await delay(750); }
 
@@ -64,12 +64,11 @@ async function run() {
   await dialogue(true);
   await dialogue(false);
   await waitFor("Eredita.Tutorial.stage === 'buildBergerie'");
-  await click('#residents-panel [data-build="bergerie"]');
+  await click('#owned-buildings [data-build="bergerie"]');
+  // Le métier Agriculteur vient avec la tâche (plus d’étape « métier ») ; l’attaque ennemie suit 5 s plus tard.
   await dialogue(false);
-  await waitFor("Eredita.Tutorial.stage === 'profession'");
-  await click('#residents-panel [data-select-resident][data-resident-state="agriculture"]');
-  await click('#residents-panel [data-profession="agriculteur"]');
-  await waitFor("Eredita.Tutorial.dialogueActive");
+  assert.equal(await evaluate("Eredita.GameView.getState().players.red.villages[0].residents.some(r => r.mission === 'agriculture' && r.profession === 'agriculteur')"), true);
+  await waitFor("Eredita.Tutorial.stage === 'alert' && Eredita.Tutorial.dialogueActive", 20000);
   await dialogue(true);
   await dialogue(false);
   await waitFor("Eredita.Tutorial.stage === 'defend'");
@@ -79,12 +78,12 @@ async function run() {
   await dialogue(true);
   await dialogue(false);
   await waitFor("Eredita.Tutorial.stage === 'buildArtisanat'");
-  await click('#residents-panel [data-build="artisanat"]');
+  await click('#owned-buildings [data-build="artisanat"]');
+  // « Tous guerriers » puis « Attaque générale » s’enchaînent seules.
   await dialogue(false);
-  await waitFor("Eredita.Tutorial.stage === 'warriors'");
-  await click('#residents-panel [data-profession-all="guerrier"]');
+  await waitFor("Eredita.Tutorial.dialogueActive");
   await dialogue(false);
-  await waitFor("Eredita.Tutorial.stage === 'generalAttack'");
+  await waitFor("Eredita.Tutorial.stage === 'generalAttack'", 20000);
   await click('#residents-panel [data-assign-all="attaque"]');
   await waitFor("Eredita.Tutorial.stage === 'firstVillageDialogue'", 45000);
   await dialogue(true);

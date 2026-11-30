@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const { spawn } = require('node:child_process');
 const { startBrowser } = require('../scripts/export-menu-gif');
+const { ownAllLegends } = require('./browser-helpers');
 const port = 8895, url = `http://127.0.0.1:${port}/?intro=0`;
 const state = 'Eredita.GameView.getState()', d = 'Eredita.MythologySession.diagnostics';
 const stage = '.mythology-match-widget .mythology-crystal-stage';
@@ -48,6 +49,7 @@ async function run() {
     browser = await startBrowser(); const page = browser.page;
     await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
     await load(page);
+    await ownAllLegends(page);
     assert.equal(await page.evaluate('Eredita.CardGame'), undefined);
     assert.equal(await page.evaluate('Eredita.Cards'), undefined);
     assert.equal(await page.evaluate('Eredita.Decks'), undefined);

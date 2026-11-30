@@ -4,7 +4,7 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 function fixture() {
   const context = vm.createContext({ window: {}, console });
   for (const name of ['config','biomes','crops','livestock','units','buildings','transport','equipment','animals','economy','board','combat',
-    'bad-omen','mythology-data','mythology-effects','mythology-match']) {
+    'bad-omen','mythology-data','legend-levels','mythology-effects','mythology-match']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname,'..','js',name+'.js'),'utf8'),context,{filename:name+'.js'});
   }
   const E=context.window.Eredita, s=E.Board.createState('classic');
@@ -246,4 +246,20 @@ test('Roccapina re-evaluates coastal transport and preserves resident origin on 
  const population=s.players.red.villages[0].population,otherPopulation=s.players.red.villages[1].population;
  E.Combat.update(s,.01);
  assert.equal(u.drowned,true);assert.equal(s.players.red.villages[0].population,population-1);assert.equal(s.players.red.villages[1].population,otherPopulation);
+});
+test('legend levels strengthen the numbers of the caster only (designer decision of 29 November 2026)',()=>{
+  const {E,s,cast,kill}=fixture();
+  s.players.red.legendLevels={'l-orcu':4,'u-fullettu':2,'u-diavulu':3,'squadra-arozza':4};
+  cast('l-orcu',{playerId:'red',lane:0});cast('l-orcu',{playerId:'blue',lane:1},'blue');
+  const [red,blue]=['red','blue'].map(id=>s.units.find(u=>u.isLegend&&u.ownerId===id&&u.mythologyLegendId==='l-orcu'));
+  assert.deepEqual([red.maxHp,red.damage,red.speed],[260,39,E.Config.reinforcementPowers.orcuSpeed],'Niveau 4 : +30 % de PV et de dégâts, vitesse inchangée');
+  assert.deepEqual([blue.maxHp,blue.damage],[200,30],'Sans collection : valeurs de base');
+  cast('u-fullettu',{},'red');
+  assert.equal(s.units.filter(u=>u.mythologyLegendId==='u-fullettu'&&u.ownerId==='red').length,6,'Niveau 2 : 5 follets +10 % → 6');
+  cast('u-diavulu',{lane:2},'red');
+  assert.equal(s.players.blue.villages[2].burn.casterId,'red');
+  assert.equal(E.MythologyEffects.power(s,'red','u-diavulu').burnTickDamage,7,'Brûlure niveau 3 : 6 × 1,2 → 7 par seconde, appliqué à chaque tic');
+  kill();s.elapsed=70;
+  assert.equal(E.MythologyEffects.quote(s,'red','squadra-arozza',{}).allowed,true,'Squadra niveau 4 : fenêtre de 78 s au lieu de 60 s');
+  assert.equal(E.MythologyEffects.quote(s,'blue','squadra-arozza',{}).allowed,false);
 });

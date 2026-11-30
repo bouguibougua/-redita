@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Journal d’équilibrage · Eredità</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/equilibrage.css">
+</head>
+<body>
+  <main class="journal">
+    <header class="journal-head">
+      <a class="journal-back" href="index.html">← Retour au jeu</a>
+      <p class="journal-kicker">Eredità · outil de test</p>
+      <h1>Journal d’équilibrage</h1>
+      <p class="journal-lead">Chaque partie terminée (solo, local ou en ligne) est notée automatiquement dans ce navigateur : durée, vainqueur, légendes lancées. Importez les journaux des autres testeurs pour tout réunir, puis comparez avec les valeurs provisoires de <code>config.js</code>. Mode d’emploi : <code>EQUILIBRAGE.md</code>.</p>
+    </header>
+
+    <section class="journal-tools" aria-label="Données">
+      <label class="journal-button">Importer des journaux (JSON)<input id="journal-import" type="file" accept="application/json,.json" multiple hidden></label>
+      <button id="journal-export-json" class="journal-button" type="button">Exporter en JSON</button>
+      <button id="journal-export-csv" class="journal-button" type="button">Exporter en CSV (tableur)</button>
+      <button id="journal-clear" class="journal-button journal-danger" type="button">Vider le journal</button>
+      <div class="journal-filters">
+        <label>Mode <select id="journal-mode"><option value="">Tous</option><option value="solo">Solo contre l’IA</option><option value="local">Local partagé</option><option value="online">En ligne</option></select></label>
+        <label>Réglages <select id="journal-config"></select></label>
+      </div>
+      <p id="journal-status" class="journal-status" role="status"></p>
+    </section>
+
+    <p id="journal-empty" class="journal-empty" hidden>Aucune partie notée pour l’instant. Jouez une partie jusqu’au bout (solo, local ou en ligne) : elle s’ajoute ici automatiquement. Les tutoriels ne sont pas notés.</p>
+
+    <section id="journal-overview" class="journal-section" aria-labelledby="overview-title">
+      <h2 id="overview-title">Vue d’ensemble</h2>
+      <div id="journal-tiles" class="journal-tiles"></div>
+      <h3>Durée des parties</h3>
+      <div id="journal-histogram" class="journal-histogram" role="img"></div>
+      <h3>Par mode</h3>
+      <div class="journal-scroll"><table id="journal-modes"></table></div>
+      <h3>Par camp (moyennes)</h3>
+      <div class="journal-scroll"><table id="journal-sides"></table></div>
+    </section>
+
+    <section class="journal-section" aria-labelledby="legends-title">
+      <h2 id="legends-title">Légendes</h2>
+      <p class="journal-note">Taux de victoire : part des parties gagnées par le camp qui a lancé la légende. Avec peu de parties, ces chiffres varient beaucoup : attendez une dizaine de lancers avant de conclure.</p>
+      <div class="journal-scroll"><table id="journal-legends"></table></div>
+      <p id="journal-unused" class="journal-note"></p>
+    </section>
+
+    <section class="journal-section" aria-labelledby="matches-title">
+      <h2 id="matches-title">Parties</h2>
+      <div class="journal-scroll"><table id="journal-matches"></table></div>
+    </section>
+
+    <section id="perf-section" class="journal-section" data-always aria-labelledby="perf-title">
+      <h2 id="perf-title">Fluidité mesurée</h2>
+      <p class="journal-note">Ouvrez le jeu avec <code>?perf=1</code> à la fin de l’adresse (par exemple <code>…/-redita/?perf=1</code>) sur l’appareil à tester, Quest compris, puis jouez quelques minutes : chaque tranche d’environ 10 s de rendu 3D (menu, plateau, casque) est notée dans ce navigateur. Ouvrez ensuite cette page <em>dans le même navigateur</em>. Cible : 72 images par seconde dans le casque, 60 sur écran ; une image est « lente » quand elle dure plus d’une fois et demie le temps prévu.</p>
+      <div class="journal-perf-tools">
+        <button id="perf-export" class="journal-button" type="button">Exporter les mesures (JSON)</button>
+        <button id="perf-clear" class="journal-button journal-danger" type="button">Effacer les mesures</button>
+      </div>
+      <p id="perf-empty" class="journal-empty" hidden>Aucune mesure dans ce navigateur. Lancez le jeu avec <code>?perf=1</code> pour en noter.</p>
+      <div id="perf-tiles" class="journal-tiles"></div>
+      <div class="journal-scroll"><table id="perf-table"></table></div>
+    </section>
+
+    <section class="journal-section" data-always aria-labelledby="temp-title">
+      <h2 id="temp-title">Valeurs provisoires</h2>
+      <p class="journal-note">Réglages marqués <code>TEMP_BALANCE_VALUE</code> dans <code>js/config.js</code>, à confirmer ou corriger d’après les parties ci-dessus.</p>
+      <div id="journal-temp" class="journal-temp"></div>
+    </section>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/mythology-data.js"></script>
+  <script src="js/match-journal.js"></script>
+  <script src="js/perf-probe.js"></script>
+  <script src="js/equilibrage.js"></script>
+</body>
+</html>

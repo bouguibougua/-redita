@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, "..");
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function startStaticServer() {
-  const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".json": "application/json", ".mp4": "video/mp4", ".webm": "video/webm" };
+  const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".wav": "audio/wav", ".json": "application/json", ".mp4": "video/mp4", ".webm": "video/webm" };
   const server = http.createServer((request, response) => {
     let relative;
     try {
@@ -21,7 +21,7 @@ async function startStaticServer() {
     const target = path.resolve(root, relative);
     const fromRoot = path.relative(root, target);
     if (!["GET", "HEAD"].includes(request.method) || fromRoot.startsWith("..") || path.isAbsolute(fromRoot) ||
-      !(["index.html", "competences.html"].includes(fromRoot) || ["css", "js", "assets"].includes(fromRoot.split(path.sep)[0]))) return response.writeHead(403).end();
+      !(["index.html", "competences.html", "equilibrage.html"].includes(fromRoot) || ["css", "js", "assets"].includes(fromRoot.split(path.sep)[0]))) return response.writeHead(403).end();
     fs.readFile(target, (error, data) => {
       if (error) return response.writeHead(404).end();
       response.writeHead(200, { "Content-Type": mime[path.extname(target)] || "application/octet-stream", "Cache-Control": "no-store" });

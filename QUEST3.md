@@ -5,7 +5,7 @@
 L’accueil conserve sa composition et utilise le nouveau logo fourni en
 2172 × 724. Le drapeau porte une tête noire tournée vers la gauche, avec le
 bandeau blanc sur les yeux. Le décor avec sol est une image distincte,
-`assets/panorama-360.png`, inspirée des remparts de Bonifacio, avec falaises
+`assets/panorama-360.webp`, inspirée des remparts de Bonifacio, avec falaises
 calcaires et mer à gauche, citadelle à droite,
 réservée à l’exploration et au casque. Un autel vide est visible à l’exploration ;
 en partie, l’autel en pierre suit le dessous du plateau, y compris déplacement,
@@ -222,3 +222,23 @@ La procédure détaillée de l’interface, incluant mesures angulaires de texte
 - [ ] Quitter via Quitter AR puis via l'interface système ; rentrer de nouveau, vérifier absence de duplication et nouveau placement requis.
 - [ ] Après sortie, tester menus, boutique, sélection desktop, pause/reprise, vues 2D/3D et salon toujours connecté.
 - [ ] Vérifier le confort et la fluidité pendant plusieurs minutes avec plusieurs bâtiments, habitants et combats.
+
+## Chargement allégé et mesure de fluidité — 29 novembre 2026
+
+**Chargement.** Le menu ne télécharge plus les modèles de la partie : il était prêt après 97 Mo, il l’est après 4,7 Mo (mesure du 30 novembre, après compression) ; une partie complète télécharge environ 64 Mo. Les modèles partent quand le joueur se dirige vers une partie (JOUER, lancement d’un mode, entrée dans le casque), ou après 4 s d’attente au menu (`Config.loading.idlePrefetchDelay`). Le panorama d’exploration et son sol de pierre attendent le premier passage en exploration ou dans le casque ; les images de la boutique, sa première ouverture ; les voix d’invocation, la première invocation.
+
+**Compression.** Les textures embarquées dans les GLB sont en WebP (`EXT_texture_webp`), dimensions inchangées : 127 Mo → 70 Mo pour les 102 modèles servis, chaque texture contrôlée pixel à pixel (rapport `eredita3D/logs/assets-optimisation.json`). Les grandes images de l’accueil, du casque et de la boutique sont aussi en WebP (19 Mo → 3,3 Mo, `eredita3D/logs/images-optimisation.json`). Après une nouvelle exportation de modèles depuis Blender, relancer `npm run assets:optimiser`.
+
+**Mesurer la fluidité sur le casque.**
+
+1. Ouvrir le jeu sur le Quest avec `?perf=1` à la fin de l’adresse (par exemple `https://bouguibougua.github.io/-redita/?perf=1`).
+2. Jouer normalement : menu, partie à l’écran, puis partie dans le casque, plusieurs minutes avec des combats et des légendes.
+3. Sortir du casque, puis ouvrir `equilibrage.html` sur le même casque : la section « Fluidité mesurée » liste les mesures (images par seconde, durée médiane et 95e centile d’une image, part d’images trop lentes pour la cadence du casque, appels de dessin, triangles, mémoire). Exporter le JSON pour les garder.
+
+Repère : sur Quest 3 à 72 Hz, une image doit tenir en 13,9 ms ; au-delà d’environ 5 % d’images trop lentes, le mouvement saccade. Hors casque, un petit compteur s’affiche en bas à gauche pendant la mesure.
+
+Le menu est jugé sur sa cadence voulue (30 i/s sur écran), le plateau sur 60 i/s, le casque sur sa propre cadence (72 Hz par défaut). Seules les images réellement dessinées comptent, et les appels/triangles additionnent toutes les passes d’une image (post-traitement, deux yeux). Verdict affiché : « Fluide » (≥ 95 % de la cadence et < 5 % d’images lentes), « À surveiller » (≥ 80 % et < 15 %), sinon « Saccadé ».
+
+Premier repère, sur ordinateur (30 novembre) : plateau en qualité basse ≈ 550 appels de dessin et 1,2 à 1,5 million de triangles par image (passes du post-traitement PC comprises, absent dans le casque) ; menu 2 appels. Les images par seconde mesurées par le navigateur de test automatique (rendu logiciel) ne veulent rien dire : seules comptent celles d’un vrai appareil.
+
+- [ ] Mesurer menu, partie 2D et partie dans le casque (`?perf=1`) et reporter les chiffres ici.

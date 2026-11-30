@@ -291,7 +291,8 @@
   function mount(host) {
     const cfg = Core().normalizeConfig(E.Config.starOpening);
     const rarityById = Object.fromEntries(cfg.rarities.map(rarity => [rarity.id, rarity]));
-    const mentions = { new: "Nouvelle légende", level: "Niveau supérieur", copy: "Exemplaire supplémentaire" };
+    const mentions = { new: "Nouvelle légende", level: "Niveau supérieur", copy: "Exemplaire supplémentaire", converted: "Doublon converti en poussières" };
+    const entryLabel = entry => entry.rarity === "surplus" ? entry.label : `Étoile ${entry.label.toLowerCase()}`;
     const colorOf = index => hex(cfg.rarities[index].color);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const pace = () => reduced.matches ? .35 : 1;
@@ -307,6 +308,11 @@
     const rarityLabel = el("p", "destiny-rarity");
     head.append(kicker, rarityLabel);
     const countEl = el("p", "destiny-count");
+    // Achat d’une étoile avec des poussières neutres (décision du 29 novembre 2026, Config.starOpening.starPrice).
+    const shop = el("div", "destiny-shop");
+    const buyButton = el("button", "destiny-buy"); buyButton.type = "button";
+    const balance = el("p", "destiny-balance");
+    shop.append(buyButton, balance);
     const historyButton = el("button", "destiny-history-button", "Historique des packs"); historyButton.type = "button";
     const historyDialog = el("dialog", "destiny-history-dialog");
     historyDialog.setAttribute("aria-labelledby", "destiny-history-title");
@@ -329,7 +335,7 @@
     const ledger = el("ol", "destiny-ledger"); ledger.setAttribute("aria-label", "Étoiles obtenues");
     const final = el("div", "destiny-final"); final.hidden = true; final.setAttribute("role", "dialog"); final.setAttribute("aria-label", "Récompenses de l’ouverture");
     const announcer = el("p", "visually-hidden"); announcer.setAttribute("aria-live", "polite");
-    root.append(canvas, head, countEl, historyButton, historyDialog, sandboxBadge, hit, prompt, attemptsEl, dustEl, ledger, final, announcer);
+    root.append(canvas, head, countEl, shop, historyButton, historyDialog, sandboxBadge, hit, prompt, attemptsEl, dustEl, ledger, final, announcer);
     const dev = developmentEnabled() ? buildDevelopmentPanel() : null;
     if (dev) root.append(dev.panel);
     host.replaceChildren(root);
@@ -468,6 +474,12 @@
       if (shownCount !== null && available !== shownCount) retrigger(countEl, "is-pop");
       shownCount = available;
       historyButton.disabled = !["ready", "empty", "waiting", "done"].includes(phase);
+      const price = E.Config.starOpening.starPrice;
+      shop.hidden = profile.sandbox || !(price > 0) || !["ready", "empty"].includes(phase);
+      buyButton.innerHTML = `${starSvg}<span>Acheter une étoile</span><b><i class="competence-dust-logo" aria-hidden="true"></i>${price}</b>`;
+      buyButton.disabled = snapshot.neutral < price;
+      buyButton.setAttribute("aria-label", `Acheter une Étoile du destin pour ${price} poussières neutres`);
+      balance.textContent = `Solde : ${snapshot.neutral.toLocaleString("fr-FR")} poussières neutres`;
       sandboxBadge.hidden = !profile.sandbox; sandboxBadge.textContent = `Bac à sable · ${sandboxLabel} · vos données ne changent pas`;
       const opened = ["appearing", "waiting", "clicking", "failing", "upgrading", "mythic", "reveal", "distributing"].includes(phase);
       dustEl.hidden = ledger.hidden = !opened;
@@ -481,7 +493,7 @@
       prompt.textContent = phase === "ready" ? "Touchez l’étoile pour l’ouvrir"
         : phase === "reveal" ? "Touchez l’étoile pour découvrir votre récompense"
         : phase === "waiting" ? "Touchez l’étoile"
-          : phase === "empty" ? `Aucune étoile à ouvrir. Chaque victoire vous en offre ${E.Config.starOpening.victoryStars === 1 ? "une" : E.Config.starOpening.victoryStars}.` : "";
+          : phase === "empty" ? `Aucune étoile à ouvrir. Chaque victoire vous en offre ${E.Config.starOpening.victoryStars === 1 ? "une" : E.Config.starOpening.victoryStars}${E.Config.starOpening.starPrice > 0 ? ", et vous pouvez en acheter avec vos poussières" : ""}.` : "";
       prompt.hidden = !prompt.textContent;
     }
 
@@ -720,7 +732,7 @@
       const list = el("ol", "destiny-final-ledger");
       result.entries.forEach((entry, index) => {
         const item = el("li"); item.style.setProperty("--c", entry.color); item.style.setProperty("--i", String(index));
-        item.innerHTML = `${starSvg}<span>Étoile ${entry.label.toLowerCase()}</span><b>+${entry.dust}</b>`;
+        item.innerHTML = `${starSvg}<span>${entryLabel(entry)}</span><b>+${entry.dust}</b>`;
         list.append(item);
       });
       const total = el("p", "destiny-final-total"); total.setAttribute("aria-label", `${result.dust} poussières neutres`);
@@ -758,7 +770,10 @@
       const nameText = legend?.name || info.id;
       const name = el("h3", "destiny-legend-name"); name.setAttribute("aria-label", nameText);
       [...nameText].forEach((letter, index) => { const span = el("span", letter === " " ? "is-space" : "", letter); span.style.setProperty("--i", String(index)); span.setAttribute("aria-hidden", "true"); name.append(span); });
-      const level = el("p", "destiny-legend-level", status.maxed ? `Niveau ${status.level} · maximal` : `Niveau ${status.level}`);
+      // Niveau et bonus de puissance en partie ; doublon au niveau maximal : converti en poussières.
+      const power = E.LegendLevels?.powerLabel(info.id, status.level);
+      const level = el("p", "destiny-legend-level", `Niveau ${status.level}${status.maxed ? " · maximal" : ""}${power ? ` · ${power} en partie` : ""}`
+        + (info.convertedDust ? ` · +${info.convertedDust} poussières` : ""));
       const bar = el("div", "destiny-progress"); const fill = el("span"); bar.append(fill);
       bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-valuemin", "0"); bar.setAttribute("aria-valuemax", "100");
       bar.setAttribute("aria-valuenow", String(Math.round(status.progress * 100)));
@@ -802,6 +817,14 @@
       historyDialog.showModal();
     }
     historyButton.addEventListener("click", showHistory);
+    buyButton.addEventListener("click", () => {
+      if (profile.sandbox || !["ready", "empty"].includes(phase)) return;
+      let bought = false;
+      try { bought = profile.buy(); } catch (error) { announcer.textContent = error.message; return; }
+      if (!bought) { announcer.textContent = "Pas assez de poussières neutres"; return; }
+      chime("form"); refreshMenuBadge(); announcer.textContent = "Étoile achetée";
+      if (phase === "empty") boot(); else refreshHud();
+    });
     historyClose.addEventListener("click", () => historyDialog.close());
 
     hit.addEventListener("click", () => { if (phase === "ready") begin(); else if (phase === "waiting") tap(); else if (phase === "reveal") finish(); });

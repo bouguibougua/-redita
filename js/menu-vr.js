@@ -58,6 +58,7 @@
   }
 
   async function start() {
+    E.Board3D?.preload("casque");
     const context = E.MenuScene?.getContext();
     if (!context || !supported || starting || runtime || E.XR?.active) return;
     starting = true;
@@ -236,7 +237,7 @@
     logo.position.set(0, 0.8, 0);
     logo.visible = false;
     active.group.add(logo);
-    const logoUrl = new URL("assets/eredita-logo.png", document.baseURI).href;
+    const logoUrl = new URL("assets/eredita-logo.webp", document.baseURI).href;
     new active.THREE.TextureLoader().load(logoUrl, (texture) => {
       if (runtime !== active || !logo.parent) { texture.dispose(); return; }
       texture.colorSpace = active.THREE.SRGBColorSpace;

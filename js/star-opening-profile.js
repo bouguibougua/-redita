@@ -47,46 +47,58 @@
     return stars;
   }
   const neutral = save => valid(save.neutral) ? save.neutral : E.CompetenceProfile.initialDust;
+  // Légendes de départ (décision du 29 novembre 2026) : un exemplaire de chacune, donné une seule fois
+  // (repère `legendStarterGiven`). Tant qu’il n’est pas écrit, la lecture les compte déjà.
+  const starterIds = () => (E.Config.legendLevels?.starterLegends || []).filter(id => legendIds().includes(id));
   function collectionOf(save) {
     const raw = save.legendCollection && typeof save.legendCollection === "object" ? save.legendCollection : {};
     const known = new Set(legendIds());
-    return Object.fromEntries(Object.entries(raw).filter(([id, copies]) => known.has(id) && valid(copies) && copies > 0));
+    const collection = Object.fromEntries(Object.entries(raw).filter(([id, copies]) => known.has(id) && valid(copies) && copies > 0));
+    if (save.legendStarterGiven !== true) for (const id of starterIds()) if (!collection[id]) collection[id] = 1;
+    return collection;
   }
 
   function createProfile(store = localStore()) {
     // Lecture, modification et écriture en une seule fois : aucune étape ne peut être rejouée à moitié.
     function mutate(change) {
       const save = store.read(), stars = section(save);
+      if (save.legendStarterGiven !== true) { save.legendCollection = collectionOf(save); save.legendStarterGiven = true; }
       const result = change(save, stars);
       save.destinyStars = stars;
       if (!store.write(save)) throw new Error("Sauvegarde impossible : stockage local indisponible");
       return result;
     }
     // Distribution unique : poussières au solde neutre, exemplaire de légende dans la collection.
+    // Un exemplaire obtenu au niveau maximal est converti en poussières (Config.legendLevels.surplusDust).
     function distribute(save, stars, opening) {
       if (opening.distributed) { remember(stars, opening); return opening; }
       const cfg = config(), reward = core().rewards(opening, cfg);
-      const claimedRewards = new Set(Array.isArray(save.claimedRewards) ? save.claimedRewards : []);
-      const dustKey = `etoile:${opening.id}:poussieres`;
-      if (reward.dust > 0 && !claimedRewards.has(dustKey)) {
-        save.neutral = neutral(save) + reward.dust;
-        claimedRewards.add(dustKey);
-        save.claimedRewards = [...claimedRewards].slice(-claimLimit);
-      }
-      let legend = null;
+      const surplusDust = E.Config.legendLevels?.surplusDust;
+      let legend = null, converted = 0;
       if (reward.legendId) {
         const key = `etoile:${opening.id}:legende`, claimed = new Set(stars.claimed);
         const collection = collectionOf(save);
         const copy = core().addLegendCopy(collection[reward.legendId] || 0, cfg.thresholds);
+        const surplus = copy.before.maxed && valid(surplusDust) && surplusDust > 0;
+        if (surplus) converted = surplusDust;
         if (!claimed.has(key)) {
-          collection[reward.legendId] = copy.after.copies;
-          save.legendCollection = collection;
+          if (!surplus) { collection[reward.legendId] = copy.after.copies; save.legendCollection = collection; }
           claimed.add(key); stars.claimed = [...claimed].slice(-claimLimit);
         }
-        legend = { id: reward.legendId, mention: copy.mention, before: copy.before, after: copy.after };
+        legend = surplus ? { id: reward.legendId, mention: "converted", before: copy.before, after: copy.before, convertedDust: converted }
+          : { id: reward.legendId, mention: copy.mention, before: copy.before, after: copy.after };
+      }
+      const entries = converted ? [...reward.entries, { rarity: "surplus", label: "Doublon converti", color: "#FFCA50", dust: converted }] : reward.entries;
+      const dust = reward.dust + converted;
+      const claimedRewards = new Set(Array.isArray(save.claimedRewards) ? save.claimedRewards : []);
+      const dustKey = `etoile:${opening.id}:poussieres`;
+      if (dust > 0 && !claimedRewards.has(dustKey)) {
+        save.neutral = neutral(save) + dust;
+        claimedRewards.add(dustKey);
+        save.claimedRewards = [...claimedRewards].slice(-claimLimit);
       }
       const done = { ...opening, distributed: true, completedAt: opening.completedAt || Date.now(),
-        result: { dust: reward.dust, entries: reward.entries, finalRarity: reward.finalRarity, legend } };
+        result: { dust, entries, finalRarity: reward.finalRarity, legend } };
       // Même écriture que les gains : fermer avant l’animation finale ne perd pas l’historique.
       remember(stars, done);
       return done;
@@ -107,6 +119,17 @@
           claimed.add("gain:" + key); stars.claimed = [...claimed].slice(-claimLimit);
           stars.count += amount;
           return amount;
+        });
+      },
+      // Achat d’une étoile avec des poussières neutres (Config.starOpening.starPrice).
+      buy() {
+        const price = E.Config.starOpening.starPrice;
+        if (!valid(price) || price <= 0) return false;
+        return mutate((save, stars) => {
+          const balance = neutral(save);
+          if (balance < price) return false;
+          save.neutral = balance - price; stars.count += 1;
+          return true;
         });
       },
       // Commence une ouverture (consomme une étoile) ou reprend celle qui est en cours.
@@ -153,7 +176,7 @@
     };
   }
 
-  // Effets par niveau, à configurer légende par légende (aucun bonus n’est appliqué en partie pour l’instant).
+  // Effets particuliers par niveau (en plus du bonus de puissance commun) : aucun n’est défini pour l’instant.
   const levelEffects = (id, level) => E.Config.legendLevels?.effects?.[id]?.[level] || null;
 
   const real = createProfile();

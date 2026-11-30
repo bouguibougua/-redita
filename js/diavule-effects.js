@@ -18,7 +18,8 @@
 
   function init(three, world) {
     THREE = three; root = new THREE.Group(); root.name = 'diavule-effects'; world.add(root);
-    loadModel(); // Préparer le GLB avant le clic d'invocation.
+    // Le GLB se prépare avec les autres modèles de partie (Board3D.preload), plus avec le menu ;
+    // une invocation le charge de toute façon si besoin (update).
   }
   function loadModel() {
     if (loading) return loading;

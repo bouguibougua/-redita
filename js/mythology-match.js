@@ -34,7 +34,10 @@
     reset();
     function available(player) {
       const chosen = unlimitedDraws ? null : new Set(player.selections.map(item => item.legendId));
-      return E.Mythology.all.filter(item => !chosen?.has(item.id) && (includeUnconfigured || activatable(item)));
+      // Collection du joueur (décision du 29 novembre 2026) : seules ses légendes sortent du cristal.
+      // Sans collection connue (IA, tutoriel, ancienne version) : tout le catalogue.
+      const owned = Array.isArray(player.pool) ? new Set(player.pool) : null;
+      return E.Mythology.all.filter(item => !chosen?.has(item.id) && (!owned || owned.has(item.id)) && (includeUnconfigured || activatable(item)));
     }
     function draw(pool, size = 2, bonuses = {}) {
       const remaining = pool.map(item => {
@@ -85,6 +88,7 @@
       let changed = false;
       for (const [playerId, player] of Object.entries(players)) {
         player.bonuses = state.players?.[playerId]?.competenceBonuses;
+        player.pool = state.players?.[playerId]?.legendPool;
         if (unlimitedDraws ? player.queue.length > 0 : elapsed < player.nextAt) continue;
         const pool = available(player);
         if (!pool.length) {

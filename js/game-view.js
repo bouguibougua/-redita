@@ -9,7 +9,7 @@
     "toggleBiome", "confirmBiomes", "start", "togglePause",
     "selectResident", "placeCrop", "placeLivestock", "upgradeCrop", "removeSlot", "slaughter", "build", "upgrade", "changeJob",
     "setProfession", "assignProfessionToAll", "setNextResidentProfession",
-    "assignResidentMission", "assignAllResidents", "releaseResident", "releaseAllResidents", "setNextResidentMission",
+    "assignResidentMission", "transferResident", "assignAllResidents", "releaseResident", "releaseAllResidents", "setNextResidentMission",
     "sell", "buyResident", "buyShopItem", "buyAnimal", "buyEquipment", "buySpecialAnimal",
     "orderAnimal", "slaughterSpecialAnimal", "deploy", "chooseRedirect", "concede"
   ]);

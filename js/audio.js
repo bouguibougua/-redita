@@ -22,8 +22,9 @@
   const musicAudible = () => !muted && !musicMuted;
   const effectsAudible = () => !muted && !effectsMuted;
   const announce = () => document.dispatchEvent(new CustomEvent("eredita:audio-change"));
+  // Effets d’interface préchargés ; voix d’invocation des légendes chargées à leur première utilisation (partie).
   const effects = Object.fromEntries(Object.entries({ ...cfg.effects, ...cfg.legendInvocations }).map(([name, source]) => {
-    const audio = new Audio(source); audio.preload = "auto";
+    const audio = new Audio(source); audio.preload = Object.hasOwn(cfg.legendInvocations, name) ? "none" : "auto";
     return [name, audio];
   }));
   const voices = [];

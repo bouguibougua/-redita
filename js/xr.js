@@ -48,6 +48,7 @@
     return `Le mode AR n’a pas pu démarrer : ${error?.message || error}. Le jeu classique reste disponible.`;
   }
   async function start() {
+    E.Board3D?.preload("casque");
     const context = E.Board3D.getXRContext();
     if (!context || starting || current || !supported || E.Network.mode === "tutorial") return;
     starting = true;

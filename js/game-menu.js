@@ -62,7 +62,7 @@
 
   function otherEscapeUse() {
     return Boolean(document.querySelector("#shop-modal:not([hidden]), #map-selection:not([hidden]), #redirect-dialog:not([hidden]), #tutorial-dialog:not([hidden]), dialog[open], .mythology-match-widget.is-open, .mythology-targeting, [data-mythology-targeting]") ||
-      E.GameLayout?.diagnostics?.dragging);
+      E.GameLayout?.diagnostics?.dragging || E.ResidentDrag?.active);
   }
 
   function onKey(event) {

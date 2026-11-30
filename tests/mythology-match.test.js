@@ -217,3 +217,18 @@ test('unlimited draws refill immediately and copies of the same legend can be ac
   authority.sync({ ...state, elapsed: 240, paused: true });
   assert.equal(choose(authority, 'red').reason, 'match-inactive');
 });
+test('the crystal only offers the legends of each player collection (designer decision of 29 November 2026)', () => {
+  const { authority: a, state } = fixture();
+  // Rouge possède deux légendes ; Bleu (IA ou ancienne version) n’a pas de collection : tout le catalogue.
+  const players = { red: { legendPool: ['l-orcu', 'u-stregu'] }, blue: {} };
+  a.sync({ ...state, players });
+  assert.deepEqual([...a.view('red').pending.legendIds].sort(), ['l-orcu', 'u-stregu']);
+  assert.equal(a.view('blue').pending.legendIds.length, 2);
+  assert.equal(choose(a, 'red', { legendId: 'l-orcu' }).accepted, true);
+  // Après le choix, la réserve de Rouge ne contient plus que la légende restante de sa collection.
+  a.sync({ ...state, players, elapsed: 120 });
+  assert.deepEqual([...a.view('red').pending.legendIds], ['u-stregu']);
+  assert.equal(choose(a, 'red', { legendId: 'u-stregu' }).accepted, true);
+  a.sync({ ...state, players, elapsed: 240 });
+  assert.equal(a.view('red').pending, null, 'Collection épuisée : aucune proposition hors collection');
+});

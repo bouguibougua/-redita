@@ -1,6 +1,7 @@
 (function () {
   "use strict";
   const E = window.Eredita, C = E.Config.illustratedShop, art = E.ShopArt;
+  let artRequested = false; // images de la boutique activées à la première ouverture (ensureArt)
   const money = value => Number(value || 0).toLocaleString('fr-FR',{maximumFractionDigits:2});
   let controller, getState, root, scene, advanced, wallet, status, donkeyStock, lastGold, lastOwner, previousFocus;
   let hovered = null, alpha = null, hitContext, imageReady = false, pending = null, messageUntil = 0, syncSignature = '';
@@ -10,7 +11,8 @@
   function imageMarkup(item) {
     const [x,y,w,h] = item.bounds, clip = item.path || `M${x} ${y}h${w}v${h}h-${w}Z`;
     masks.set(item.id,new Path2D(clip));
-    const source = `<image href="${C.merchandise}" x="0" y="0" width="${C.width}" height="${C.height}"/>`;
+    // Images de la boutique : adresse active seulement après la première ouverture (ensureArt), pas avec le menu.
+    const source = `<image ${artRequested ? 'href' : 'data-href'}="${C.merchandise}" x="0" y="0" width="${C.width}" height="${C.height}"/>`;
     // Le masque soustrait la tête du corps avant de lui appliquer son petit mouvement propre.
     const head = item.head ? `<mask id="body-${item.id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${C.width}" height="${C.height}"><rect width="${C.width}" height="${C.height}" fill="white"/><path d="${item.head}" fill="black" stroke="white" stroke-width="4"/></mask><clipPath id="head-${item.id}"><path d="${item.head}"/></clipPath>` : '';
     const metal=['tools','armors'].includes(item.kind);
@@ -38,7 +40,6 @@
     scene.style.setProperty('--shop-hover-ms',`${C.hoverDuration}ms`);
     scene.style.setProperty('--shop-hover-scale',C.hoverScale);
     scene.style.setProperty('--shop-gold-ms',`${C.goldDuration}ms`);
-    scene.style.backgroundImage = `url("${C.background}")`;
     panel.prepend(scene); scene.append(head); head.insertBefore(nav,head.lastElementChild);
     const hud = document.createElement('div'); hud.className = 'shop-hud';
     hud.innerHTML = '<div class="shop-time"><span aria-hidden="true">◆</span><b data-shop-clock></b><small data-shop-phase></small></div><div class="shop-wallet" aria-label="Or global"><span class="shop-coin" aria-hidden="true">✦</span><b data-shop-balance></b><div class="shop-gold-effects" aria-hidden="true"></div></div>';
@@ -63,7 +64,7 @@
       }
     });
     // Les lattes et poteaux restent immobiles, devant les animaux, sans boucher leurs interstices.
-    layer.insertAdjacentHTML('beforeend',`<svg class="shop-fence" viewBox="0 0 ${C.width} ${C.height}" aria-hidden="true"><defs><clipPath id="shop-fence-cut"><path d="M0 675L28 680L28 826L0 819ZM301 679L347 685L344 853L307 861ZM0 694L340 699L339 733L0 728ZM0 756L339 750L340 791L0 791Z"/></clipPath></defs><image href="${C.master}" width="${C.width}" height="${C.height}" clip-path="url(#shop-fence-cut)"/></svg>`);
+    layer.insertAdjacentHTML('beforeend',`<svg class="shop-fence" viewBox="0 0 ${C.width} ${C.height}" aria-hidden="true"><defs><clipPath id="shop-fence-cut"><path d="M0 675L28 680L28 826L0 819ZM301 679L347 685L344 853L307 861ZM0 694L340 699L339 733L0 728ZM0 756L339 750L340 791L0 791Z"/></clipPath></defs><image data-href="${C.master}" width="${C.width}" height="${C.height}" clip-path="url(#shop-fence-cut)"/></svg>`);
     const baskets=document.createElement('div'); baskets.className='shop-baskets';
     art.filter(item=>item.kind==='resource').forEach(item=>{
       const group=document.createElement('section'); group.className='shop-basket'; group.dataset.shopBasket=item.id;
@@ -116,12 +117,19 @@
       if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
       else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
     });
+    new MutationObserver(()=>scene3D?.setVisible(!root.hidden&&advanced.hidden)).observe(root,{attributes:true,attributeFilter:['hidden']});
+  }
+  // Première ouverture : fond, illustrations et image de détection des clics (plusieurs Mo, inutiles au menu).
+  function ensureArt() {
+    if (artRequested || !scene) return;
+    artRequested = true;
+    scene.style.backgroundImage = `url("${C.background}")`;
+    root.querySelectorAll('image[data-href]').forEach(image => { image.setAttribute('href', image.dataset.href); image.removeAttribute('data-href'); });
     const img=new Image();img.onload=()=>{
       const canvas=document.createElement('canvas');canvas.width=C.width;canvas.height=C.height;
       hitContext=canvas.getContext('2d',{willReadFrequently:true}); hitContext.drawImage(img,0,0,C.width,C.height);
       alpha=hitContext.getImageData(0,0,C.width,C.height).data; imageReady=true;root.dataset.artReady='true';
     };img.onerror=()=>{root.dataset.artReady='error';say('Illustrations indisponibles. La vue Gestion reste accessible.');};img.src=C.merchandise;
-    new MutationObserver(()=>scene3D?.setVisible(!root.hidden&&advanced.hidden)).observe(root,{attributes:true,attributeFilter:['hidden']});
   }
   function ensureScene() {
     if(!E.Config.shopScene?.enabled||!E.ShopScene||sceneLoading)return;
@@ -201,7 +209,7 @@
     const float=document.createElement('span');float.className=delta>0?'gold-gain':'gold-loss';
     float.textContent=`${delta>0?'+':'−'}${money(Math.abs(delta))}`;box.append(float);setTimeout(()=>float.remove(),C.goldDuration);
   }
-  function open() {previousFocus=document.activeElement;lastGold=undefined;pending=null;syncSignature='';ensureScene();scene3D?.setVisible(advanced.hidden);sync(getState());root.querySelector('#close-shop-modal').focus();}
+  function open() {previousFocus=document.activeElement;lastGold=undefined;pending=null;syncSignature='';ensureArt();ensureScene();scene3D?.setVisible(advanced.hidden);sync(getState());root.querySelector('#close-shop-modal').focus();}
   function close() {root.hidden=true;scene3D?.setVisible(false);setHover(null);pending=null;lastGold=undefined;previousFocus?.focus();}
   function sync(state) {
     if(!root||root.hidden||!state)return;

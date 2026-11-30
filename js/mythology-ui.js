@@ -82,7 +82,19 @@
     category.append(document.createTextNode(categoryLabel(gameplay.category)));
     heading.append(element('h3', 'mythology-name', legend.name), category);
     const description = variant === 'choice' ? gameplay.shortDescription || gameplay.description?.split(/(?<=[.!?])\s/)[0] : gameplay.displayDescription || gameplay.description;
-    card.append(heading, createIllustration(id, side),
+    const illustration = createIllustration(id, side);
+    // Cartes de choix en partie : niveau de la légende dans la collection du joueur et bonus de puissance,
+    // en surimpression sur l’illustration pour ne rien déplacer dans la carte.
+    if (variant === 'choice' && E.LegendLevels) {
+      const level = E.LegendLevels.profileLevel(legend.id);
+      if (level > 0) {
+        const power = E.LegendLevels.powerLabel(legend.id, level);
+        const badge = element('span', 'mythology-level', `Niv. ${level}${power ? ` · ${power.replace('puissance ', '')}` : ''}`);
+        badge.title = `Niveau ${level} dans votre collection${power ? ` · ${power}` : ''}`;
+        illustration.append(badge);
+      }
+    }
+    card.append(heading, illustration,
       element('p', 'mythology-power', description || 'Pouvoir non configuré.'));
     if (gameplay.parameters && variant !== 'choice') {
       const labels = {
@@ -365,10 +377,12 @@
       bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
       bar.setAttribute('aria-valuenow', String(Math.round((status.maxed ? 1 : status.owned ? status.progress : 0) * 100)));
       bar.setAttribute('aria-label', 'Progression vers le niveau suivant');
-      const label = status.owned ? `Niveau ${status.level}` : 'Non obtenue';
+      const power = status.owned ? E.LegendLevels?.powerLabel(id, status.level) : '';
+      const label = status.owned ? `Niveau ${status.level}${power ? ` · ${power}` : ''}` : 'Non obtenue';
       const detail = E.StarOpeningUI?.progressLabel(status) || '';
+      // Décision du 29 novembre 2026 : seules les légendes obtenues sortent du cristal en partie.
       collectionLine.replaceChildren(pips, element('strong', '', label), bar,
-        element('span', '', status.owned ? detail : 'Une Étoile du destin mythique peut la révéler'));
+        element('span', '', status.owned ? detail : 'Ne sort pas du cristal en partie · une Étoile du destin mythique peut la révéler'));
       collectionLine.classList.toggle('is-owned', Boolean(status.owned));
     }
     const library = element('section', 'legend-library');

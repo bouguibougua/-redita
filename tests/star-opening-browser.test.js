@@ -193,6 +193,16 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     assert.match(await p.evaluate("document.querySelector('.legend-collection-status').textContent"), /Niveau 2.*3 exemplaires · encore 2 pour le niveau 3/);
     await p.click('.legend-reader-close'); await p.waitFor("document.querySelector('.legend-reader').hidden");
 
+    // Achat d’une étoile avec des poussières neutres (décision du 29 novembre 2026).
+    await p.click('#menu-back'); await p.click('[data-menu-screen="stars"]'); await phase('ready');
+    const wallet = await p.evaluate("({count:Eredita.StarProfile.snapshot().count,neutral:Eredita.StarProfile.snapshot().neutral,visible:!document.querySelector('.destiny-shop').hidden,balance:document.querySelector('.destiny-balance').textContent})");
+    assert.equal(wallet.visible, true, 'Bouton d’achat visible devant l’étoile');
+    assert.match(wallet.balance, /Solde/);
+    await p.click('.destiny-buy');
+    await p.waitFor(`Eredita.StarProfile.snapshot().count===${wallet.count + 1}`);
+    assert.equal(await p.evaluate('Eredita.StarProfile.snapshot().neutral'), wallet.neutral - 150, 'Une étoile coûte 150 poussières');
+    assert.equal(await p.evaluate("document.querySelector('[data-destiny-count]').textContent"), String(wallet.count + 1), 'Pastille du menu à jour');
+
     // Téléphone : révélation lisible, sans débordement horizontal.
     await p.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await p.click('#menu-back'); await p.click('[data-menu-screen="stars"]'); await phase('ready');
@@ -211,7 +221,8 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     })()`);
     await p.click('.destiny-history-button');
     assert.equal(await p.evaluate("document.querySelectorAll('.destiny-history-item').length"), 26, 'Toutes les entrées, dont le dernier résultat migré, restent consultables');
-    assert.match(await p.evaluate("document.querySelector('.destiny-history-legend').textContent"), /Niveau supérieur · Niveau 2/);
+    // Ligne d’une entrée construite ci-dessus (le dernier résultat réel, migré en tête, peut lui aussi contenir une légende).
+    assert.match(await p.evaluate("document.querySelector('[data-opening-id=\"history-mobile-0\"] .destiny-history-legend').textContent"), /Niveau supérieur · Niveau 2/);
     assert.equal(await p.evaluate(`(() => { const d = document.querySelector('.destiny-history-dialog'); const r = d.getBoundingClientRect();
       return r.left >= 0 && r.right <= innerWidth && r.height <= innerHeight && d.scrollWidth <= d.clientWidth && d.scrollHeight > d.clientHeight; })()`), true, 'Historique défilable sans débordement sur téléphone');
     await shot('historique-telephone');

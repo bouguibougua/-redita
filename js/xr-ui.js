@@ -17,6 +17,7 @@
 
   function fleetSummary(state, village) {
     const fleet = E.Transport.fleetStatus(state, village);
+    if (fleet.capacity === Infinity) return "Barque acquise · traversées sans limite";
     return `Barques : ${fleet.barque}/${E.Config.maritime.shop.barque.max} · places libres ${fleet.available}/${fleet.capacity}`;
   }
 

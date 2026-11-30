@@ -36,24 +36,30 @@ async function run() {
   await evaluate(`(() => {
     const E = Eredita, s = testState, village = s.players.red.villages[1];
     s.preparationRemaining = 0;
-    E.GameView.command('assignResidentMission', village.residents[0].id, 'attaque');
-    const unit = window.testUnit = s.units.find(u => u.originLane === 1);
-    unit.position = E.Config.maritime.waterRanges.blue.min - 0.05;
+    for (const resident of village.residents) E.GameView.command('assignResidentMission', resident.id, 'attaque');
+    const units = window.testUnits = s.units.filter(u => u.originLane === 1);
+    window.testUnit = units[0];
+    for (const unit of units) unit.position = E.Config.maritime.waterRanges.blue.min - 0.05;
     E.Combat.update(s, 0.1);
     s.preparationRemaining = 3600;
     E.UI.renderFrame(s);
   })()`);
   assert.equal(await evaluate("testUnit.waterTransport"), "barque");
+  const embarked = await evaluate("testUnits.length");
+  assert.ok(embarked > 2);
+  assert.equal(await evaluate("testUnits.every(unit => unit.hp > 0 && !unit.drowned && unit.waterTransport === 'barque')"), true);
   await click('#open-shop-modal');
-  assert.equal(await evaluate("Eredita.Transport.fleetStatus(testState,testState.players.red.villages[1]).available"),1);
-  assert.equal(await evaluate("document.querySelectorAll('.unit.on-water.transport-barque').length"), 1);
+  assert.equal(await evaluate("Eredita.Transport.fleetStatus(testState,testState.players.red.villages[1]).available === Infinity"),true);
+  assert.equal(await evaluate("document.querySelectorAll('.unit.on-water.transport-barque').length"), embarked);
   await evaluate(`testUnit.position = Eredita.Config.maritime.waterRanges.blue.max + 1;
     Eredita.Transport.updateUnitWaterState(testState, testUnit); Eredita.UI.renderFrame(testState);`);
-  assert.equal(await evaluate("Eredita.Transport.fleetStatus(testState,testState.players.red.villages[1]).available"),2);
+  assert.equal(await evaluate("Eredita.Transport.fleetStatus(testState,testState.players.red.villages[1]).available === Infinity"),true);
+  assert.equal(await evaluate("Eredita.Transport.fleetStatus(testState,testState.players.red.villages[1]).occupied"), embarked - 1);
+  assert.equal(await evaluate("document.querySelectorAll('.unit.on-water.transport-barque').length"), embarked - 1);
   assert.equal(await evaluate("testState.players.red.villages[1].maritime.barque"), 1);
   assert.deepEqual(browser.exceptions, []);
   assert.deepEqual(browser.imageErrors, []);
-  console.log("Navigateur : achat de barques en Plaine/Montagne, réserve locale, embarquement automatique et compteur de places validés.");
+  console.log("Navigateur : achat de barques en Plaine/Montagne, embarquement simultané de tous les habitants et débarquement validés.");
   } finally { await browser.close(); }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

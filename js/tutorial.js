@@ -7,30 +7,30 @@
   const FINAL_BIOMES = ["plaine", "plaine", "littoral", "montagne"];
 
   const dialogues = {
-    choixTerritoire: ["tutoriel_choix_territoire.mp3", "Ensuite, tu dois décider de ton territoire.", true],
-    territoireExplication: ["tutoriel_territoire_explication.mp3", "Comme tu peux le voir, tu commences obligatoirement avec au moins deux terrains différents, et l'un d'entre eux en double.", true],
-    echangeTerrain: ["tutoriel_echange_terrain.mp3", "Si tu veux, tu peux échanger jusqu'à deux terrains contre de nouveaux terrains aléatoires.", true],
-    territoireValide: ["tutoriel_territoire_valide.mp3", "C'est déjà mieux comme ça. Maintenant, on peut jouer.", false],
-    plateau: ["tutoriel_plateau.mp3", "Voilà comment ça se présente.", false],
-    quatreVillages: ["tutoriel_quatre_villages.mp3", "Tu as quatre villages.", true],
-    objectif: ["tutoriel_objectif.mp3", "Le but est de détruire les quatre villages adverses.", true],
-    attaqueHabitants: ["tutoriel_attaque_habitants.mp3", "Pour cela, tu dois attaquer avec les habitants de tes villages.", true],
-    ameliorations: ["tutoriel_ameliorations.mp3", "Les villages et les villageois peuvent être améliorés au cours de la partie.", true],
-    champsBle: ["tutoriel_champs_ble.mp3", "Place quatre champs de blé dans cette zone.", false],
-    recolteBle: ["tutoriel_recolte_ble.mp3", "Bien. Maintenant, demande à un habitant d'aller récolter le blé.", false],
-    batiments: ["tutoriel_batiments.mp3", "Tu peux placer des bâtiments pour acheter des équipements et attribuer des métiers à tes villageois.", true],
-    bergerie: ["tutoriel_bergerie.mp3", "Place une bergerie dans cette plaine.", false],
-    premierMetier: [null, "Le métier est maintenant attribué avec la tâche. L’étoile sur Agriculture indique le niveau de ta Bergerie.", false],
-    alerteAttaque: ["tutoriel_alerte_attaque.mp3", "Attention ! Un ennemi attaque !", true],
-    defendre: ["tutoriel_defendre.mp3", "Sélectionne un villageois et ordonne-lui d'attaquer.", false],
-    contreAttaque: ["tutoriel_contre_attaque.mp3", "On a repoussé cette attaque. Mais maintenant, on va leur montrer de quel bois on se chauffe !", true],
-    artisanat: ["tutoriel_artisanat.mp3", "Construis un artisanat à côté de la bergerie.", false],
-    tousGuerriers: [null, "Choisis Guerrier dans le menu Mode de combat, puis utilise Tous sous Attaquer pour envoyer tes habitants disponibles.", false],
-    attaqueGenerale: ["tutoriel_attaque_generale.mp3", "Hooooo ! Et regarde celui-là. Il permet de donner l'ordre à tout le monde d'attaquer. Essaie un peu pour voir.", false],
-    premierVillage: ["tutoriel_premier_village_detruit.mp3", "Bien ! Ça en fait un sur les quatre. Maintenant que tu as compris, je peux te laisser finir le travail tout seul.", true],
-    dernierePrecision: ["tutoriel_derniere_precision.mp3", "Ah oui, c'est vrai ! Une dernière précision. Ces terrains-là sont un peu particuliers.", false],
-    montagne: ["tutoriel_montagne.mp3", "Celui-là, c'est le terrain montagneux. Il ralentit tous ceux qui essaient d'y pénétrer. Et deux de ses quatre emplacements permettent d'élever uniquement du bétail.", true],
-    littoral: ["tutoriel_littoral.mp3", "Et celui-là, c'est le littoral. Il n'y a que deux emplacements, mais pour t'attaquer, l'ennemi devra trouver un moyen de traverser la mer.", false]
+    choixTerritoire: ["tutoriel_choix_territoire.m4a", "Ensuite, tu dois décider de ton territoire.", true],
+    territoireExplication: ["tutoriel_territoire_explication.m4a", "Comme tu peux le voir, tu commences obligatoirement avec au moins deux terrains différents, et l'un d'entre eux en double.", true],
+    echangeTerrain: ["tutoriel_echange_terrain.m4a", "Si tu veux, tu peux échanger jusqu'à deux terrains contre de nouveaux terrains aléatoires.", true],
+    territoireValide: ["tutoriel_territoire_valide.m4a", "C'est déjà mieux comme ça. Maintenant, on peut jouer.", false],
+    plateau: ["tutoriel_plateau.m4a", "Voilà comment ça se présente.", false],
+    quatreVillages: ["tutoriel_quatre_villages.m4a", "Tu as quatre villages.", true],
+    objectif: ["tutoriel_objectif.m4a", "Le but est de détruire les quatre villages adverses.", true],
+    attaqueHabitants: ["tutoriel_attaque_habitants.m4a", "Pour cela, tu dois attaquer avec les habitants de tes villages.", true],
+    ameliorations: ["tutoriel_ameliorations.m4a", "Les villages et les villageois peuvent être améliorés au cours de la partie.", true],
+    champsBle: ["tutoriel_champs_ble.m4a", "Place quatre champs de blé dans cette zone.", false],
+    recolteBle: ["tutoriel_recolte_ble.m4a", "Bien. Maintenant, demande à un habitant d'aller récolter le blé.", false],
+    batiments: ["tutoriel_batiments.m4a", "Tu peux placer des bâtiments pour acheter des équipements et attribuer des métiers à tes villageois.", true],
+    bergerie: ["tutoriel_bergerie.m4a", "Place une bergerie dans cette plaine.", false],
+    premierMetier: ["tutoriel_premier_metier.m4a", "Le métier est maintenant attribué avec la tâche. L’étoile sur Agriculture indique le niveau de ta Bergerie.", false],
+    alerteAttaque: ["tutoriel_alerte_attaque.m4a", "Attention ! Un ennemi attaque !", true],
+    defendre: ["tutoriel_defendre.m4a", "Sélectionne un villageois et ordonne-lui d'attaquer.", false],
+    contreAttaque: ["tutoriel_contre_attaque.m4a", "On a repoussé cette attaque. Mais maintenant, on va leur montrer de quel bois on se chauffe !", true],
+    artisanat: ["tutoriel_artisanat.m4a", "Construis un artisanat à côté de la bergerie.", false],
+    tousGuerriers: ["tutoriel_tous_guerriers.m4a", "Choisis Guerrier dans le menu Mode de combat, puis utilise Tous sous Attaquer pour envoyer tes habitants disponibles.", false],
+    attaqueGenerale: ["tutoriel_attaque_generale.m4a", "Hooooo ! Et regarde celui-là. Il permet de donner l'ordre à tout le monde d'attaquer. Essaie un peu pour voir.", false],
+    premierVillage: ["tutoriel_premier_village_detruit.m4a", "Bien ! Ça en fait un sur les quatre. Maintenant que tu as compris, je peux te laisser finir le travail tout seul.", true],
+    dernierePrecision: ["tutoriel_derniere_precision.m4a", "Ah oui, c'est vrai ! Une dernière précision. Ces terrains-là sont un peu particuliers.", false],
+    montagne: ["tutoriel_montagne.m4a", "Celui-là, c'est le terrain montagneux. Il ralentit tous ceux qui essaient d'y pénétrer. Et deux de ses quatre emplacements permettent d'élever uniquement du bétail.", true],
+    littoral: ["tutoriel_littoral.m4a", "Et celui-là, c'est le littoral. Il n'y a que deux emplacements, mais pour t'attaquer, l'ennemi devra trouver un moyen de traverser la mer.", false]
   };
 
   let controller = null;
@@ -67,6 +67,31 @@
     autoTimer = null;
   }
 
+  // Voix du narrateur (synthèse, assets/audio/tutorial/) : coupée par la sourdine générale ou par « Effets sonores »
+  // (décision du concepteur du 30 novembre 2026), arrêtée si le joueur coupe le son pendant la réplique.
+  const voicesAllowed = () => !E.Audio || E.Audio.effectsEnabled;
+  function playVoice(audioFile) {
+    dialogueAudio = null;
+    if (!audioFile || !voicesAllowed()) return;
+    try {
+      const audio = new Audio(`${AUDIO_ROOT}${audioFile}`);
+      audio.volume = E.Config.audio?.voiceVolume ?? 1;
+      audio.addEventListener("error", () => voiceStopped(audio), { once: true });
+      dialogueAudio = audio;
+      audio.play().catch(() => voiceStopped(audio));
+    } catch (_) { dialogueAudio = null; }
+  }
+  // Voix refusée, introuvable ou coupée par la sourdine : la réplique automatique qui l’attendait enchaîne tout de suite.
+  let voiceWaiter = null;
+  function voiceStopped(audio) {
+    if (dialogueAudio === audio) dialogueAudio = null;
+    if (voiceWaiter?.audio === audio) voiceWaiter.done();
+  }
+  document.addEventListener("eredita:audio-change", () => {
+    if (voicesAllowed() || !dialogueAudio) return;
+    const audio = dialogueAudio; audio.pause(); voiceStopped(audio);
+  });
+
   function finishTyping() {
     clearInterval(typingTimer);
     typingTimer = null;
@@ -74,7 +99,18 @@
     const ui = elements();
     ui.text.textContent = fullText;
     ui.prompt.hidden = !dialogueManual;
-    if (!dialogueManual) autoTimer = setTimeout(completeDialogue, 650);
+    if (!dialogueManual) autoTimer = setTimeout(completeAfterVoice, 650);
+  }
+  // Réplique sans clic : on laisse le narrateur finir sa phrase avant d’enchaîner (au plus 12 s d’attente).
+  let dialogueSequence = 0;
+  function completeAfterVoice() {
+    const audio = dialogueAudio, sequence = dialogueSequence;
+    if (!audio || audio.ended || audio.paused && audio.currentTime > 0) { completeDialogue(); return; }
+    // Toujours la même réplique : une voix refusée ou coupée ne bloque jamais le tutoriel.
+    const done = () => { if (voiceWaiter?.audio === audio) voiceWaiter = null; if (sequence === dialogueSequence) completeDialogue(); };
+    voiceWaiter = { audio, done };
+    audio.addEventListener("ended", () => setTimeout(done, 250), { once: true });
+    autoTimer = setTimeout(done, 12000);
   }
 
   function completeDialogue() {
@@ -95,6 +131,7 @@
     const [audioFile, text, manual] = dialogues[id];
     clearDialogueTimers();
     dialogueAudio?.pause();
+    dialogueSequence += 1;
     dialogueActive = true;
     dialogueManual = manual;
     dialogueDone = done;
@@ -112,11 +149,7 @@
       ui.text.textContent = shownText;
       if (index >= text.length) finishTyping();
     }, 22);
-    try {
-      dialogueAudio = audioFile ? new Audio(`${AUDIO_ROOT}${audioFile}`) : null;
-      dialogueAudio?.play().catch(() => {});
-      dialogueAudio?.addEventListener("error", () => { dialogueAudio = null; }, { once: true });
-    } catch (_) { dialogueAudio = null; }
+    playVoice(audioFile);
     if (id === "quatreVillages") document.querySelectorAll(".village-token.red").forEach((element) => element.classList.add("tutorial-highlight"));
     if (id === "montagne") document.querySelector(".region.red.montagne")?.classList.add("tutorial-highlight", "tutorial-biome-focus");
     if (id === "littoral") document.querySelector(".region.red.littoral")?.classList.add("tutorial-highlight", "tutorial-biome-focus");
@@ -306,19 +339,24 @@
 
   function highlight(selector, all = false) {
     const targets = all ? document.querySelectorAll(selector) : [document.querySelector(selector)].filter(Boolean);
-    targets.forEach((element) => element.classList.add("tutorial-highlight"));
+    // Un bouton mis en évidence hors de son panneau (petit écran) défile jusqu’à être visible.
+    targets.forEach((element) => { element.classList.add("tutorial-highlight"); try { element.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) {} });
+  }
+  // Les cases redessinées après chaque champ posé gardent leur surbrillance.
+  function highlightFields() {
+    document.querySelectorAll('[data-slot-visual][data-player="red"][data-lane="0"]:not(.tutorial-highlight)').forEach((element) => element.classList.add("tutorial-highlight"));
   }
 
   function render(state) {
     if (!active) return;
     if (dialogueActive) return;
-    if (renderedStage === stage && document.querySelector(".tutorial-highlight")) return;
+    if (renderedStage === stage && document.querySelector(".tutorial-highlight")) { if (stage === "fields") highlightFields(); return; }
     clearHighlights();
     if (stage === "exchange") { highlight('[data-biome-choice][data-player="red"][data-lane="1"]'); highlight('[data-biome-choice][data-player="red"][data-lane="2"]'); highlight('[data-setup-action="exchange"][data-player="red"]'); }
     else if (stage === "launch") highlight("#start-game");
     else if (stage === "fields") {
       if (document.querySelector("#battlefield")?.classList.contains("three-mode")) E.Board3D?.toggle();
-      document.querySelectorAll('[data-slot-visual][data-player="red"][data-lane="0"]').forEach((element) => element.classList.add("tutorial-highlight"));
+      highlightFields();
     }
     else if (stage === "harvest") { highlight('#residents-panel [data-select-resident][data-resident-state="disponible"]'); highlight('#residents-panel [data-resident-mission="agriculture"]'); }
     else if (stage === "buildBergerie") highlight('#owned-buildings [data-build="bergerie"]');
@@ -333,7 +371,12 @@
 
   function onSlotClick(event) {
     if (!active || stage !== "fields" || dialogueActive) return;
-    const slot = event.target.closest('[data-slot-visual][data-player="red"][data-lane="0"]');
+    const selector = '[data-slot-visual][data-player="red"][data-lane="0"]';
+    // Un habitant ou un bâtiment posé sur la case ne doit pas avaler le clic (il ouvrait sa fiche, qui cachait les autres cases).
+    // Les boutons et la fiche de sélection gardent leurs clics.
+    const underneath = () => !event.target.closest("button, select, input, a, #map-selection") && Number.isFinite(event.clientX)
+      ? document.elementsFromPoint(event.clientX, event.clientY).find((element) => element.matches(selector)) : null;
+    const slot = event.target.closest(selector) || underneath();
     if (!slot) return;
     event.preventDefault();
     event.stopPropagation();
