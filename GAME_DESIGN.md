@@ -1036,7 +1036,7 @@ La fréquence exacte n'est PAS encore définie.
 
 **Combat à l’arc — règle validée :** le métier Chasseur tire à **15 unités** sur les troupes adverses dans son rayon de détection, ainsi que sur le village ennemi de sa colonne. En attaque, il s’arrête dès qu’une cible est à portée ; en défense, il tire depuis sa position de garde. Les troupes ennemies à portée restent prioritaires sur le village. La détection couvre sa portée de tir. Les dégâts et la cadence existants sont conservés ; le projectile est visuel et les dégâts restent appliqués par le moteur de combat. Le village ne riposte qu’à sa portée de contact existante. Un habitant sans métier affecté à la chasse ne reçoit pas cette portée.
 
-Pendant sa mission, le chasseur est visible et se déplace continuellement vers des positions aléatoires bornées à l’intérieur de sa région d’origine. Un habitant sans métier affecté à la chasse utilise la vitesse normale ; le métier Chasseur applique la vitesse validée de **7,5 unités/s**. Ce déplacement est visuel et ne modifie ni la fréquence ni le rendement de production de viande.
+Pendant sa mission, le chasseur est visible et se déplace continuellement vers des positions aléatoires bornées à l’intérieur de sa région d’origine. Un habitant sans métier affecté à la chasse utilise la vitesse normale ; le métier Chasseur applique la vitesse validée de **7,5 unités/s**. Ce déplacement ordinaire ne modifie ni la fréquence ni le rendement de production de viande. Si un Serponchju apparaît dans sa région, le Chasseur le poursuit en priorité et suspend sa production de viande jusqu’à la fin de la poursuite (§97).
 
 Condition :
 
@@ -3189,3 +3189,24 @@ noms Bergerie, Artisanal et Boucherie.
 **Décisions encore attendues.** Effets particuliers éventuels par légende (A Mumma, Œil de sainte Lucie ; `Config.legendLevels.effects`) ; validation côté serveur si des comptes joueurs sont créés (la logique `js/star-opening-core.js` fonctionne déjà dans Node) ; réglage des valeurs provisoires après des parties de test.
 
 Fichiers : `js/star-opening-core.js` (probabilités, tentatives, récompenses, légendes, simulateur), `js/star-opening-profile.js` (sauvegarde), `js/star-opening-ui.js` et `css/star-opening.css` (écran), cristal `assets/generated/etoile-cristal-v3.webp` (planche 6 × 6, `Config.starOpening.crystal`), réglages `Config.starOpening` ; tests `npm run test:etoiles`.
+
+---
+
+# 97. SERPONCHJU
+
+**Ajout du concepteur — 1er décembre 2026.** Dans le folklore corse, U Serponchju évoque une belette ou un petit chien. Il porte une assiette d’or sur la tête et sa rencontre annonce la chance et la fortune. Source : [notice « Serponchju (U) », Médiathèque culturelle de la Corse et des Corses, Université de Corse](https://m3c.universita.corsica/files/original/c1b11892d8529ebcd4e44f475611ae85c155b1b6.pdf#page=112).
+
+Le Serponchju est un animal sauvage neutre. Chaque seconde de combat active, l’autorité tire deux probabilités indépendantes pour l’ensemble de la carte :
+
+| Variante | Chance d’apparition par seconde | Gain du camp qui porte le dernier coup |
+| --- | ---: | --- |
+| Serponchju | 0,5 % | 300 or ou une proposition de légendes supplémentaire |
+| Serponchju étoilé | 0,02 % | Une Étoile du destin à ouvrir au menu principal |
+
+Les apparitions n’avancent pas en préparation, en pause, hors partie ou dans le tutoriel. Les animaux apparaissent sur terre. Ils ne ripostent pas. L’or est ajouté à la réserve globale du camp. Le tirage suit le catalogue admissible et la file privée existants, sans modifier la cadence ordinaire. Le relais traite le tirage bonus une seule fois à partir du résultat de combat transmis par l’hôte. L’étoile est enregistrée immédiatement une seule fois dans le profil du poste qui joue le camp du dernier coup. En local partagé, les deux camps utilisent le même profil. L’IA n’a pas de profil persistant.
+
+**Chasse au Serponchju.** Seul un habitant affecté à la tâche **Chasse** (Artisanat T1) peut blesser le Serponchju. Les unités déployées en Attaque ou Défense, y compris les Archers, ne le ciblent pas. Le chasseur se dirige automatiquement vers le Serponchju le plus proche dans sa région, même en dehors de sa portée initiale, puis tire à la portée et à la cadence de son métier. Durant la poursuite, la production ordinaire de viande attend sans perdre sa progression. Elle reprend quand il n’y a plus de Serponchju à chasser dans cette région. La pause et les changements de tâche suivent les règles habituelles.
+
+**TEMP_BALANCE_VALUE.** La variante classique a provisoirement 50 % de chances de donner de l’or et 50 % de chances de donner un tirage. Si le catalogue admissible est épuisé, elle donne l’or. Les deux variantes ont **30 PV** et se déplacent à **2,4 unités/s** sur une courte zone de terre. Ces réglages sont dans `Config.serponchju`.
+
+Le modèle `assets/models/serponchju.glb` est le fichier « angel ferret 3d model.glb » fourni par le concepteur. L’assiette du modèle est conservée. Le Serponchju classique émet de petites paillettes jaunes, y compris au moment du gain. Le Serponchju étoilé a des paillettes blanches et une étoile visible au-dessus de l’assiette. Les deux variantes sont visibles sur les plateaux 2D, 3D et en réalité mixte.

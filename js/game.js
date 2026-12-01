@@ -417,6 +417,7 @@
     E.MythologySession?.update(state);
     E.MythologyEffects?.update(state, delta);
     processBulkTasks();
+    E.Serponchju?.update(state, delta);
     E.Economy.update(state, delta);
     E.Combat.update(state, delta);
     E.Tutorial?.update(state, delta);
@@ -522,12 +523,20 @@
     }
   });
 
+  function claimSerponchjuStars() {
+    if (!state.serponchjuRewards?.length || !E.Serponchju) return;
+    const mode = E.Network.mode;
+    const owners = mode === "local" ? ["red", "blue"] : mode === "solo" || mode === "host" ? ["red"] : mode === "guest" ? ["blue"] : [];
+    if (E.Serponchju.claimStars(state, owners)) E.StarOpeningUI?.refreshMenuBadge();
+  }
+
   function frame(timestamp) {
     const rawDelta = (timestamp - previousTimestamp) / 1000;
     previousTimestamp = timestamp;
     if (state.phase === "running" && !state.paused) {
       if (E.Network.mode !== "guest") update(Math.min(rawDelta, E.Config.simulation.maxDelta));
     }
+    claimSerponchjuStars();
     if (!E.XR?.active || timestamp - previousDesktopRender >= E.Config.xr.desktopUpdateMs) {
       E.UI.renderFrame(state);
       previousDesktopRender = timestamp;
@@ -573,6 +582,7 @@
       const guestView = viewState();
       state = snapshot;
       restoreView(guestView);
+      claimSerponchjuStars();
       E.Audio?.play(state.phase === "setup" ? "menu" : "game");
       E.Board3D?.update(state);
       previousTimestamp = performance.now();

@@ -35,6 +35,10 @@
     render(state);
   }
   function update(state) { if (['solo', 'local'].includes(E.Network.mode)) localAuthority?.sync(state); }
+  function canOffer(state, playerId) {
+    if (!online()) return localAuthority?.canOffer(playerId);
+    return privateView?.epoch === state.reinforcementEpoch ? privateView.serponchjuDrawAvailable?.[playerId] : undefined;
+  }
   function player(state) { return E.Network.mode === 'local' ? state.selectedVillage.playerId : E.Network.playerId || 'red'; }
   function view(state) {
     const id = player(state);
@@ -322,7 +326,7 @@
   }, true);
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && getTargeting()) { event.preventDefault(); cancelTargeting(); } });
   battlefield.addEventListener('contextmenu', event => { if (getTargeting()) { event.preventDefault(); cancelTargeting(); } });
-  E.MythologySession = { start, update, render, receive, reset, getObtainedLegends, getPublicSummary, activate, arm, cancelTargeting, getTargeting, canTargetRegion, targetRegion, hoverRegion,
+  E.MythologySession = { start, update, render, receive, reset, canOffer, getObtainedLegends, getPublicSummary, activate, arm, cancelTargeting, getTargeting, canTargetRegion, targetRegion, hoverRegion,
     get diagnostics() { return { privateView: stateRef ? view(stateRef) : null, offerId, ownerId, submitted, resolved,
       targeting: getTargeting(), crystal: component?.crystal.diagnostics || null }; } };
 }());

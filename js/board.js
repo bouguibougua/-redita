@@ -96,6 +96,10 @@
         blue: createPlayer("blue", "Joueur Bleu", draw?.blue)
       },
       units: [],
+      serponchjus: [],
+      serponchjuRewards: [],
+      serponchjuSequence: 0,
+      serponchjuTimer: 0,
       unitDeathEffects: [],
       nextVisualEffectId: 1,
       selectedVillage: { playerId: "red", lane: 0 },

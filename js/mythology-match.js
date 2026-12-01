@@ -26,10 +26,12 @@
     let epoch = null, phase = 'setup', paused = false, elapsed = 0, revision = 0;
     let players;
     const unavailableDue = new Map();
+    const seenBonusDraws = new Set();
     function reset(nextEpoch = null) {
       epoch = nextEpoch; phase = 'setup'; paused = false; elapsed = 0; revision++;
       players = Object.fromEntries(['red', 'blue'].map(id => [id, { nextAt: 0, sequence: 0, queue: [], selections: [] }]));
       unavailableDue.clear();
+      seenBonusDraws.clear();
     }
     reset();
     function available(player) {
@@ -108,7 +110,21 @@
         }
         changed = true; revision++;
       }
+      for (const reward of Array.isArray(state.serponchjuRewards) ? state.serponchjuRewards : []) {
+        if (reward?.kind !== 'legend' || !Object.hasOwn(players, reward.ownerId) || !Number.isSafeInteger(reward.id) || reward.id <= 0 ||
+            !Number.isFinite(reward.elapsed) || reward.elapsed < 0 || reward.elapsed > elapsed || seenBonusDraws.has(reward.id)) continue;
+        seenBonusDraws.add(reward.id);
+        const player = players[reward.ownerId];
+        const pool = available(player);
+        if (!pool.length) continue;
+        appendOffer(player, reward.ownerId, pool, reward.elapsed);
+        changed = true; revision++;
+      }
       return changed;
+    }
+    function canOffer(playerId) {
+      const player = players[playerId];
+      return Boolean(player && available(player).length);
     }
     function publicView() {
       return Object.fromEntries(Object.entries(players).map(([id, player]) => {
@@ -122,7 +138,8 @@
       const { nextAt, sequence, queue, selections } = players[playerId];
       const result = copy({ epoch, revision, playerId, phase, paused, nextAt, sequence, queue, selections });
       // Compatibilité avec le composant existant : pending désigne uniquement la tête FIFO.
-      return { ...result, pending: result.queue[0] || null, pendingCount: result.queue.length, publicPlayers: publicView() };
+      return { ...result, pending: result.queue[0] || null, pendingCount: result.queue.length, publicPlayers: publicView(),
+        ...(playerId === 'red' ? { serponchjuDrawAvailable: { red: canOffer('red'), blue: canOffer('blue') } } : {}) };
     }
     function select(playerId, request) {
       const player = players[playerId];
@@ -178,7 +195,7 @@
       }
       return null;
     }
-    return { sync, view, publicView, select, reset, requestActivation, finishActivation };
+    return { sync, view, publicView, select, reset, requestActivation, finishActivation, canOffer };
   }
   E.MythologyMatch = Object.freeze({ createAuthority, activatable, newEpoch });
 }());

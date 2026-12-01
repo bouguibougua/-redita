@@ -649,7 +649,7 @@
         return `<div class="local-person ${player.id}" data-waiting-donkey style="left:${left}%;top:${top}%" title="Âne en attente à la base">${animalAppearance("ane", "unit-body")}</div>`;
       })
     )).join("");
-    elements.units.innerHTML = combatUnits + workers + locals + localAnimals + waitingDonkeys;
+    elements.units.innerHTML = combatUnits + workers + locals + localAnimals + waitingDonkeys + (E.SerponchjuModel?.html(state, regionCount) || "");
   }
 
   function terrainSignature(state) {
@@ -1204,6 +1204,7 @@
   function residentTaskLabel(resident) {
     if(resident.pendingMission)return `Retour → ${residentMissionLabel(resident.pendingMission)}`;
     if(currentState?.units.some(unit=>unit.id===resident.unitId&&unit.autoDefense))return `Défend à proximité · ${residentMissionLabel(resident.mission)}`;
+    if (resident.mission === "chasse" && resident.workPhase === "huntingSerponchju") return "Chasse le Serponchju";
     return residentMissionLabel(resident.mission);
   }
 
@@ -1217,7 +1218,7 @@
   }
 
   function residentsSignature(village) {
-    return village.residents.map((resident) => `${resident.id}:${resident.profession}:${resident.mission}:${resident.pendingMission || ""}:${resident.pendingProfession || ""}:${resident.combatProfession || ""}:${resident.unitId || 0}:${resident.tool || ""}:${resident.armor || ""}:${resident.donkey || false}`).join("|");
+    return village.residents.map((resident) => `${resident.id}:${resident.profession}:${resident.mission}:${resident.pendingMission || ""}:${resident.pendingProfession || ""}:${resident.combatProfession || ""}:${resident.unitId || 0}:${resident.tool || ""}:${resident.armor || ""}:${resident.donkey || false}:${resident.workPhase === "huntingSerponchju"}`).join("|");
   }
 
   function herdSignature(village) {
@@ -1225,7 +1226,7 @@
   }
 
   function farmerPhaseLabel(resident) {
-    if (resident.mission === "chasse") return "chasse dans la région";
+    if (resident.mission === "chasse") return resident.workPhase === "huntingSerponchju" ? "chasse le Serponchju" : "chasse dans la région";
     if (resident.workPhase === "toField") return resident.mission === "elevage" ? "se rend à l’élevage" : "se rend au champ";
     if (resident.workPhase === "harvesting") return resident.mission === "elevage" ? "trait les animaux" : "récolte";
     if (resident.workPhase === "toVillage") return "rapporte sa récolte";

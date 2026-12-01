@@ -119,10 +119,16 @@
 
   // Lignes du journal reformulées du point de vue du joueur (les noms suivent le mode : « IA (Bleu) »…).
   function describeLog(state, line) {
+    const appearance = line.match(/^Un Serponchju( étoilé)? apparaît en ligne (\d+)\.$/);
+    if (appearance) {
+      const lane = Number(appearance[2]) - 1;
+      return { text: `Serponchju${appearance[1] || ""} · ligne ${lane + 1}`, tone: "legend", playerId: E.Network.playerId || "red", lane };
+    }
     for (const playerId of ["red", "blue"]) {
       const name = state.players[playerId].name;
       if (!line.startsWith(`${name} `)) continue;
       const rest = line.slice(name.length + 1);
+      if (rest.endsWith(" grâce au Serponchju.")) return { text: line.slice(0, -1), tone: "legend" };
       const lost = rest.match(/^perd son village de la ligne (\d+)\.$/);
       if (lost) {
         const lane = Number(lost[1]) - 1;

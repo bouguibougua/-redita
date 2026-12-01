@@ -463,6 +463,9 @@
     resident.workLaneOffset = 0;
     resident.huntTargetPosition = null;
     resident.huntTargetLaneOffset = null;
+    delete resident.serponchjuReadyAt;
+    delete resident.visualAttackTimer;
+    delete resident.visualAttackTarget;
     return true;
   }
 
@@ -751,9 +754,9 @@
     village.residents.filter((resident) => resident.mission === "chasse" && !resident.unitId).forEach((resident) => {
       if (!Number.isFinite(resident.workPosition)) resident.workPosition = villagePosition(village.ownerId);
       if (!Number.isFinite(resident.workLaneOffset)) resident.workLaneOffset = 0;
-      if (!Number.isFinite(resident.huntTargetPosition) || !Number.isFinite(resident.huntTargetLaneOffset)) chooseHuntTarget(village, resident);
-
       const movementSpeed = (isBoosted(resident, "chasse") ? E.Config.movement.hunterSpeed : E.Config.movement.inhabitantSpeed) * residentSpeed(village) * (resident.mythologyStatMultiplier || 1) * donkeyMultiplier(resident, "movementBonus", village);
+      if (E.Serponchju?.hunt(state, village, resident, movementSpeed, delta)) return;
+      if (!Number.isFinite(resident.huntTargetPosition) || !Number.isFinite(resident.huntTargetLaneOffset)) chooseHuntTarget(village, resident);
       const goal={lanePosition:village.lane,terrainOffset:resident.huntTargetLaneOffset*2.7,
         position:E.Board.combatPosition(E.Config.boardProjection.originZ+resident.huntTargetPosition*E.Config.boardProjection.positionScale)};
       if(E.CharacterAI.moveResident(state,village,resident,goal,movementSpeed,delta))chooseHuntTarget(village,resident);

@@ -867,6 +867,7 @@
         const bodyPoint=E.CharacterAI.residentPoint(state,village,resident);
         figure.position.set(laneX(bodyPoint.lanePosition)+(bodyPoint.terrainOffset||0)*terrainWidthScale(),.18,E.Board.combatZ(bodyPoint.position));
         syncLocomotion(figure, isWorker, true);
+        if (resident.mission === "chasse") syncUnitVisualState(figure, resident);
         figure.userData.mapTarget = {kind:'resident',playerId:player.id,lane:village.lane,residentId:resident.id};
         E.CharacterHUD?.sync(figure, E.CharacterHUD.getStats(state,village,resident), player.id === viewerId(state));
         active.add(key);
@@ -1085,7 +1086,7 @@
       figure.userData.attackStartedAt = now;
       const target = unit.visualAttackTarget;
       const targetPoint = target && Number.isFinite(target.position) && Number.isFinite(target.lanePosition)
-        ? new THREE.Vector3(laneX(target.lanePosition)+(target.terrainOffset||0)*terrainWidthScale(), .47, combatZ(target.position)) : null;
+        ? new THREE.Vector3(laneX(target.lanePosition)+(target.terrainOffset||0)*terrainWidthScale(), target.height ?? .47, combatZ(target.position)) : null;
       if (!figure.userData.locomotionMoving && targetPoint) {
         figure.rotation.y = Math.atan2(targetPoint.x - figure.position.x, targetPoint.z - figure.position.z);
       }
@@ -1562,6 +1563,9 @@
     if (force || now - lastUnitUpdate > 70) {
       lastUnitUpdate = now;
       updateUnits(state);
+      E.SerponchjuModel?.sync(state, world, point => ({
+        x: laneX(point.lanePosition) + point.terrainOffset * terrainWidthScale(), z: combatZ(point.position)
+      }), THREE);
       visualsChanged = true;
     }
     if (xrPreview && visualsChanged) setXRPreview(true, true);

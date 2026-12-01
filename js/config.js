@@ -261,6 +261,26 @@
       pendingPolicy: 'fifo',
       development: { includeUnconfigured: false, logs: true }
     },
+    serponchju: {
+      label: 'Serponchju',
+      spawnInterval: 1,
+      chances: { fortune: 0.005, destiny: 0.0002 },
+      gold: 300,
+      stars: 1,
+      // TEMP_BALANCE_VALUE — 50/50, PV et promenade sur la terre (distance depuis la porte).
+      goldChance: 0.5,
+      hp: 30,
+      walkSpeed: 2.4,
+      path: { min: 17, max: 35, offset: 0.22 },
+      coastPath: { min: 8, max: 17, offset: 0.03 },
+      burstDuration: 1.5,
+      visual: {
+        src: 'assets/models/serponchju.glb', sprite: 'assets/generated/serponchju.webp',
+        length: 0.44, ground: 0.13, head: [-0.18, 0.23, 0],
+        gold: 0xffdd59, white: 0xfff8ec, sparkCount: 14, sparkSize: 0.025,
+        sparkRadius: 0.24, starRadius: 0.065
+      }
+    },
     badOmen: { thresholdRatio: .15, maxHpPerDeath: 15, shotInterval: 9,
       // TEMP_BALANCE_VALUE — vitesse et durée minimum de vol ; aucun impact instantané.
       projectileSpeed: 80, minFlightDuration: .2, releaseDelay: .75, growthPulseDuration: 1.1,
