@@ -22,6 +22,7 @@ async function run() {
     E.UI.render(s);
   })()`);
   await click("#open-shop-modal");
+  await click(".shop-manage");
   for (const lane of [0, 1]) {
     await click(`[data-shop-village="${lane}"]`);
     assert.equal(await evaluate("document.querySelector('#village-shop [data-fleet-summary]')"),null);
@@ -48,7 +49,6 @@ async function run() {
   const embarked = await evaluate("testUnits.length");
   assert.ok(embarked > 2);
   assert.equal(await evaluate("testUnits.every(unit => unit.hp > 0 && !unit.drowned && unit.waterTransport === 'barque')"), true);
-  await click('#open-shop-modal');
   assert.equal(await evaluate("Eredita.Transport.fleetStatus(testState,testState.players.red.villages[1]).available === Infinity"),true);
   assert.equal(await evaluate("document.querySelectorAll('.unit.on-water.transport-barque').length"), embarked);
   await evaluate(`testUnit.position = Eredita.Config.maritime.waterRanges.blue.max + 1;
