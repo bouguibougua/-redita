@@ -732,7 +732,8 @@
       const list = el("ol", "destiny-final-ledger");
       result.entries.forEach((entry, index) => {
         const item = el("li"); item.style.setProperty("--c", entry.color); item.style.setProperty("--i", String(index));
-        item.innerHTML = `${starSvg}<span>${entryLabel(entry)}</span><b>+${entry.dust}</b>`;
+        item.innerHTML = starSvg;
+        item.append(el("span", "", entryLabel(entry)), el("b", "", `+${entry.dust}`));
         list.append(item);
       });
       const total = el("p", "destiny-final-total"); total.setAttribute("aria-label", `${result.dust} poussières neutres`);
@@ -1355,6 +1356,7 @@
     badge.setAttribute("aria-label", count ? `${count} à ouvrir` : "");
   }
   document.addEventListener("DOMContentLoaded", refreshMenuBadge);
+  window.addEventListener("eredita:profile-changed", refreshMenuBadge);
 
   E.StarOpeningUI = Object.freeze({ mount, progressLabel, refreshMenuBadge, scenarios: scenarios.map(([id, label]) => ({ id, label })), diagnostics: () => current?.diagnostics() || null, playScenario: id => current?.playScenario(id) || false });
 }());

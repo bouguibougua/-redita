@@ -319,6 +319,22 @@
     return true;
   }
 
+  // Archer lâché sur un Serponchju de la région adverse (glisser-déposer, ajout du concepteur du 1er décembre 2026) :
+  // il le poursuit et le vise avant tout, puis reprend l'attaque habituelle (troupes à portée, puis village).
+  function serponchjuTurn(state,unit,delta) {
+    const animal=E.Serponchju?.unitTarget(state,unit);
+    if(!animal)return false;
+    if(unitDistance(state,unit,animal)>attackRange(unit)) {
+      moveToFieldPoint(state,unit,{offset:animal.terrainOffset||0,position:animal.position},delta,
+        attackRange(unit)*E.Config.boardProjection.positionScale*E.Config.characterAI.attackContactRatio);
+    } else if(unit.attackCooldown<=0) {
+      unit.attackCooldown=attackInterval(unit);
+      triggerAttackVisual(unit,animal);
+      E.Serponchju.strike(state,unit,animal,unit.damage);
+    }
+    return true;
+  }
+
   function vampireTurn(state,unit,events,delta) {
     if(!E.BadOmen)return false;
     let target=E.BadOmen.find(state,unit.vampireTargetKey);
@@ -384,6 +400,7 @@
       if(unit.mythologyLegendId==='u-surpatore' && unit.mythologyForm==='vampire' && vampireTurn(state,unit,damageEvents,delta))return;
       if(unit.autoDefense){defendLocally(state,unit,damageEvents,completedDefenses,delta);return;}
       if(unit.villageGuard&&guardVillage(state,unit,damageEvents,delta))return;
+      if(unit.serponchjuTarget&&serponchjuTurn(state,unit,delta))return;
       const enemyUnit = nearestEnemyUnit(state, unit);
       if (unit.stance === "defense") {
         tryAttackUnit(state,unit,enemyUnit,damageEvents,delta);
@@ -481,7 +498,6 @@
     state.units.filter((unit) => unit.hp <= 0).forEach((unit) => {
       const originVillage = state.players[unit.ownerId].villages[unit.originLane];
       if (!originVillage) return;
-      if (E.MythologyEffects?.preventDeath(state, unit)) return;
       const slayer = slayers?.get(unit);
       const healing = slayer?.hp > 0 ? combatSkill(state, slayer, "healOnKill") : 0;
       if (healing) slayer.hp = Math.min(slayer.maxHp, slayer.hp + healing);

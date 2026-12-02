@@ -8,7 +8,7 @@
   let previousDesktopRender = 0;
   let pendingBulkTasks = [];
   const localViewMethods = new Set(["selectVillage", "selectResident"]);
-  const guestCommands = new Set(["toggleBiome", "confirmBiomes", "placeCrop", "placeLivestock", "upgradeCrop", "removeSlot", "slaughter", "changeJob", "assignResidentMission", "transferResident", "setCombatProfession", "assignAllResidents", "releaseResident", "releaseAllResidents", "build", "setProfession", "assignProfessionToAll", "setNextResidentMission", "setNextResidentProfession", "sell", "buyResident", "buyShopItem", "buyAnimal", "buyEquipment", "buySpecialAnimal", "orderAnimal", "slaughterSpecialAnimal", "upgrade", "deploy", "chooseRedirect", "concede"]);
+  const guestCommands = new Set(["toggleBiome", "confirmBiomes", "placeCrop", "placeLivestock", "upgradeCrop", "removeSlot", "slaughter", "changeJob", "assignResidentMission", "transferResident", "huntSerponchju", "setCombatProfession", "assignAllResidents", "releaseResident", "releaseAllResidents", "build", "setProfession", "assignProfessionToAll", "setNextResidentMission", "setNextResidentProfession", "sell", "buyResident", "buyShopItem", "buyAnimal", "buyEquipment", "buySpecialAnimal", "orderAnimal", "slaughterSpecialAnimal", "upgrade", "deploy", "chooseRedirect", "concede"]);
 
   function addLog(message) {
     state.logs.unshift(message);
@@ -179,6 +179,26 @@
       if (mission && mission !== "disponible" && E.Economy.assignResidentMission(state, playerId, toLane, residentId, mission, choice)) {
         const label = mission === "attaque" ? "attaquer" : mission === "defense" ? "défendre" : E.Config.jobs[mission]?.label.toLowerCase() || mission;
         addLog(`${resident.name} du village ${toLane + 1} reçoit la mission : ${label}.`);
+      }
+      E.UI.render(state);
+    },
+
+    // Glisser-déposer sur un Serponchju : Chasse dans sa propre région, Attaque en Archer dans la région adverse,
+    // ce Serponchju en premier. Une autre colonne passe par le Tacticien, comme les autres lâchers.
+    huntSerponchju(residentId, serponchjuId) {
+      const { playerId, lane } = state.selectedVillage;
+      const resident = E.Economy.getResident(state, playerId, lane, residentId);
+      const order = resident && E.Serponchju?.dropOrder(state, playerId, serponchjuId);
+      if (!order) { E.UI.render(state); return; }
+      if (order.lane !== lane) {
+        if (!E.Economy.transferResident(state, playerId, lane, residentId, order.lane)) { E.UI.render(state); return; }
+        addLog(`${resident.name} quitte le village ${lane + 1} pour le village ${order.lane + 1} (Tacticien).`);
+      }
+      if (E.Serponchju.command(state, playerId, order.lane, residentId, order)) {
+        pendingBulkTasks = pendingBulkTasks.filter(task => task.playerId !== playerId || task.residentId !== residentId);
+        const name = order.variant === "destiny" ? "Serponchju étoilé" : "Serponchju";
+        addLog(order.own ? `${resident.name} du village ${order.lane + 1} chasse le ${name}.`
+          : `${resident.name} du village ${order.lane + 1} attaque en Archer : le ${name}, puis le village adverse.`);
       }
       E.UI.render(state);
     },

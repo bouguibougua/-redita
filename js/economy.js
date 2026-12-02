@@ -188,8 +188,12 @@
     if (!canAssignResidentMission(state, playerId, lane, residentId, mission, choice)) return false;
     const resident = getResident(state, playerId, lane, residentId);
     const desired = professionForMission(resident, mission, choice);
+    // Un nouvel ordre remplace le Serponchju désigné par glisser-déposer (E.Serponchju.aim le pose après).
+    delete resident.serponchjuTarget;
+    delete resident.pendingSerponchju;
     if (resident.unitId) {
       const unit = state.units.find(entry => entry.id === resident.unitId);
+      delete unit.serponchjuTarget;
       if (mission === resident.mission && desired === resident.profession) {
         delete resident.pendingMission;
         delete resident.pendingProfession;
@@ -300,6 +304,7 @@
     const mission = resident.pendingMission || 'disponible';
     if(unit.autoDefense && economicMissions.includes(resident.mission)) unassignResidentJob(state,unit.ownerId,unit.originLane,resident.id,true);
     const choice = resident.pendingProfession || resident.profession;
+    const serponchju = resident.pendingSerponchju;
     resident.combatHealthRatio = unit.hp / unit.maxHp;
     resident.unitId = null;
     resident.mission = 'disponible';
@@ -309,7 +314,7 @@
     state.units = state.units.filter(entry => entry !== unit);
     if (mission !== 'disponible' && !assignResidentMission(state, unit.ownerId, unit.originLane, resident.id, mission, !resident.isLegend && isCombatMission(mission) ? choice : undefined)) {
       state.logs.unshift(`${resident.name} est rentré au village ; la tâche demandée n’est plus disponible.`);
-    }
+    } else if (serponchju && mission !== 'disponible') E.Serponchju?.aim(state, resident, serponchju, mission);
     return true;
   }
 
@@ -359,7 +364,7 @@
       return `${E.Config.building.descriptions[definition.requires].label} requise`;
     if (job === 'agriculture' && !hasContent(village, 'crop')) return 'Culture requise';
     if (job === 'elevage' && !hasContent(village, 'livestock')) return 'Élevage requis';
-    if (job === 'peche' && village.biome !== 'littoral' && !village.terrain?.river) return 'Littoral ou rivière requis';
+    if (job === 'peche' && village.biome !== 'littoral' && !village.terrain?.lake) return 'Littoral ou lac requis';
     return '';
   }
 
@@ -464,6 +469,7 @@
     resident.huntTargetPosition = null;
     resident.huntTargetLaneOffset = null;
     delete resident.serponchjuReadyAt;
+    delete resident.serponchjuTarget;
     delete resident.visualAttackTimer;
     delete resident.visualAttackTarget;
     return true;
@@ -701,7 +707,7 @@
 
   function updateFishing(village, delta) {
     const workers = village.jobs.peche;
-    if (!workers || (village.biome !== "littoral" && !village.terrain?.river)) return;
+    if (!workers || (village.biome !== "littoral" && !village.terrain?.lake)) return;
     const interval = E.Config.temporaryProduction.fishingInterval;
     village.residents.filter((resident) => resident.mission === "peche" && !resident.unitId).forEach((resident) => {
       const equipment = E.Equipment.bonuses(resident);
@@ -739,14 +745,22 @@
 
   }
 
-  function chooseHuntTarget(village, resident) {
+  function huntGoal(village, resident) {
+    return { lanePosition: village.lane, terrainOffset: resident.huntTargetLaneOffset * 2.7,
+      position: E.Board.combatPosition(E.Config.boardProjection.originZ + resident.huntTargetPosition * E.Config.boardProjection.positionScale) };
+  }
+  function chooseHuntTarget(state, village, resident) {
     const config = E.Config.temporaryProduction;
     const area = config.huntingAreaByOwner[village.ownerId];
     const water = E.Config.maritime.waterRanges[village.ownerId];
     const minimum = village.biome === "littoral" && village.ownerId === "blue" ? Math.max(area.min, water.max + 0.5) : area.min;
     const maximum = village.biome === "littoral" && village.ownerId === "red" ? Math.min(area.max, water.min - 0.5) : area.max;
-    resident.huntTargetPosition = minimum + Math.random() * (maximum - minimum);
-    resident.huntTargetLaneOffset = (Math.random() * 2 - 1) * config.huntingLaneOffset;
+    // Jamais dans le lac d'A Fata : quelques tirages, le dernier est gardé (le chasseur s'arrête alors sur la rive).
+    for (let attempt = 0; attempt < 12; attempt++) {
+      resident.huntTargetPosition = minimum + Math.random() * (maximum - minimum);
+      resident.huntTargetLaneOffset = (Math.random() * 2 - 1) * config.huntingLaneOffset;
+      if (!E.FataLake?.wet(state, huntGoal(village, resident), E.Config.characterAI.bodyRadius)) break;
+    }
   }
 
   function updateHunting(state, village, delta) {
@@ -756,10 +770,9 @@
       if (!Number.isFinite(resident.workLaneOffset)) resident.workLaneOffset = 0;
       const movementSpeed = (isBoosted(resident, "chasse") ? E.Config.movement.hunterSpeed : E.Config.movement.inhabitantSpeed) * residentSpeed(village) * (resident.mythologyStatMultiplier || 1) * donkeyMultiplier(resident, "movementBonus", village);
       if (E.Serponchju?.hunt(state, village, resident, movementSpeed, delta)) return;
-      if (!Number.isFinite(resident.huntTargetPosition) || !Number.isFinite(resident.huntTargetLaneOffset)) chooseHuntTarget(village, resident);
-      const goal={lanePosition:village.lane,terrainOffset:resident.huntTargetLaneOffset*2.7,
-        position:E.Board.combatPosition(E.Config.boardProjection.originZ+resident.huntTargetPosition*E.Config.boardProjection.positionScale)};
-      if(E.CharacterAI.moveResident(state,village,resident,goal,movementSpeed,delta))chooseHuntTarget(village,resident);
+      if (!Number.isFinite(resident.huntTargetPosition) || !Number.isFinite(resident.huntTargetLaneOffset)) chooseHuntTarget(state, village, resident);
+      const goal=huntGoal(village,resident);
+      if(E.CharacterAI.moveResident(state,village,resident,goal,movementSpeed,delta))chooseHuntTarget(state,village,resident);
 
       const equipment = E.Equipment.bonuses(resident);
       resident.workTimer += delta * (1 + equipment.productionSpeed);

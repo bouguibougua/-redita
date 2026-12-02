@@ -113,10 +113,10 @@ async function run() {
     await page.click('#toggle-board-view');
     assert.equal(await page.evaluate('Eredita.Board3D.enabled && !!pModel(0)'),true);
     await page.evaluate(`(() => {
-      const v=pState.players.red.villages[0];v.burnUntil=pState.elapsed+120;v.terrain.river=true;
+      const v=pState.players.red.villages[0];v.burnUntil=pState.elapsed+120;v.terrain={lake:{x:.55,z:2.05,rx:.5,rz:.22,seed:1}};
       Eredita.Board3D.update(pState,true);
     })()`);
-    assert.equal(await page.evaluate("!pModel(0).getObjectByName('plaine-decoration').visible && !!pTiles()[0].getObjectByName('mythology-burned-terrain') && !!pTiles()[0].getObjectByName('mythology-river')"),true);
+    assert.equal(await page.evaluate("!pModel(0).getObjectByName('plaine-decoration').visible && !!pTiles()[0].getObjectByName('mythology-burned-terrain') && !!pTiles()[0].getObjectByName('fata-lake')"),true);
     assert.equal(await page.evaluate("pModel(1).getObjectByName('plaine-decoration').visible"),true);
     // Les huit régions du format classique utilisent aussi le cache.
     const classicView=await page.evaluate(`(() => {

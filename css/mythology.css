@@ -439,8 +439,16 @@
 }
 
 /* Effets de terrain et vision des renforts, communs au plateau 2D. */
-.mythology-terrain-overlays { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
-.mythology-terrain-river { position: absolute; left: 3%; top: 44%; width: 86%; height: 5px; background: #50b2c9; transform: rotate(-11deg); border-radius: 40%; }
+/* Lac d'A Fata (2 décembre 2026) : posé à l'endroit choisi, sous les remparts et les emplacements ; apparition
+   une seule fois (--lake-age, délai négatif) puis rides lentes sur le reflet. */
+.fata-lake-2d { position: absolute; z-index: 0; pointer-events: none; animation: fata-lake-appear 1.6s cubic-bezier(.2,.8,.3,1.15) var(--lake-age, -9s) both; }
+.fata-lake-2d svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 2px #0005); }
+.fata-lake-bank { fill: #9b8a62; opacity: .85; }
+.fata-lake-water { stroke: #bfe6df; stroke-width: .035; vector-effect: non-scaling-stroke; }
+.fata-lake-shine { fill: none; stroke: #ffffff70; stroke-width: 1.2px; stroke-dasharray: 3 7; vector-effect: non-scaling-stroke; transform-origin: center; animation: fata-lake-ripple 6s linear infinite; }
+@keyframes fata-lake-appear { from { opacity: 0; transform: scale(.3); filter: drop-shadow(0 0 10px #ffe08a); } to { opacity: 1; transform: scale(1); } }
+@keyframes fata-lake-ripple { to { stroke-dashoffset: -40; } }
+@media (prefers-reduced-motion: reduce) { .fata-lake-2d, .fata-lake-shine { animation: none; } }
 .region.mythology-burned::after { content: "Terrain brûlé"; position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; color: #ffd08a; text-shadow: 0 2px 4px #180900; font-size: .75rem; pointer-events: none; }
 .terrain-fire-2d { position: absolute; inset: 38% 5% 4%; z-index: 3; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse, #e85b1c55, #28120c66 65%, transparent 80%); }
 .region.blue .terrain-fire-2d { inset: 4% 5% 38%; }
@@ -451,13 +459,32 @@
 #battlefield[data-effects-paused="true"] .terrain-fire-2d i { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .terrain-fire-2d i { animation: none; opacity: .75; } }
 .region.mythology-cursed { filter: hue-rotate(20deg); box-shadow: inset 0 0 28px #a173d388; }
-/* U Stregu : deux lueurs bleues tournent autour de chaque champ et élevage de la région bénie. */
-.region.mythology-blessed .slot.crop::before, .region.mythology-blessed .slot.livestock::before { content: ''; position: absolute; inset: -9px; z-index: 2; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle at 50% 4%, #fff 0 1.5px, #a6dcff 2.5px, #3a9fea88 4px, transparent 7px), radial-gradient(circle at 50% 96%, #fff 0 1.5px, #a6dcff 2.5px, #3a9fea88 4px, transparent 7px);
-  filter: drop-shadow(0 0 3px #3a9fea); animation: stregu-orbit 3.4s linear infinite; }
-@keyframes stregu-orbit { to { transform: rotate(1turn); } }
-#battlefield[data-effects-paused="true"] .region.mythology-blessed .slot::before { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) { .region.mythology-blessed .slot.crop::before, .region.mythology-blessed .slot.livestock::before { animation-duration: 12s; } }
+/* I Lacramanti (2 décembre 2026) : brouillard sur les régions du camp qui l'a lancé. Presque opaque pour
+   l'adversaire, brume légère pour son camp. Les nuages dérivent lentement. */
+.lacramanti-fog-2d { position: absolute; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; display: grid; place-items: center;
+  background: radial-gradient(ellipse at 30% 35%, #d9e2e4f0, #b9c5c9e6 55%, #a9b6bbdd); animation: lacramanti-in 1.2s ease-out both; }
+.lacramanti-fog-2d i { position: absolute; width: 70%; height: 46%; border-radius: 50%; background: radial-gradient(closest-side, #eef3f4cc, #eef3f400);
+  animation: lacramanti-drift 9s ease-in-out infinite alternate; }
+.lacramanti-fog-2d i:nth-child(1) { left: -12%; top: 6%; }
+.lacramanti-fog-2d i:nth-child(2) { left: 38%; top: 34%; animation-duration: 12s; animation-delay: -4s; }
+.lacramanti-fog-2d i:nth-child(3) { left: 4%; top: 60%; animation-duration: 10s; animation-delay: -7s; }
+.lacramanti-fog-2d span { position: relative; z-index: 1; padding: 4px 12px; border-radius: 999px; background: #1a2427c4; color: #e8f1f2;
+  font: 600 12px/1.2 Georgia, serif; letter-spacing: .02em; text-align: center; }
+.lacramanti-fog-2d[data-fog-view="own"] { background: radial-gradient(ellipse at 30% 35%, #dfe7e94a, #c3ced233); place-items: start end; }
+.lacramanti-fog-2d[data-fog-view="own"] i { opacity: .35; }
+.lacramanti-fog-2d[data-fog-view="own"] span { margin: 6px; font-size: 12px; background: #1a2427a8; }
+@keyframes lacramanti-in { from { opacity: 0; } }
+@keyframes lacramanti-drift { to { transform: translate(18%, -8%) scale(1.15); } }
+/* A Signadora : un anneau doré se déploie sur les régions purifiées, des paillettes montent. */
+.signadora-2d { position: absolute; inset: 0; z-index: 10; pointer-events: none; overflow: hidden; }
+.signadora-2d::before { content: ""; position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; border-radius: 50%; border: 3px solid #f0d9a2;
+  box-shadow: 0 0 14px #f0d9a2, inset 0 0 10px #f0d9a2aa; transform: translate(-50%, -50%) scale(.2); animation: signadora-ring 1.8s ease-out forwards; }
+.signadora-2d i { position: absolute; bottom: 10%; left: calc(8% + var(--spark) * 9%); width: 6px; height: 6px; border-radius: 50%; background: #fff4d6;
+  box-shadow: 0 0 8px #f0d9a2; opacity: 0; animation: signadora-rise 1.6s ease-out forwards; animation-delay: calc(var(--spark) * .05s); }
+@keyframes signadora-ring { to { transform: translate(-50%, -50%) scale(3.4); opacity: 0; } }
+@keyframes signadora-rise { 15% { opacity: 1; } to { transform: translateY(-260%); opacity: 0; } }
+#battlefield[data-effects-paused="true"] .lacramanti-fog-2d i, #battlefield[data-effects-paused="true"] .signadora-2d * { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .lacramanti-fog-2d i { animation: none; } }
 /* Une seule légende encore disponible : une seule carte centrée. */
 .mythology-crystal-preview[data-single="true"] .mythology-pair { grid-template-columns: minmax(0, 1fr); justify-items: center; }
 .mythology-crystal-preview[data-single="true"] .mythology-choice { width: min(45%, 600px); }

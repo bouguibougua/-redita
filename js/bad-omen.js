@@ -53,7 +53,6 @@
   for(const t of characters(s)){const st=stats(s,t),mark=markOf(s,t);if(!mark)continue;
    t.entity.badOmen=mark;
    if(st.hp>0&&st.hp<=st.maxHp*cfg().thresholdRatio+1e-9){
-    if(t.kind==='resident'&&E.MythologyEffects?.protectionActive(s,t.ownerId)&&!t.entity.isLegend){E.MythologyEffects.protectWorker(s,t.village,t.entity);continue;}
     setHp(s,t,0);t.entity.badOmenExecuted=true;
     if(t.kind!=='unit')removeLocal(s,t);
    }
@@ -63,7 +62,6 @@
   const hp=stats(s,t).hp;if(t.kind==='unit')amount=E.CompetenceMatch?.incomingDamage(s,t.entity,amount)??amount;if(t.kind==='village'){t.entity.hp=Math.max(0,hp-amount);t.entity.damageSmoke=E.Config.visualEffects.structureSmokeDuration;if(amount>0)E.CompetenceMatch?.damageVillage(s,t.entity);return true;}applyMark(s,t,source);setHp(s,t,hp-amount);
   t.entity.visualHitSequence=(t.entity.visualHitSequence||0)+1;t.entity.visualHitTimer=E.Config.visualEffects.unitHitFlashDuration;
   if(t.kind!=='unit'&&hp-amount<=0){
-   if(t.kind==='resident'&&E.MythologyEffects?.protectWorker(s,t.village,t.entity)&&E.MythologyEffects.protectionActive(s,t.ownerId)){delete t.entity.combatHealthRatio;return true;}
    removeLocal(s,t);
   }
   return true;

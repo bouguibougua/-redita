@@ -18,9 +18,7 @@
     return {
       sandbox: false,
       read: () => E.CompetenceProfile.read(),
-      write(save) {
-        try { root.localStorage.setItem(E.CompetenceProfile.saveKey, JSON.stringify(save)); return true; } catch { return false; }
-      }
+      write: save => E.CompetenceProfile.write(save)
     };
   }
   function memoryStore(initial) {
@@ -50,19 +48,32 @@
   // Légendes de départ (décision du 29 novembre 2026) : un exemplaire de chacune, donné une seule fois
   // (repère `legendStarterGiven`). Tant qu’il n’est pas écrit, la lecture les compte déjà.
   const starterIds = () => (E.Config.legendLevels?.starterLegends || []).filter(id => legendIds().includes(id));
-  function collectionOf(save) {
+  function storedCollection(save) {
     const raw = save.legendCollection && typeof save.legendCollection === "object" ? save.legendCollection : {};
+    return Object.fromEntries(Object.entries(raw).filter(([, copies]) => valid(copies) && copies > 0));
+  }
+  function collectionOf(save) {
     const known = new Set(legendIds());
-    const collection = Object.fromEntries(Object.entries(raw).filter(([id, copies]) => known.has(id) && valid(copies) && copies > 0));
+    const collection = Object.fromEntries(Object.entries(storedCollection(save)).filter(([id]) => known.has(id)));
     if (save.legendStarterGiven !== true) for (const id of starterIds()) if (!collection[id]) collection[id] = 1;
     return collection;
+  }
+
+  function guestLegendsToImport(save) {
+    const current = collectionOf(save);
+    const known = new Set(legendIds());
+    const guest = storedCollection(E.CompetenceProfile.readGuest());
+    return Object.entries(guest).filter(([id, copies]) => known.has(id) && copies > (current[id] || 0));
   }
 
   function createProfile(store = localStore()) {
     // Lecture, modification et écriture en une seule fois : aucune étape ne peut être rejouée à moitié.
     function mutate(change) {
       const save = store.read(), stars = section(save);
-      if (save.legendStarterGiven !== true) { save.legendCollection = collectionOf(save); save.legendStarterGiven = true; }
+      if (save.legendStarterGiven !== true) {
+        save.legendCollection = { ...storedCollection(save), ...collectionOf(save) };
+        save.legendStarterGiven = true;
+      }
       const result = change(save, stars);
       save.destinyStars = stars;
       if (!store.write(save)) throw new Error("Sauvegarde impossible : stockage local indisponible");
@@ -82,7 +93,7 @@
         const surplus = copy.before.maxed && valid(surplusDust) && surplusDust > 0;
         if (surplus) converted = surplusDust;
         if (!claimed.has(key)) {
-          if (!surplus) { collection[reward.legendId] = copy.after.copies; save.legendCollection = collection; }
+          if (!surplus) save.legendCollection = { ...storedCollection(save), [reward.legendId]: copy.after.copies };
           claimed.add(key); stars.claimed = [...claimed].slice(-claimLimit);
         }
         legend = surplus ? { id: reward.legendId, mention: "converted", before: copy.before, after: copy.before, convertedDust: converted }
@@ -130,6 +141,19 @@
           if (balance < price) return false;
           save.neutral = balance - price; stars.count += 1;
           return true;
+        });
+      },
+      buyLegend(id) {
+        const price = E.Config.legendLevels.purchasePrice;
+        if (!valid(price) || price <= 0 || !legendIds().includes(id)) return false;
+        const save = store.read();
+        const balance = neutral(save);
+        if (balance < price || collectionOf(save)[id]) return false;
+        // Le débit et le premier exemplaire font partie de la même sauvegarde.
+        return store.write({
+          ...save,
+          neutral: balance - price,
+          legendCollection: { ...storedCollection(save), [id]: 1 }
         });
       },
       // Commence une ouverture (consomme une étoile) ou reprend celle qui est en cours.
@@ -182,6 +206,18 @@
   const real = createProfile();
   E.StarProfile = Object.freeze({
     ...real,
+    canImportGuestLegends() {
+      return guestLegendsToImport(E.CompetenceProfile.read()).length > 0;
+    },
+    importGuestLegends() {
+      if (!E.PlayerAccount?.current()) return false;
+      const save = E.CompetenceProfile.read();
+      const additions = guestLegendsToImport(save);
+      if (!additions.length) return false;
+      save.legendCollection = { ...storedCollection(save), ...Object.fromEntries(additions) };
+      if (!E.CompetenceProfile.write(save)) throw new Error("Impossible d’enregistrer la collection sur cet appareil.");
+      return true;
+    },
     createSandbox: (seed = {}) => createProfile(memoryStore({ ...E.CompetenceProfile.read(), ...seed })),
     levelEffects,
     config

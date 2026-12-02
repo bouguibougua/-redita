@@ -368,6 +368,16 @@
     const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'][n] || String(n);
     const heights = [97, 90, 100, 93, 88], widths = [82, 74, 90, 78, 70];
     const collectionStatus = id => E.StarProfile?.legendStatus(id) || { owned: false, level: 0, progress: 0, maxed: false, copies: 0 };
+    function paintBookStatus(legend, book) {
+      const status = collectionStatus(legend.id);
+      const levelMark = book.querySelector('.legend-book-level');
+      levelMark.querySelectorAll('i').forEach((mark, i) => mark.classList.toggle('is-on', status.level > i));
+      levelMark.querySelector('b').style.setProperty('--p', String(status.owned ? status.progress : 0));
+      book.classList.toggle('is-owned', status.owned);
+      book.title = `${legend.name} · ${categoryLabel(legend.gameplay.category)} · ${status.owned ? 'niveau ' + status.level : 'non obtenue'}`;
+      book.setAttribute('aria-label', 'Ouvrir le livre de ' + book.title);
+    }
+
     function paintCollectionLine(id) {
       const status = collectionStatus(id);
       const pips = element('span', 'legend-collection-pips'); pips.setAttribute('aria-hidden', 'true');
@@ -384,6 +394,14 @@
       collectionLine.replaceChildren(pips, element('strong', '', label), bar,
         element('span', '', status.owned ? detail : 'Ne sort pas du cristal en partie · une Étoile du destin mythique peut la révéler'));
       collectionLine.classList.toggle('is-owned', Boolean(status.owned));
+      purchase.hidden = status.owned;
+      if (!purchase.hidden) {
+        const balance = E.StarProfile.snapshot().neutral;
+        purchaseButton.disabled = balance < purchasePrice;
+        purchaseBalance.textContent = purchaseButton.disabled
+          ? `${balance} poussières neutres disponibles · il en manque ${purchasePrice - balance}`
+          : `${balance} poussières neutres disponibles`;
+      }
     }
     const library = element('section', 'legend-library');
     library.setAttribute('aria-label', `Bibliothèque des ${total} légendes de Corse`);
@@ -445,7 +463,6 @@
         book.style.setProperty('--book-accent', legend.visuals.secondaryColor || '#d8b46a');
         book.style.setProperty('--book-height', heights[(number + index) % heights.length] + '%');
         book.style.setProperty('--book-width', widths[(number * 3 + index) % widths.length] + 'px');
-        book.setAttribute('aria-label', `Ouvrir le livre de ${legend.name} · ${categoryLabel(category)}`);
         const cameo = element('span', 'legend-book-cameo');
         const art = legend.visuals.normal;
         const img = document.createElement('img'); img.src = art.src; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
@@ -453,15 +470,12 @@
         cameo.append(img);
         // Collection (Étoile du destin) : quatre repères de niveau et progression vers le suivant.
         const levelMark = element('span', 'legend-book-level'); levelMark.setAttribute('aria-hidden', 'true');
-        const status = collectionStatus(legend.id);
-        for (let i = 0; i < 4; i += 1) levelMark.append(element('i', status.level > i ? 'is-on' : ''));
-        const levelBar = element('b', ''); levelBar.style.setProperty('--p', String(status.owned && !status.maxed ? status.progress : status.maxed ? 1 : 0)); levelMark.append(levelBar);
-        book.classList.toggle('is-owned', status.owned);
-        book.title = `${legend.name} · ${categoryLabel(category)} · ${status.owned ? 'niveau ' + status.level : 'non obtenue'}`;
-        book.setAttribute('aria-label', `Ouvrir le livre de ${legend.name} · ${categoryLabel(category)} · ${status.owned ? 'niveau ' + status.level : 'non obtenue'}`);
+        for (let i = 0; i < 4; i += 1) levelMark.append(element('i', ''));
+        levelMark.append(element('b', ''));
         const spineTitle = element('span', 'legend-book-title'); spineTitle.append(element('span', '', legend.name));
         book.append(element('span', 'legend-book-band'), cameo, spineTitle,
           levelMark, element('span', 'legend-book-band is-bottom'));
+        paintBookStatus(legend, book);
         books.set(legend.id, book); order.push(legend.id); row.append(book);
       });
       row.append(shelfFiller(shelfIndex, 'right', candleSide === 'left'));
@@ -482,9 +496,19 @@
     codex.setAttribute('aria-label', 'Fiche de la légende');
     const feature = element('section', 'mythology-codex-feature');
     feature.setAttribute('aria-label', 'Présentation de la légende');
-    // Niveau de la légende dans la collection du joueur (exemplaires obtenus par l’Étoile du destin).
     const collectionLine = element('div', 'legend-collection-status');
-    codex.append(feature, collectionLine);
+    const purchasePrice = E.Config.legendLevels.purchasePrice;
+    const purchase = element('div', 'legend-purchase');
+    purchase.hidden = true;
+    const purchaseButton = element('button', 'button button-primary legend-purchase-button', `Acheter pour ${purchasePrice} poussières d’étoile`);
+    purchaseButton.type = 'button';
+    const purchaseBalance = element('span', 'legend-purchase-balance');
+    purchaseBalance.id = 'legend-purchase-balance';
+    purchaseButton.setAttribute('aria-describedby', purchaseBalance.id);
+    const purchaseFeedback = element('p', 'legend-purchase-feedback');
+    purchaseFeedback.setAttribute('role', 'status');
+    purchase.append(purchaseButton, purchaseBalance);
+    codex.append(feature, collectionLine, purchase, purchaseFeedback);
     const beam = element('div', 'legend-beam'); beam.setAttribute('aria-hidden', 'true');
     const desk = element('div', 'legend-desk'); desk.setAttribute('aria-hidden', 'true');
     const tilt = element('div', 'legend-tilt');
@@ -613,6 +637,7 @@
       illustrationMotion?.dispose(); illustrationMotion = null;
       cancelTransition(); view = 'power';
       selectedId = id;
+      purchaseFeedback.textContent = '';
       const legend = E.Mythology.get(id), card = createCard(id);
       currentCard = card;
       card.classList.add('mythology-codex-portrait');
@@ -788,6 +813,20 @@
       event.preventDefault(); event.stopPropagation(); close();
     };
     document.addEventListener('keydown', onEscape, true);
+    function refreshCollection() {
+      for (const legend of legends) paintBookStatus(legend, books.get(legend.id));
+      if (!reader.hidden && selectedId) paintCollectionLine(selectedId);
+    }
+    purchaseButton.addEventListener('click', () => {
+      if (busy || reader.hidden || purchaseButton.disabled) return;
+      const purchased = E.StarProfile.buyLegend(selectedId);
+      refreshCollection();
+      purchaseFeedback.textContent = purchased
+        ? `${E.Mythology.get(selectedId).name} rejoint votre collection.`
+        : 'Achat impossible. Vérifiez votre solde et réessayez.';
+      if (purchased) closeButton.focus({ preventScroll: true });
+    });
+    window.addEventListener('eredita:profile-changed', refreshCollection);
     reader.addEventListener('keydown', event => {
       if (event.target.closest('.mythology-codex-story')) return;
       if (event.key === 'ArrowRight' || event.key === 'PageDown') { event.preventDefault(); navigate(1); }
@@ -807,6 +846,7 @@
         if (disposed) return;
         disposed = true; token++; cancelTransition();
         document.removeEventListener('keydown', onEscape, true);
+        window.removeEventListener('eredita:profile-changed', refreshCollection);
         animations.forEach(animation => animation.cancel()); animations.clear();
         illustrationMotion?.dispose(); crystal?.dispose(); library.remove(); reader.remove();
       }

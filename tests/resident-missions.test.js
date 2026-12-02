@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),{test}=require('node:test'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 function fixture(){const context=vm.createContext({window:{},console});for(const name of ['config','biomes','crops','livestock','equipment','units','buildings','transport','animals','economy','board','combat','mythology-data','mythology-effects'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..','js',name+'.js'),'utf8'),context);
  const E=context.window.Eredita,s=E.Board.createState('simplified');s.phase='running';s.preparationRemaining=0;s.reinforcementEpoch='missions';E.MythologyEffects.init(s);
- for(const p of Object.values(s.players))for(const v of p.villages){v.biome='plaine';v.slots=E.Biomes.createSlots('plaine');v.buildings=['artisanat','bergerie','boucherie'].map(type=>({type,level:1}));v.terrain={river:true};v.slots[0].content={category:'crop',type:'ble',hp:200,level:1};v.slots[1].content={category:'livestock',type:'chevre',hp:200,count:2,level:1};}
+ for(const p of Object.values(s.players))for(const v of p.villages){v.biome='plaine';v.slots=E.Biomes.createSlots('plaine');v.buildings=['artisanat','bergerie','boucherie'].map(type=>({type,level:1}));v.terrain={lake:{x:.55,z:2.05,rx:.5,rz:.22,seed:1}};v.slots[0].content={category:'crop',type:'ble',hp:200,level:1};v.slots[1].content={category:'livestock',type:'chevre',hp:200,count:2,level:1};}
  const order=(r,mission,owner='red',lane=0)=>E.Economy.assignResidentMission(s,owner,lane,r.id,mission);
  return{E,s,v:s.players.red.villages[0],order};}
 function finish(E,s,r){for(let n=0;n<800&&r.unitId;n++)E.Combat.update(s,.1);assert.equal(r.unitId,null,'Retour terminé');}
@@ -10,7 +10,7 @@ test('individual tasks replace active work even with no available residents; cou
  const {E,s,v,order}=fixture(),r=v.residents[0];for(const person of v.residents)assert.ok(order(person,'chasse'));assert.equal(E.Economy.getAvailableResidents(s,'red',0),0);
  assert.ok(order(r,'agriculture'));assert.equal(v.jobs.chasse,v.residents.length-1);assert.equal(v.jobs.agriculture,1);assert.equal(r.workTimer,0);
  assert.ok(order(r,'elevage'));assert.equal(v.jobs.agriculture,0);assert.equal(v.jobs.elevage,1);assert.ok(order(r,'peche'));assert.equal(v.jobs.elevage,0);assert.equal(v.jobs.peche,1);
- const before=JSON.stringify(s);v.terrain.river=false;assert.equal(order(r,'agriculture'),true);v.slots[0].content=null;const unchanged=JSON.stringify(s);assert.equal(order(r,'agriculture'),false);assert.equal(JSON.stringify(s),unchanged);assert.ok(order(r,'disponible'));assert.equal(v.jobs.agriculture,0);assert.notEqual(JSON.stringify(s),before);
+ const before=JSON.stringify(s);v.terrain.lake=null;assert.equal(order(r,'agriculture'),true);v.slots[0].content=null;const unchanged=JSON.stringify(s);assert.equal(order(r,'agriculture'),false);assert.equal(JSON.stringify(s),unchanged);assert.ok(order(r,'disponible'));assert.equal(v.jobs.agriculture,0);assert.notEqual(JSON.stringify(s),before);
 });
 test('both camps turn back immediately, stop attacking and remain vulnerable to enemy fire',()=>{
  for(const owner of ['red','blue']){const {E,s}=fixture(),v=s.players[owner].villages[0],r=v.residents[0];r.profession='guerrier';assert.ok(E.Economy.assignResidentMission(s,owner,0,r.id,'attaque'));const u=s.units[0];u.position=owner==='red'?80:20;u.visualAttackTimer=1;u.visualAttackTarget={position:90};

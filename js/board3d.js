@@ -27,9 +27,7 @@
   let lastWarriorFrame = null;
   const unitModels = new Map();
   const constructionSigns = [];
-  // U Stregu : lueurs en orbite autour des champs et élevages bénis (reconstruites avec les régions).
-  const streguOrbits = [];
-  let streguLook = null, streguTime = 0, lastStreguFrame = null;
+  let softGlow = null; // lueur ronde partagée (soins d'Héritage)
   // Compétences : archers des tours (Défense à distance) et effets courts (Héritage).
   const towerArchers = [], competenceFx = [], seenCompetenceEffects = new Set();
   let lastCompetenceFrame = null, plusTexture = null;
@@ -265,6 +263,8 @@
       const dressing = strategy ? environment?.regionDressing?.(playerId, lane) || null : null;
       const village = latestState?.players?.[playerId]?.villages?.[lane];
       if (strategy && village) environment?.setRegionBurned?.(playerId, lane, village.burnUntil > latestState.elapsed);
+      // Lac d'A Fata : herbes, fleurs et buissons du paysage posés dans l'eau disparaissent.
+      if (strategy && village) environment?.setRegionClearing?.(playerId, lane, lakeClearing(village));
       region.traverse((item) => {
         const role = item.userData.terrainRole;
         if (role === "base" || item.userData.boardOnly) item.visible = !strategy;
@@ -275,6 +275,15 @@
       });
     });
     baseMeshes.forEach((item) => { item.visible = !strategy; });
+  }
+
+  // Zone dégagée par le lac, en coordonnées de la tuile (scène), avec une marge pour les touffes sur la rive.
+  function lakeClearing(village) {
+    const lake = village.terrain?.lake;
+    if (!lake) return null;
+    const width = terrainWidthScale(), s = village.ownerId === "red" ? 1 : -1, margin = .06;
+    const X = lake.x * width, Z = s * lake.z, RX = lake.rx * width + margin, RZ = lake.rz + margin;
+    return { key: E.MythologyEffects.terrainVisualKey(village) + ":" + width, test: (x, z) => ((x - X) / RX) ** 2 + ((z - Z) / RZ) ** 2 < 1 };
   }
 
   function applyRenderMode(force = false) {
@@ -388,10 +397,8 @@
 
   function addMythologyTerrain(group, village) {
     const t = village.terrain || {};
-    if (t.river) {
-      const river = mesh(new THREE.BoxGeometry(2.65, 0.025, 0.17), 0x49a4bf, { castShadow: false });
-      river.name = "mythology-river"; river.position.set(0, 0.055, 0); river.rotation.y = 0.13; group.add(river);
-    }
+    // Lac d'A Fata (js/fata-lake-model.js) : même ellipse que les règles (pêche, obstacle, Serponchju).
+    if (t.lake) { const lake = E.FataLakeModel?.create(THREE, village, terrainWidthScale(), latestState); if (lake) group.add(lake); }
     // Les modèles de terrain gèrent la terre calcinée. Les flammes dynamiques sont
     // séparées du terrain pour conserver leur animation lors d'une reconstruction.
     if (village.curseUntil > latestState.elapsed) {
@@ -486,7 +493,6 @@
       const [x, localZ] = positions[index];
       const z = localZ * (village.ownerId === "red" ? 1 : -1);
       const burned = village.burnUntil > latestState.elapsed;
-      const blessed = village.blessingUntil > latestState.elapsed;
       const marker = mesh(new THREE.CylinderGeometry(0.35, 0.39, 0.06, 16), burned ? 0x332721 : slot.type === "animal" ? 0x735f3c : 0x566744, { castShadow: false });
       marker.position.set(x, 0.1, z);
       marker.userData.xrTarget = { kind: "slot", playerId: village.ownerId, lane: village.lane, slotIndex: index };
@@ -512,7 +518,6 @@
         addHerd(group, slot.content.type, slot.content.count, x, z);
         addSlotHealthRing(group, "herd", index, x, z);
       }
-      if (blessed && ["crop", "livestock"].includes(slot.content?.category)) addStreguOrbit(group, x, z, index);
       group.children.slice(first).forEach(object => { object.userData.mapTarget = target; });
       const highlight = selectionOutline(.80,.80);highlight.position.set(x,.16,z);
       highlight.name='map-object-highlight';highlight.userData.highlightTarget=target;group.add(highlight);
@@ -530,61 +535,17 @@
     health.add(track, fill); group.add(health);
   }
 
-  // Bénédiction de U Stregu : deux lueurs bleues opposées, suivies d'une courte traînée, tournent
-  // autour de la parcelle ronde. Texture et matériaux sont partagés ; seuls les groupes sont propres.
-  const STREGU_ORBIT = { radius: .41, height: .27, bob: .035, turnSeconds: 3.4, glowSize: .2, haloSize: .5, trail: [.15, .115, .08], trailStep: .3 };
-  function streguMaterials() {
-    if (streguLook) return streguLook;
+  // Lueur ronde (cœur clair, halo bleu) des soins d'Héritage ; U Stregu, qui l'utilisait aussi, est archivé
+  // (archives/legendes-archivees.js).
+  function softGlowMap() {
+    if (softGlow) return softGlow;
     const canvas = document.createElement("canvas"); canvas.width = canvas.height = 64;
     const context = canvas.getContext("2d"), gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
     gradient.addColorStop(0, "rgba(255,255,255,1)"); gradient.addColorStop(.2, "rgba(196,234,255,.95)");
     gradient.addColorStop(.48, "rgba(58,159,234,.42)"); gradient.addColorStop(1, "rgba(58,159,234,0)");
     context.fillStyle = gradient; context.fillRect(0, 0, 64, 64);
-    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
-    const make = (opacity, color = 0xa6dcff) => {
-      const material = new THREE.SpriteMaterial({ map, color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
-      material.userData.shared = true; return material;
-    };
-    // Cœur clair, large halo bleu (couleur de la carte U Stregu), puis traînée qui s'estompe.
-    streguLook = { glow: make(1), halo: make(.55, 0x3a9fea), trail: [make(.6), make(.38), make(.2)] };
-    return streguLook;
-  }
-
-  function addStreguOrbit(group, x, z, index) {
-    const look = streguMaterials(), cfg = STREGU_ORBIT, orbit = new THREE.Group();
-    orbit.name = "stregu-benediction"; orbit.position.set(x, cfg.height, z);
-    orbit.userData.streguSlot = index; orbit.userData.streguPhase = index * 1.3; // orbites décalées d'un slot à l'autre
-    for (const side of [0, Math.PI]) {
-      const wisp = new THREE.Group(); wisp.name = "stregu-lueur"; wisp.rotation.y = side;
-      [look.glow, look.halo, ...look.trail].forEach((material, index) => {
-        // Cœur et halo en tête ; la traînée suit la lueur sur le cercle, dans le sens de rotation.
-        const step = Math.max(0, index - 1), sprite = new THREE.Sprite(material), angle = step * cfg.trailStep;
-        sprite.position.set(cfg.radius * Math.cos(angle), 0, cfg.radius * Math.sin(angle));
-        sprite.scale.setScalar(index === 0 ? cfg.glowSize : index === 1 ? cfg.haloSize : cfg.trail[step - 1]);
-        sprite.renderOrder = 6; sprite.userData.sharedGeometry = true; sprite.raycast = () => {};
-        wisp.add(sprite);
-      });
-      orbit.add(wisp);
-    }
-    streguOrbits.push(orbit); group.add(orbit);
-    return orbit;
-  }
-
-  // Les lueurs tournent avec le temps de jeu : elles s'arrêtent en pause et hors partie.
-  function animateStreguOrbits(now = effectClock()) {
-    const delta = lastStreguFrame === null ? 0 : Math.min(.1, Math.max(0, (now - lastStreguFrame) / 1000));
-    lastStreguFrame = now;
-    if (!streguOrbits.length || latestState?.paused || (latestState?.phase && latestState.phase !== "running")) return;
-    streguTime += delta;
-    const cfg = STREGU_ORBIT;
-    for (const orbit of streguOrbits) {
-      orbit.rotation.y = orbit.userData.streguPhase + streguTime * Math.PI * 2 / cfg.turnSeconds;
-      orbit.children.forEach((wisp, side) => {
-        wisp.position.y = cfg.bob * Math.sin(streguTime * 2.4 + side * Math.PI);
-        const pulse = 1 + .14 * Math.sin(streguTime * 6 + side * 2);
-        wisp.children[0].scale.setScalar(cfg.glowSize * pulse); wisp.children[1].scale.setScalar(cfg.haloSize * pulse);
-      });
-    }
+    softGlow = new THREE.CanvasTexture(canvas); softGlow.colorSpace = THREE.SRGBColorSpace;
+    return softGlow;
   }
 
   function addCrop(group, type, x, z, content) {
@@ -1016,7 +977,7 @@
     wave.rotation.x = -Math.PI / 2; wave.name = "heritage-onde"; group.add(wave);
     const sparks = [];
     for (let i = 0; i < 10; i++) {
-      const spark = new THREE.Sprite(healMaterial(streguMaterials().glow.map, 0x9df28c)), angle = i * 2.399963;
+      const spark = new THREE.Sprite(healMaterial(softGlowMap(), 0x9df28c)), angle = i * 2.399963;
       const distance = effect.radius * (.25 + .7 * ((i * .618) % 1));
       spark.position.set(Math.cos(angle) * distance, .05, Math.sin(angle) * distance); spark.scale.setScalar(.06);
       spark.userData.sharedGeometry = true; group.add(spark); sparks.push(spark);
@@ -1262,9 +1223,8 @@
 
   function updateMythologyAura(figure, appearance, owner, state) {
     const magu = appearance.mythologyMagu;
-    const bianca = !appearance.isLegend && E.MythologyEffects?.protectionActive(state, owner);
     let aura = figure.getObjectByName('mythology-aura');
-    if (!aura && (magu || bianca)) {
+    if (!aura && magu) {
       aura = new THREE.Group(); aura.name = 'mythology-aura';
       for (const [radius, color] of [[.38, 0xb45ae0], [.46, 0xe0bc65]]) {
         const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, .012, 4, 20),
@@ -1273,7 +1233,7 @@
       }
       figure.add(aura);
     }
-    if (aura) { aura.visible = Boolean(magu || bianca); aura.children[0].material.color.set(magu ? '#b45ae0' : '#69cb94'); }
+    if (aura) aura.visible = Boolean(magu);
     const legend = E.Mythology?.get(appearance.mythologyLegendId);
     if (legend && !figure.userData.preserveMythologyMaterial && !figure.userData.mythologyTinted) {
       figure.traverse(node => { if (node.isMesh && node.material?.color && !node.name.includes('halo')) {
@@ -1514,7 +1474,7 @@
   function signature(state) {
     return Object.values(state.players).flatMap((player) => player.villages.map((village) => [
       village.id, village.biome, village.level, village.destroyed,
-      E.MythologyEffects?.terrainVisualKey(village) || "", village.burnUntil > state.elapsed, village.curseUntil > state.elapsed, village.blessingUntil > state.elapsed, Boolean(village.competenceTower),
+      E.MythologyEffects?.terrainVisualKey(village) || "", village.burnUntil > state.elapsed, village.curseUntil > state.elapsed, Boolean(village.competenceTower),
       E.MythologyEffects?.vision(state, viewerId(state), village)?.fraction ?? 1,
       village.buildings.map((building) => `${building.type}${building.level}`).join(","),
       `${village.maritime?.barque || 0}:${village.maritime?.voilier || 0}:${village.maritime?.filet || 0}`,
@@ -1530,7 +1490,7 @@
     let visualsChanged = false;
     if (force || nextSignature !== structureSignature) {
       structureSignature = nextSignature;
-      constructionSigns.length = 0; streguOrbits.length = 0;
+      constructionSigns.length = 0;
       towerArchers.forEach(archer => archer.userData.hunter?.dispose()); towerArchers.length = 0;
       clearGroup(terrainGroup);
       Object.values(state.players).forEach((player) => player.villages.forEach(terrainTile));
@@ -1565,7 +1525,9 @@
       updateUnits(state);
       E.SerponchjuModel?.sync(state, world, point => ({
         x: laneX(point.lanePosition) + point.terrainOffset * terrainWidthScale(), z: combatZ(point.position)
-      }), THREE);
+      }), THREE, viewerId(state));
+      // Brouillard d'I Lacramanti et purification de A Signadora (js/lacramanti-fog.js).
+      E.LacramantiFog?.sync(state, world, regionLayout(), viewerId(state), THREE);
       visualsChanged = true;
     }
     if (xrPreview && visualsChanged) setXRPreview(true, true);
@@ -1690,19 +1652,24 @@
     raycaster.setFromCamera(new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-(clientY-rect.top)/rect.height*2+1),camera);
     world.updateMatrixWorld(true);
     for(const hit of raycaster.intersectObjects([terrainGroup],true)){
-      let object=hit.object,target=null,visible=true,river=false;
+      let object=hit.object,target=null,visible=true,lake=false;
       while(object){
         if(!object.visible){visible=false;break;}
-        if(object.name==='mythology-river')river=true;
+        if(object.name==='fata-lake')lake=true;
         target ||= object.userData.mapTarget;
         object=object.parent;
       }
       if(!visible||!target?.playerId||!Number.isInteger(target.lane))continue;
       const local=world.worldToLocal(hit.point.clone());
       return {playerId:target.playerId,lane:target.lane,kind:target.kind==='slot'?'slot':target.kind==='building'||target.buildingType?'building':'ground',
-        slotIndex:target.kind==='slot'?target.slotIndex:null,position:E.Board.combatPosition(local.z),river};
+        slotIndex:target.kind==='slot'?target.slotIndex:null,position:E.Board.combatPosition(local.z),lake};
     }
     return null;
+  }
+  // Serponchju sous le curseur (glisser-déposer d’un habitant), à quelques pixels près.
+  function serponchjuAt(clientX,clientY) {
+    if(!ready||!renderer?.domElement||!E.SerponchjuModel)return null;
+    return E.SerponchjuModel.pick(camera,renderer.domElement.getBoundingClientRect(),clientX,clientY);
   }
 
   function selectionOutline(width,depth) {
@@ -1790,8 +1757,10 @@
     hiddenSince = 0;
     applyRenderMode();
     animateUnitEffects();
-    animateStreguOrbits();
     animateCompetenceFx();
+    E.LacramantiFog?.tick();
+    E.FataLakeModel?.tick(latestState); // rides de l'eau, roseaux au vent, apparition du lac
+    E.SerponchjuModel?.tick(); // bonds et particules à chaque image (la synchronisation reste à 70 ms)
     if (!E.XR?.active) { syncEnvironment(); updateCamera(timestamp); }
     const viewCamera = E.XR?.active ? renderer.xr.getCamera() : camera;
     faceConstructionSigns(viewCamera);
@@ -1852,7 +1821,7 @@
 
   E.Board3D = {
     createShopAnimal: type => ready ? animalModel('red', type) : null,
-    getBoardWidth: boardWidth, targetAt, dropTargetAt, init, update, toggle, setMode, setXRPreview, resize, preload,
+    getBoardWidth: boardWidth, targetAt, dropTargetAt, serponchjuAt, init, update, toggle, setMode, setXRPreview, resize, preload,
     get modelsRequested() { return modelsRequested; }, get preloadReason() { return preloadReason; },
     focusVillage, releaseEnvironment, playableBounds, regionLayout,
     get renderMode() { return renderMode; },

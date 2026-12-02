@@ -69,8 +69,8 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     assert.equal(await p.evaluate("vFigures().filter(f=>f.userData.aroundCampfire&&f.userData.visualSignature.startsWith('red:')).length"), 39);
     await p.evaluate(`(()=>{const r=vState.players.red.villages[0].residents[0];Object.assign(r,{mission:'disponible',workPosition:null});Eredita.Board3D.update(vState,true);})()`);
     assert.equal(await p.evaluate("vFigures().filter(f=>f.userData.aroundCampfire&&f.userData.visualSignature.startsWith('red:')).length"), 40);
-    await p.evaluate(`(()=>{const v=vState.players.red.villages[0];v.terrain={river:true};v.residents[0].mission='peche';Eredita.Board3D.update(vState,true);})()`);
-    assert.equal(await p.evaluate("vFigures().filter(f=>f.userData.aroundCampfire&&f.userData.visualSignature.startsWith('red:')).length"),39,'Un pêcheur au bord d’une rivière ne reste pas au feu');
+    await p.evaluate(`(()=>{const v=vState.players.red.villages[0];v.terrain={lake:{x:.55,z:2.05,rx:.5,rz:.22,seed:1}};v.residents[0].mission='peche';Eredita.Board3D.update(vState,true);})()`);
+    assert.equal(await p.evaluate("vFigures().filter(f=>f.userData.aroundCampfire&&f.userData.visualSignature.startsWith('red:')).length"),39,'Un pêcheur au bord d’un lac ne reste pas au feu');
     await p.evaluate("vState.players.red.villages[0].residents[0].mission='disponible';Eredita.Board3D.update(vState,true)");
     // The enemy-facing endpoint is the wall; the central water mapping is unchanged.
     await p.evaluate(`(()=>{const E=Eredita,u=E.Units.create('red',0,'habitant');u.position=100;vState.units=[u];E.Board3D.update(vState,true);})()`);

@@ -6,10 +6,13 @@
   <title>Eredità — Arbre de compétences</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/competences.css">
+  <link rel="stylesheet" href="css/player-account.css">
   <script defer src="js/competences-data.js"></script>
+  <script defer src="js/player-account.js"></script>
   <script defer src="js/competences-profile.js"></script>
   <script defer src="js/competences-match.js"></script>
   <script defer src="js/competences.js"></script>
+  <script defer src="js/player-account-ui.js"></script>
 </head>
 <body>
   <header>
@@ -20,6 +23,7 @@
     <div id="wallet" aria-label="Poussières d’étoiles" aria-live="polite"></div>
   </header>
   <main>
+    <p class="account-tree-warning" data-account-warning role="status" hidden></p>
     <p id="tree-hint">Faites glisser l’arbre pour parcourir les branches.</p>
     <div class="tree-viewport">
       <svg id="tree" viewBox="0 0 1200 620" role="group" aria-label="Arbre de compétences"></svg>

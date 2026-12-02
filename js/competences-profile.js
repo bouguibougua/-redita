@@ -11,12 +11,26 @@
     { label: "Bénéfice", color: "#89ad51", logo: "assets/competences/benefice/01.png", wheat: true }
   ];
 
-  function read() {
+  function readGuest() {
     try {
       return JSON.parse(root.localStorage.getItem(saveKey)) || {};
     } catch {
       return {};
     }
+  }
+
+  function read() {
+    return root.Eredita.PlayerAccount?.read() ?? readGuest();
+  }
+
+  function write(save) {
+    const account = root.Eredita.PlayerAccount;
+    if (account?.current()) {
+      const { neutral, banks, levels, equipped, claimedRewards, destinyStars, legendCollection, legendStarterGiven } = save;
+      return account.write({ neutral, banks, levels, equipped, claimedRewards, destinyStars, legendCollection, legendStarterGiven });
+    }
+    try { root.localStorage.setItem(saveKey, JSON.stringify(save)); return true; }
+    catch { return false; }
   }
 
   function normalizeEquipment(loadout, skills) {
@@ -67,15 +81,10 @@
     const neutral = Number.isSafeInteger(save.neutral) && save.neutral >= 0 ? save.neutral : initialDust;
     save.neutral = neutral + fresh.reduce((sum, reward) => sum + reward.amount, 0);
     save.claimedRewards = [...claimed].slice(-claimedLimit);
-    try {
-      root.localStorage.setItem(saveKey, JSON.stringify(save));
-    } catch {
-      return [];
-    }
-    return fresh;
+    return write(save) ? fresh : [];
   }
 
   (root.Eredita ||= {}).CompetenceProfile = {
-    saveKey, equipmentLimit, initialDust, branches, read, equippedLevels, normalizeEquipment, progression, creditRewards
+    saveKey, equipmentLimit, initialDust, branches, read, write, readGuest, equippedLevels, normalizeEquipment, progression, creditRewards
   };
 }(window));

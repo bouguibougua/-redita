@@ -78,7 +78,7 @@ est réutilisée pour toutes les fiches, puis libérée à la fermeture du menu.
 Les durées et le nombre d’effets du grimoire sont regroupés dans
 `Config.mythology.codex` ; les rayons et choix en partie gardent leur animation.
 
-**A Strega Bianca** possède également la vidéo fournie par le concepteur.
+**Le Lion de Roccapina, A Strega et L’Orcu** possèdent également une vidéo.
 Cliquer son cristal lance la préparation du MP4, puis révèle l’animation avec
 un léger flash blanc dans le parallélogramme au passage à **SON HISTOIRE**.
 Au retour à **SON POUVOIR**, le même flash accompagne le retour de l’image
@@ -139,21 +139,31 @@ achats de la boutique restent disponibles.
 | --- | --- |
 | U Mazzeru | Archer invoqué de 45 PV. Tire toutes les 9 s et inflige 15 dégâts. Vise globalement le plus proche ennemi non marqué sur le terrain. Mauvais Présage exécute à 15 % des PV max. La mort d’une cible marquée donne +15 PV maximum et rend 15 PV à l’auteur de la marque encore vivant. |
 | A Strega | Rendement d’une région ennemie ×0,5 pendant 120 s. |
-| U Stregu | Rendement d’une région alliée ×2 pendant 120 s. |
 | A Fata | Rivière et vitesse de pêche +25 % dans la région choisie. |
 | Anima in Pena | Une âme par mort allié de la colonne, 1 PV / 1 DPS, tâches possibles mais métiers interdits. |
-| L’Orcu | Invocation de 200 PV / 30 dégâts, très lente. |
-| Le Lion de Roccapina | Invocation de 145 PV / 25 dégâts par coup ; regroupement des troupes militaires alliées à avancement identique. |
+| L’Orcu | Invocation de 200 PV / 30 dégâts, très lente, uniquement dans une de vos régions. |
+| Le Lion de Roccapina | Invocation de 145 PV / 25 dégâts par coup, uniquement dans une de vos régions ; regroupement des troupes militaires alliées à avancement identique. |
 | U Magu | Uniquement le prochain habitant de chaque village allié : statistiques ×2, taille ×1,5, aura violette et dorée. |
 | U Surpatore | Sanglier puis vampire : 40 PV / 11 dégâts. Le vampire marque et conserve sa victime jusqu’à sa mort ; le sanglier ne marque pas. |
 | U Lupu Mannaru | Transforme un humain libre sans métier, sinon le prochain nouveau-né : 60 PV / 20 dégâts de base. Champs et élevages au contact en priorité, puis village ; aucune attaque contre les troupes. |
 | U Diavule | Brûle les deux territoires de la colonne, cultures, élevages et habitants dehors. Bâtiments et habitants dans les villages épargnés. |
-| A Strega Bianca | Pendant les prochaines 60 s, sauve les humains qui devraient mourir : retour au début du terrain, pleine vie, tâche et équipement conservés, aura verte et dorée. Pas de timer affiché, pas de légendes ni de morts antérieures. |
 | A Squadra d’Arozza | Ressuscite les humains morts durant les dernières 60 s, sans double résurrection. |
 | A Mumma | Fait repartir les intrus ennemis des territoires alliés. |
-| I Lacramanti | Humains alliés de la colonne : +2 PV / +1 dégât par mort allié depuis le début, pas les légendes. |
+| I Lacramanti | Brouillard sur tout le camp pendant 60 s : l’adversaire ne voit plus vos habitants, troupes, animaux ni statistiques dans vos territoires (même avec l’Œil de Sainte-Lucie). Votre camp voit une brume légère. |
 | U Fullettu | Cinq follets, 20 PV / 0 dégât, très rapides ; vol de ressources ennemies directement vers la banque locale alliée. |
-| Œil de Sainte-Lucie | Ancien pouvoir de vision des Littoraux ; ils sont désormais toujours visibles, sans bonus de remplacement. |
+| Œil de Sainte-Lucie | Révèle les statistiques des villages ennemis jusqu’à la fin de la partie (sauf sous le brouillard d’I Lacramanti). |
+| A Signadora | Éteint le feu d’U Diavule dans votre camp, quel que soit le lanceur. Dissipe aussi le brouillard adverse, la malédiction d’A Strega, le regard de l’Œil de Sainte-Lucie adverse et les marques ennemies de Mauvais Présage. |
+
+**Revue du 2 décembre 2026.** Seize légendes, quatre par classe :
+Attaque (Lion de Roccapina, U Surpatore, U Lupu Mannaru, A Squadra d’Arozza),
+Défense (U Mazzeru, L’Orcu, A Mumma, I Lacramanti), Enchantement (A Strega,
+U Diavule, Œil de Sainte-Lucie, A Signadora), Ressource et utilitaire (A Fata,
+U Magu, U Fullettu, Anima in Pena). Toutes les invocations n’apparaissent que
+dans les régions de leur camp. U Stregu et A Strega Bianca sont archivées dans
+`archives/legendes-archivees.js` (code d’origine et marche à suivre pour les
+remettre) ; leurs illustrations et la vidéo de Bianca restent dans
+`assets/mythology/`. U Magu remplace U Stregu parmi les légendes offertes à un
+nouveau profil.
 
 La seule description affichée pour U Diavule est « Anéantit le village de
 votre adversaire. », conformément à la demande. Sa description mécanique
@@ -237,7 +247,7 @@ les images normales/inversées, le délai de 500 ms, la symétrie, le FIFO
 3 → 2 → 1 → 0, le réarmement manuel, la pause et la remise à zéro.
 Le parcours de pouvoirs vérifie l’ajout immédiat de l’image au panneau, le
 parallélogramme, U Magu par clic 3D sur un terrain, A Strega sur une région
-ennemie en 2D et I Lacramanti sur une colonne en mode tactile. Il couvre
+ennemie en 2D et U Diavule sur une colonne en mode tactile. Il couvre
 l’annulation, la pause et la conservation des cibles refusées, puis utilise
 deux clients du relais : activation invitée unique et stock adverse inaccessible.
 Le mobile est simulé à 390 × 844 ; les erreurs JS/console/HTTP sont contrôlées.

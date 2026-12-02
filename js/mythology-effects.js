@@ -17,7 +17,8 @@
     state.elapsed - ((village.burnUntil || 0) - cfg().burnDuration));
   const isBurned = (state, village) => Boolean(village?.burnUntil && (village.burn ?
     burnAge(state,village) < cfg().burnDuration : village.burnUntil > state.elapsed));
-  const terrainVisualKey = village => String(Boolean(village.terrain?.river));
+  // Lac d'A Fata (js/fata-lake.js) : sa position fait partie du dessin du terrain.
+  const terrainVisualKey = village => { const l = village.terrain?.lake; return l ? `lac:${l.x}:${l.z}:${l.rx}:${l.rz}` : ''; };
   function init(state) {
     E.BadOmen?.init(state);
     state.mythology = { deaths: [], nextId: 1, executions: {}, resurrections: [], activations: [] };
@@ -33,7 +34,9 @@
     if (mode === 'column') return state.players[playerId].villages
       .filter(v => legend.id !== 'u-diavulu' || !v.destroyed).map(v => ({ lane: v.lane }));
     const owners = mode === 'allied-region' ? [playerId] : mode === 'enemy-region' ? [foe(playerId)] : ['red', 'blue'];
-    return owners.flatMap(ownerId => state.players[ownerId].villages.filter(v => !v.destroyed).map(v => ({ playerId: ownerId, lane: v.lane })));
+    // A Fata : un seul lac par région.
+    return owners.flatMap(ownerId => state.players[ownerId].villages.filter(v => !v.destroyed && !(legend?.id === 'a-fata' && v.terrain?.lake))
+      .map(v => ({ playerId: ownerId, lane: v.lane })));
   }
   function eligibleDeaths(state, playerId) {
     return (state.mythology?.deaths || []).filter(death => death.ownerId === playerId && death.human && !death.revived &&
@@ -46,11 +49,12 @@
     const legend = E.Mythology.get(id);
     let reason = !legend || !getBinding(id) || legend.implementation.status !== 'implemented' ? 'Pouvoir non configuré.' :
       state?.phase !== 'running' || !state.players?.[playerId] ? 'Partie inactive.' : state.paused ? 'Partie en pause.' : null;
+    if (!reason && legend.id === 'a-fata' && target?.playerId === playerId && state.players[playerId].villages[target.lane]?.terrain?.lake) reason = 'Cette région a déjà un lac.';
     if (!reason && (!target || typeof target !== 'object' || Array.isArray(target) || !targets(state, playerId, id).some(candidate =>
       Object.keys(candidate).length === Object.keys(target).length && Object.entries(candidate).every(([key, value]) => target[key] === value)))) reason = 'Cible invalide.';
     if (!reason && id === 'anima-in-pena' && deathCount(state, playerId, target.lane) === 0) reason = 'Aucun mort allié dans cette colonne.';
     if (!reason && id === 'squadra-arozza' && !eligibleDeaths(state, playerId).length) reason = 'Aucun habitant à ressusciter dans la dernière minute.';
-    if (!reason && id === 'i-lacrimenti' && deathCount(state, playerId, target.lane) === 0) reason = 'Aucun mort allié dans cette colonne.';
+    if (!reason && legend.id === 'i-signadori' && !enchantmentsAgainst(state, playerId).length) reason = 'Aucun effet à retirer dans votre camp.';
     return { allowed: !reason, reason: reason || 'Disponible', target: target && typeof target === 'object' ? { ...target } : {} };
   }
   function recordDeath(state, village, resident) {
@@ -97,21 +101,6 @@
     }
     return true;
   }
-  function protectionActive(state, ownerId) { return state.players[ownerId]?.mythologyProtectionUntil > state.elapsed; }
-  function preventDeath(state, unit) {
-    if (!isHuman(unit) || !protectionActive(state, unit.ownerId)) return false;
-    unit.hp = unit.maxHp; unit.position = home(unit.ownerId); unit.lane = unit.originLane; unit.lanePosition = unit.originLane;
-    unit.drowned = false; unit.waterOwner = unit.waterTransport = unit.transportHomeId = null;
-    unit.redirectTarget = unit.redirectOrigin = null; unit.waitingForRedirect = false;
-    return true;
-  }
-  function protectWorker(state, village, resident) {
-    if (!isHuman(resident) || !protectionActive(state, village.ownerId)) return false;
-    resident.workPosition = home(village.ownerId); resident.workPhase = null; resident.workTimer = 0;
-    resident.carrying = null; resident.huntTargetPosition = null; resident.huntTargetLaneOffset = null;
-    delete resident.combatHealthRatio;
-    return true;
-  }
   function onUnitDeath(state, unit) {
     if (!unit.isLegend && unit.residentId) return false;
     const village = state.players[unit.ownerId]?.villages[unit.originLane];
@@ -155,7 +144,7 @@
       const stats = E.Economy.residentStats(state,village,resident), hp = Math.max(0,stats.hp-amount);
       if (resident.isLegend) resident.hp=hp;
       else resident.combatHealthRatio=hp/stats.maxHp;
-      if (hp<=0 && !protectWorker(state,village,resident)) E.Economy.removeResident(state,village.ownerId,village.lane,resident.id);
+      if (hp<=0) E.Economy.removeResident(state,village.ownerId,village.lane,resident.id);
     }
     for (const unit of state.units) {
       if (unit.hp<=0 || unit.lane!==village.lane || territory(unit.position)!==village.ownerId ||
@@ -189,11 +178,62 @@
     }
     if (damaged) E.Combat.settleDeaths(state);
   }
+  // ── I Lacramanti : brouillard sur tout le camp (décision du concepteur du 2 décembre 2026) ─────────────────────
+  // Le camp qui l'a lancé voit tout ; l'adversaire ne voit plus ce qui se trouve dans ses territoires.
+  const fogActive = (state, ownerId) => Boolean(state?.players?.[ownerId]?.fogUntil > state.elapsed);
+  function hiddenByFog(state, viewerId, ownerId) {
+    return Boolean(viewerId && ownerId && viewerId !== ownerId && fogActive(state, ownerId));
+  }
+
+  // ── A Signadora : feu du camp et enchantements adverses actifs ─────────────────
+  function enchantmentsAgainst(state, playerId) {
+    const enemy = foe(playerId), found = [];
+    if (!state?.players?.[playerId] || !state.players[enemy]) return found;
+    if (fogActive(state, enemy)) found.push({ kind: 'fog' });
+    if (state.players[enemy].revealEnemyStats) found.push({ kind: 'eye' });
+    for (const village of state.players[playerId].villages) {
+      if (village.curseUntil > state.elapsed) found.push({ kind: 'curse', lane: village.lane });
+      if (isBurned(state, village)) found.push({ kind: 'burn', lane: village.lane });
+    }
+    for (const target of E.BadOmen?.characters(state) || []) {
+      if (target.ownerId === playerId && E.BadOmen.markOf(state, target)?.ownerId === enemy) found.push({ kind: 'omen', key: target.key });
+    }
+    return found;
+  }
+  const cleanseLabels = { fog: 'brouillard', eye: 'regard de l’Œil de Sainte-Lucie', curse: 'malédiction', burn: 'feu', omen: 'Mauvais Présage' };
+  function cleanse(state, playerId) {
+    const enemy = foe(playerId), removed = enchantmentsAgainst(state, playerId);
+    for (const item of removed) {
+      if (item.kind === 'fog') state.players[enemy].fogUntil = state.elapsed;
+      if (item.kind === 'eye') state.players[enemy].revealEnemyStats = false;
+      const village = Number.isInteger(item.lane) ? state.players[playerId].villages[item.lane] : null;
+      if (item.kind === 'curse') village.curseUntil = 0;
+      if (item.kind === 'burn') { village.burnUntil = 0; delete village.burn; }
+      if (item.kind === 'omen') {
+        const target = E.BadOmen.find(state, item.key);
+        if (!target) continue;
+        delete target.entity.badOmen;
+        const owner = target.kind === 'unit' ? state.players[target.ownerId]?.villages[target.entity.originLane] : null;
+        const canonical = target.entity.residentId ? owner?.residents.find(r => r.id === target.entity.residentId) :
+          target.entity.animalId ? owner?.animals?.find(a => a.id === target.entity.animalId) : null;
+        if (canonical) delete canonical.badOmen;
+      }
+    }
+    (runtime(state).cleanses ||= []).push({ playerId, at: state.elapsed, kinds: [...new Set(removed.map(item => item.kind))] });
+    runtime(state).cleanses = runtime(state).cleanses.slice(-8);
+    const kinds = [...new Set(removed.map(item => cleanseLabels[item.kind]))];
+    state.logs.unshift(`A Signadora retire : ${kinds.join(', ')}.`);
+    return removed;
+  }
+
   const handlers = {
     'u-mazzeru': (s,id,t) => { const p = power(s, id, 'u-mazzeru'); summon(s,id,t.lane,'u-mazzeru',{hp:p.mazzeruHp,damage:p.mazzeruDamage,speed:p.mazzeruSpeed}); },
     'a-stregha': (s, id, t) => { s.players[t.playerId].villages[t.lane].curseUntil = s.elapsed + power(s, id, 'a-stregha').stregaDuration; },
-    'u-stregu': (s, id, t) => { s.players[t.playerId].villages[t.lane].blessingUntil = s.elapsed + power(s, id, 'u-stregu').streguDuration; },
-    'a-fata': (s, id, t) => { const v = s.players[t.playerId].villages[t.lane]; v.terrain ||= {}; v.terrain.river = true; v.fataFishingMultiplier = power(s, id, 'a-fata').fataFishingSpeed; },
+    // Lac posé à l'endroit fixe de son biome (js/fata-lake.js) ; qui se trouvait dans l'eau rejoint la rive
+    // (CharacterAI.resolve). `at` : début de l'apparition animée.
+    'a-fata': (s, id, t) => { const v = s.players[t.playerId].villages[t.lane]; v.terrain ||= {};
+      v.terrain.lake = { ...E.FataLake.place(s, v), at: s.elapsed }; v.fataFishingMultiplier = power(s, id, 'a-fata').fataFishingSpeed;
+      E.CharacterAI?.resolve(s); },
     'l-orcu': (s, id, t) => { const p = power(s, id, 'l-orcu'); summon(s, id, t.lane, 'l-orcu', { hp: p.orcuHp, damage: p.orcuDamage,
       speed: p.orcuSpeed, mythologyScale: 1.8 }, cfg().regionSpawnByOwner[t.playerId]); },
     'lion-roccapina': (s, id, t) => {
@@ -221,7 +261,6 @@
       if (person) transformLupu(s, v, person); else v.nextLupuCharges = (v.nextLupuCharges || 0) + 1;
     },
     'u-diavulu': (s, id, t, request) => burnColumn(s, t.lane, id, request.activationId),
-    'a-stregha-bianca': (s, id) => { s.players[id].mythologyProtectionUntil = s.elapsed + power(s, id, 'a-stregha-bianca').biancaDuration; },
     'squadra-arozza': (s, id) => {
       eligibleDeaths(s, id).forEach(death => { death.revived = true; runtime(s).resurrections.push({ ownerId: id,
         originLane: death.originLane, resident: clone(death.resident) }); }); restorePending(s);
@@ -236,18 +275,12 @@
       }
     },
     'a-mumma': (s, id) => { s.units.filter(u => u.ownerId !== id && u.hp > 0 && territory(u.position) === id).forEach(u => { u.mythologyRetreating = true; }); },
-    'i-lacrimenti': (s, id, t) => {
-      const p = power(s, id, 'i-lacrimenti');
-      const count = deathCount(s, id, t.lane), hp = count * p.lacramantiHpPerDeath, damage = count * p.lacramantiDamagePerDeath;
-      const affected = new Set();
-      s.units.filter(u => u.ownerId === id && u.hp > 0 && u.lane === t.lane && isHuman(u)).forEach(u => {
-        u.hp += hp; u.maxHp += hp; u.damage += damage;
-        if (u.residentId) affected.add(u.residentId);
-      });
-      s.players[id].villages.forEach(v => v.residents.filter(p => !p.isLegend && (affected.has(p.id) || !p.unitId && v.lane === t.lane)).forEach(p => {
-        p.mythologyHpBonus = (p.mythologyHpBonus || 0) + hp; p.mythologyDamageBonus = (p.mythologyDamageBonus || 0) + damage;
-      }));
+    'i-lacrimenti': (s, id) => {
+      const player = s.players[id], fresh = !(player.fogUntil > s.elapsed);
+      player.fogUntil = s.elapsed + power(s, id, 'i-lacrimenti').lacramantiFogDuration;
+      if (fresh) player.fogStartedAt = s.elapsed;
     },
+    'i-signadori': (s, id) => cleanse(s, id),
     'u-fullettu': (s, id) => {
       const villages = s.players[id].villages.filter(v => !v.destroyed), p = power(s, id, 'u-fullettu');
       for (let i = 0; i < p.fullettuCount; i++) {
@@ -280,23 +313,29 @@
     if (state.matchStats?.[request.playerId]) state.matchStats[request.playerId].legends += 1;
     return { ...result };
   }
-  // Décision du concepteur : les deux camps sont toujours entièrement visibles.
-  // Cette API commune conserve la même politique pour les vues 2D, 3D et XR.
-  function vision() {
+  // Décision du concepteur : les deux camps sont toujours entièrement visibles, sauf sous le brouillard
+  // d'I Lacramanti (2 décembre 2026). Cette API commune garde la même politique pour les vues 2D, 3D et XR.
+  function vision(state, viewerId, village) {
+    if (village && hiddenByFog(state, viewerId, village.ownerId)) return { fraction: 1, people: false, all: false, offensive: false, fog: true };
     return { fraction: 1, people: true, all: true, offensive: false };
   }
   function canSeeStats(state, viewerId, ownerId) {
-    return Boolean(state?.players?.[viewerId] && state?.players?.[ownerId] &&
+    return Boolean(state?.players?.[viewerId] && state?.players?.[ownerId] && !hiddenByFog(state, viewerId, ownerId) &&
       (viewerId === ownerId || state.players[viewerId].revealEnemyStats));
   }
-  function residentVisible() {
-    return true;
+  function residentVisible(state, viewerId, village) {
+    return !hiddenByFog(state, viewerId, village?.ownerId);
   }
-  function unitVisible() {
-    return true;
+  // Une troupe n'est cachée que dans ses propres territoires : partie à l'attaque, elle sort du brouillard.
+  function unitVisible(state, viewerId, unit) {
+    return !(unit && hiddenByFog(state, viewerId, unit.ownerId) && territory(unit.position) === unit.ownerId);
+  }
+  // Tout point (animal sauvage, effet) situé dans un territoire caché à ce joueur.
+  function pointHidden(state, viewerId, point) {
+    return Boolean(point && Number.isFinite(point.position) && hiddenByFog(state, viewerId, territory(point.position)));
   }
   function productionMultiplier(state, village) {
-    return (village.curseUntil > state.elapsed ? cfg().stregaMultiplier : 1) * (village.blessingUntil > state.elapsed ? cfg().streguMultiplier : 1);
+    return village.curseUntil > state.elapsed ? cfg().stregaMultiplier : 1;
   }
   function update(state, delta) {
     if (!state.mythology || state.phase !== 'running' || state.paused || state.preparationRemaining > 0) return;
@@ -316,6 +355,6 @@
     }
   }
   E.MythologyEffects = Object.freeze({ bindings, getBinding, init, targets, quote, activate, update, recordDeath, power,
-    onResidentBorn, decorateUnit, preventDeath, protectWorker, onUnitDeath, protectionActive, deathCount, vision, canSeeStats, residentVisible, unitVisible,
-    productionMultiplier, isBurned, burnAge, updateBurns, terrainVisualKey });
+    onResidentBorn, decorateUnit, onUnitDeath, deathCount, vision, canSeeStats, residentVisible, unitVisible, pointHidden,
+    fogActive, hiddenByFog, enchantmentsAgainst, productionMultiplier, isBurned, burnAge, updateBurns, terrainVisualKey });
 }());

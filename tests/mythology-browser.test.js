@@ -16,7 +16,7 @@ async function run() {
     await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
     await page.send('Page.navigate', { url: site.url + '?intro=0' });
     await page.waitFor("document.readyState==='complete' && window.Eredita?.MenuScene?.diagnostics.ready && Eredita.GameView?.getState()");
-    assert.equal(await page.evaluate('Eredita.Mythology.all.length'), 17);
+    assert.equal(await page.evaluate('Eredita.Mythology.all.length'), 16);
     assert.equal(await page.evaluate('Eredita.Cards'), undefined);
     assert.equal(await page.evaluate("document.querySelectorAll('.mythology-card').length"), 0, 'No new interface mounted automatically');
     const before = await page.evaluate('JSON.stringify(Eredita.GameView.getState())');
@@ -56,7 +56,7 @@ async function run() {
     })()`);
     await page.waitFor("[...document.querySelectorAll('.mythology-card img')].every(img=>img.complete && img.naturalWidth>0)");
     await screenshot(page, 'illustrations-disponibles');
-    await page.evaluate("mythologyPreview.replaceChildren(Eredita.MythologyUI.createPair('u-stregu'))");
+    await page.evaluate("mythologyPreview.replaceChildren(Eredita.MythologyUI.createPair('u-magu'))");
     assert.equal(await page.evaluate("document.querySelectorAll('.mythology-card img').length"), 2);
     assert.equal(await page.evaluate("document.querySelectorAll('.mythology-missing').length"), 0);
     assert.equal(await page.evaluate("[...document.querySelectorAll('.mythology-status')].every(el=>el.textContent==='Pouvoir disponible')"), true);
@@ -72,9 +72,9 @@ async function run() {
     await page.click('[data-menu-screen="legends"]');
     // Bibliothèque : une étagère par classe, un livre par légende ; la fiche du grimoire sort du livre ouvert.
     await page.waitFor("!!document.querySelector('.legend-library')");
-    assert.equal(await page.evaluate("document.querySelectorAll('.legend-book').length"), 17);
+    assert.equal(await page.evaluate("document.querySelectorAll('.legend-book').length"), 16);
     const shelves = await page.evaluate("[...document.querySelectorAll('.legend-shelf')].map(s=>[s.dataset.category,[...s.querySelectorAll('.legend-book')].filter(b=>Eredita.Mythology.get(b.dataset.legendId).gameplay.category===s.dataset.category).length,s.querySelectorAll('.legend-book').length])");
-    assert.deepEqual(shelves, [['attaque', 4, 4], ['defense', 5, 5], ['enchantement', 4, 4], ['ressource-utilitaire', 4, 4]], 'Chaque livre est rangé sur l’étagère de sa classe');
+    assert.deepEqual(shelves, [['attaque', 4, 4], ['defense', 4, 4], ['enchantement', 4, 4], ['ressource-utilitaire', 4, 4]], 'Chaque livre est rangé sur l’étagère de sa classe');
     const reader = "document.querySelector('.legend-reader')";
     const openLegend = async id => {
       if (await page.evaluate(`!${reader}.hidden`)) { await page.click('.legend-reader-close'); await page.waitFor(`${reader}.hidden`); }
@@ -147,7 +147,8 @@ async function run() {
       await page.send('Input.dispatchKeyEvent', {type:'keyUp',key,code,windowsVirtualKeyCode});
       await page.waitFor(`document.querySelector('.mythology-codex-feature').dataset.view==='${target}' && document.querySelector('${control}').getAttribute('aria-disabled')==='false'`);
     }
-    await openLegend('a-stregha-bianca');
+    // Vidéo de référence : le Lion de Roccapina (A Strega Bianca est archivée depuis le 2 décembre 2026).
+    await openLegend('lion-roccapina');
     assert.equal(await page.evaluate("document.querySelector('.mythology-codex-video').getAttribute('src')"), null, 'Le MP4 n’est pas téléchargé avant le clic');
     await page.evaluate(`window.cinemaVideo=document.querySelector('.mythology-codex-video');window.cinemaImage=document.querySelector('.mythology-codex-feature img');
       window.flashPeak=0;window.flashUntil=performance.now()+6000;
@@ -157,15 +158,15 @@ async function run() {
     await page.click(control);
     await page.waitFor(`document.querySelector('.mythology-codex-feature').dataset.view==='story' && document.querySelector('.mythology-illustration.has-motion') && !cinemaVideo.paused && cinemaVideo.readyState>=2 && document.querySelector('${control}').getAttribute('aria-disabled')==='false'`);
     assert.deepEqual(await page.evaluate('({muted:cinemaVideo.muted,loop:cinemaVideo.loop,inline:cinemaVideo.playsInline,width:cinemaVideo.videoWidth,height:cinemaVideo.videoHeight})'),
-      {muted:true,loop:true,inline:true,width:1024,height:586});
-    assert.equal(await page.evaluate('cinemaVideo.duration'), 3.75, 'La boucle de Bianca s’arrête exactement à 3,75 secondes');
-    assert.equal(await page.evaluate('cinemaVideo.playbackRate'), 1, 'Bianca se lit en boucle dans le sens normal');
+      {muted:true,loop:true,inline:true,width:1280,height:720});
+    assert.ok(Math.abs(await page.evaluate('cinemaVideo.duration') - 10.027) < .03, 'La boucle du Lion dure 10 secondes');
+    assert.equal(await page.evaluate('cinemaVideo.playbackRate'), 1, 'Le Lion se lit en boucle dans le sens normal');
     assert.equal(await page.evaluate("getComputedStyle(document.querySelector('.mythology-codex-media-flash')).backgroundColor"), 'rgb(255, 255, 255)');
-    assert.match(await page.evaluate('cinemaVideo.currentSrc'), /\/-redita\/assets\/mythology\/a-stregha-bianca-motion\.mp4$/);
+    assert.match(await page.evaluate('cinemaVideo.currentSrc'), /\/-redita\/assets\/mythology\/lion-roccapina-motion\.mp4$/);
     assert.ok(await page.evaluate('flashPeak>0 && flashPeak<=.29'), 'Un flash blanc léger accompagne la révélation de la vidéo');
     await page.evaluate('window.cinemaAt=cinemaVideo.currentTime;window.cinemaFrames=cinemaVideo.getVideoPlaybackQuality().totalVideoFrames');
     await page.waitFor('cinemaVideo.currentTime>cinemaAt+.2 && cinemaVideo.getVideoPlaybackQuality().totalVideoFrames>cinemaFrames+2');
-    await screenshot(page, 'bianca-video-desktop');
+    await screenshot(page, 'lion-video-desktop');
     await page.evaluate('cinemaVideo.currentTime=cinemaVideo.duration-.15');
     await page.waitFor('cinemaVideo.currentTime<1 && !cinemaVideo.paused');
     await page.evaluate('flashPeak=0;flashUntil=performance.now()+6000');
@@ -173,7 +174,7 @@ async function run() {
     await page.waitFor(`document.querySelector('.mythology-codex-feature').dataset.view==='power' && document.querySelector('${control}').getAttribute('aria-disabled')==='false'`);
     assert.equal(await page.evaluate("cinemaVideo.paused && !document.querySelector('.mythology-illustration.has-motion') && document.querySelector('.mythology-codex-feature img')===cinemaImage"), true, 'Le retour restaure exactement la même image et arrête la vidéo');
     assert.ok(await page.evaluate('flashPeak>0 && flashPeak<=.29'), 'Le retour à l’image utilise le même flash léger');
-    await screenshot(page, 'bianca-retour-image');
+    await screenshot(page, 'lion-retour-image');
     await page.evaluate(`cinemaVideo.play=()=>Promise.reject(new DOMException('Lecture bloquée pour ce test','NotAllowedError'));`);
     await page.click(control);
     await page.waitFor(`document.querySelector('.mythology-codex-feature').dataset.view==='story' && document.querySelector('${control}').getAttribute('aria-disabled')==='false'`);
@@ -265,18 +266,18 @@ async function run() {
       assert.deepEqual(item.paragraphs, item.expected.paragraphs, 'Récit complet et correctement associé : ' + item.id);
       assert.doesNotMatch(item.paragraphs.join(' '), /Sources?\s*:|Université de Corse|corse-evasion\.fr|Corsicatheque|Corsica Linea|\+1/);
     }
-    assert.equal(await page.evaluate("document.querySelectorAll('.mythology-codex-crystal canvas').length"), 1, 'Une seule instance 3D pour les dix-sept légendes');
+    assert.equal(await page.evaluate("document.querySelectorAll('.mythology-codex-crystal canvas').length"), 1, 'Une seule instance 3D pour les seize légendes');
     await page.send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
     await openLegend('u-mazzeru');
     await page.evaluate(`document.querySelector('${control}').click();document.querySelector('.legend-reader-nav.is-next').click()`);
-    await page.waitFor(`${reader}.dataset.state==='open' && document.querySelector('.mythology-codex-feature h3').textContent==='Anima in Pena'`);
+    await page.waitFor(`${reader}.dataset.state==='open' && document.querySelector('.mythology-codex-feature h3').textContent==='L’Orcu'`);
     await page.evaluate('new Promise(resolve=>setTimeout(resolve,1300))');
     assert.equal(await page.evaluate("document.querySelector('.mythology-codex-feature').dataset.view"), 'power', 'Changer de livre annule la transition précédente');
     await openLegend('oeil-sainte-lucie');
     assert.equal(await page.evaluate("document.querySelector('.mythology-codex-feature h3').textContent"), 'Œil de Sainte-Lucie');
     await page.evaluate("document.querySelector('.legend-reader-close').focus()");
     await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'ArrowLeft', code: 'ArrowLeft' });
-    await page.waitFor(`${reader}.dataset.state==='open' && document.querySelector('.mythology-codex-feature h3').textContent==='A Strega Bianca'`);
+    await page.waitFor(`${reader}.dataset.state==='open' && document.querySelector('.mythology-codex-feature h3').textContent==='U Diavule'`);
     assert.equal(await page.evaluate("document.querySelector('.mythology-codex-feature .mythology-category').textContent"), 'Enchantement');
     assert.equal(await page.evaluate('JSON.stringify(Eredita.GameView.getState())'), before, 'Reading and filtering the grimoire never changes a game');
     await screenshot(page, 'grimoire-categorie');
@@ -297,7 +298,7 @@ async function run() {
     assert.match(await page.evaluate("document.querySelector('.mythology-codex-story').textContent"), /Rizzanese/);
     assert.ok(await page.evaluate("document.querySelector('.legend-reader').scrollWidth<=document.querySelector('.legend-reader').clientWidth"), 'Le récit et le cristal restent dans l’écran mobile');
     await screenshot(page, 'grimoire-histoire-mobile');
-    for (const [legendId, name, duration, tolerance = .01] of [['a-stregha-bianca', 'bianca', 3.75], ['a-stregha', 'strega', 10], ['l-orcu', 'orcu', 10, .03]]) {
+    for (const [legendId, name, duration, tolerance = .01] of [['lion-roccapina', 'lion', 10.027, .03], ['a-stregha', 'strega', 10], ['l-orcu', 'orcu', 10, .03]]) {
       await openLegend(legendId);
       await page.evaluate(`document.querySelector('${control}').scrollIntoView({block:'center',behavior:'instant'})`);
       const movieTouch = await page.evaluate(`(() => {const r=document.querySelector('${control}').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);

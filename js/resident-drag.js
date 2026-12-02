@@ -5,11 +5,14 @@
 //
 //   propre champ (culture)  → Agriculture (Agriculteur)      champ ou élevage adverse → Attaque en Ravageur
 //   propre élevage          → Élevage (Berger)               reste du camp adverse    → Attaque en Guerrier
-//   eau (Littoral, rivière) → Pêche (Pêcheur)                propre village (enclos)  → Rendre disponible
+//   eau (Littoral, lac)     → Pêche (Pêcheur)                propre village (enclos)  → Rendre disponible
 //   milieu du terrain       → Défense                        vers la frontière        → Chasse (Chasseur)
 //
 // Une autre colonne est refusée, sauf avec la compétence Tacticien prête : l’habitant rejoint alors le village de
 // cette colonne avant de recevoir l’ordre.
+//
+// Sur un Serponchju (ajout du 1er décembre 2026) : dans sa propre région, tâche Chasse sur ce Serponchju ; dans la
+// région adverse, Attaque en Archer, ce Serponchju d’abord puis le village adverse (commande huntSerponchju).
 //
 // Même geste pour les cultures et les élevages (ajout du même jour) : une option du panneau d’emplacement
 // (Blé, Châtaigne, Chèvres…) se lâche sur un emplacement de n’importe lequel de ses villages ; mêmes conditions et
@@ -24,7 +27,7 @@
   const depth = (playerId, position) => playerId === "red" ? position : 100 - position;
 
   function inWater(village, hit) {
-    if (hit.river) return true;
+    if (hit.lake) return true;
     if (village?.biome !== "littoral") return false;
     const range = E.Config.maritime?.waterRanges?.[village.ownerId];
     return Boolean(range) && hit.position >= range.min && hit.position <= range.max;
@@ -75,10 +78,25 @@
     return "";
   }
 
-  // source : { playerId, lane, residentId } ; hit : { playerId, lane, kind, slotIndex, position, river }.
+  // Serponchju visé : l’ordre dépend de la région où il se trouve (E.Serponchju.dropOrder).
+  function resolveSerponchju(state, source, resident, hit) {
+    const order = E.Serponchju?.dropOrder(state, source.playerId, hit.serponchjuId);
+    if (!order) return null;
+    const name = order.variant === "destiny" ? "Serponchju étoilé" : "Serponchju";
+    const result = { mission: order.mission, choice: order.choice, serponchjuId: order.id, targetLane: order.lane, transfer: order.lane !== source.lane,
+      label: order.own ? `🏹 Chasse · ${name}` : `🏹 Attaque en Archer · ${name}`, next: order.own ? "" : "Puis le village adverse", refusal: "" };
+    result.refusal = result.transfer
+      ? E.Economy.transferRefusal(state, source.playerId, source.lane, source.residentId, order.lane) || refusalAfterTransfer(state, source.playerId, order.lane, order)
+      : E.Serponchju.sameOrder(resident, order) ? (state.paused ? "Partie en pause" : "") : missionRefusal(state, source.playerId, source.lane, resident, order);
+    result.allowed = !result.refusal;
+    return result;
+  }
+
+  // source : { playerId, lane, residentId } ; hit : { playerId, lane, kind, slotIndex, position, lake[, serponchjuId] }.
   function resolve(state, source, hit) {
     if (!hit || !state?.players?.[source.playerId]) return null;
     const resident = E.Economy.getResident(state, source.playerId, source.lane, source.residentId);
+    if (resident && hit.kind === "serponchju") return resolveSerponchju(state, source, resident, hit);
     const wanted = resident && intent(state, source, hit);
     if (!wanted) return null;
     const result = { mission: wanted.mission, choice: wanted.choice ?? null, targetLane: hit.lane, transfer: hit.lane !== source.lane,
@@ -134,6 +152,11 @@
     const r = element.getBoundingClientRect();
     return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
   };
+  // Dans l'ovale dessiné (lac d'A Fata en 2D), pas seulement dans son rectangle.
+  const inEllipse = (element, x, y) => {
+    const r = element?.getBoundingClientRect();
+    return Boolean(r?.width && r.height) && ((x - (r.left + r.right) / 2) / (r.width / 2)) ** 2 + ((y - (r.top + r.bottom) / 2) / (r.height / 2)) ** 2 <= 1;
+  };
   // Plateau 2D : région rouge en haut (village au bord haut), région bleue en bas (village au bord bas).
   function hit2D(x, y) {
     const stack = document.elementsFromPoint(x, y);
@@ -145,15 +168,34 @@
     const building = stack.some(element => element.matches?.("[data-terrain-building]") && region.contains(element)) ||
       contains(region.querySelector("[data-terrain-ramparts]"), x, y);
     return { playerId, lane, kind: slot ? "slot" : building ? "building" : "ground", slotIndex: slot ? Number(slot.dataset.slotIndex) : null,
-      position: playerId === "red" ? 50 * t : 50 + 50 * t, river: contains(region.querySelector(".mythology-terrain-river"), x, y) };
+      position: playerId === "red" ? 50 * t : 50 + 50 * t, lake: inEllipse(region.querySelector("[data-fata-lake] .fata-lake-water"), x, y) };
   }
-  function hitAt(x, y) {
+  // Serponchju sous le curseur : en 2D, son dessin (agrandi de quelques pixels) ; en 3D, voir Board3D.serponchjuAt.
+  function serponchju2D(x, y) {
+    let best = null, nearest = Infinity;
+    for (const element of document.querySelectorAll("#battlefield [data-serponchju]")) {
+      const r = element.getBoundingClientRect(), margin = 10;
+      if (!r.width || x < r.left - margin || x > r.right + margin || y < r.top - margin || y > r.bottom + margin) continue;
+      const distance = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
+      if (distance < nearest) { best = Number(element.dataset.serponchju); nearest = distance; }
+    }
+    return best;
+  }
+  function serponchjuHit(id) {
+    const animal = id != null && E.GameView.getState().serponchjus?.find(item => item.id === id && item.hp > 0);
+    return animal ? { kind: "serponchju", serponchjuId: animal.id, playerId: E.Serponchju.regionOf(animal), lane: animal.lanePosition,
+      slotIndex: null, position: animal.position, lake: false } : null;
+  }
+  function hitAt(x, y, animals = false) {
     const battlefield = document.querySelector("#battlefield"), top = document.elementFromPoint(x, y);
     if (!battlefield || !top || !battlefield.contains(top)) return null;
-    if (battlefield.classList.contains("three-mode")) return top.tagName === "CANVAS" ? E.Board3D?.dropTargetAt?.(x, y) || null : null;
+    if (battlefield.classList.contains("three-mode")) {
+      if (top.tagName !== "CANVAS") return null;
+      return (animals && serponchjuHit(E.Board3D?.serponchjuAt?.(x, y))) || E.Board3D?.dropTargetAt?.(x, y) || null;
+    }
     // Les fenêtres posées sur le plateau (objectifs, fiche de sélection, boutons) ne sont pas du terrain.
     if (top.closest("button, a, input, select, #map-selection, #game-objectives, .map-village-popup")) return null;
-    return hit2D(x, y);
+    return (animals && serponchjuHit(serponchju2D(x, y))) || hit2D(x, y);
   }
 
   // ── Popup qui suit le curseur ──────────────────────────────────────────────────────────────────────────────────
@@ -161,6 +203,7 @@
     if (!drag || !ghost || !point) return;
     const state = E.GameView.getState(), result = drag.result, resident = drag.source.kind === "resident";
     const lines = [["strong", sourceLabel(state, drag.source)], ["span", result ? result.label : resident ? "Glissez sur le plateau" : "Glissez sur un emplacement"]];
+    if (result?.next && result.allowed) lines.push(["small", result.next]);
     if (result?.transfer && result.allowed) lines.push(["small", `Rejoint le village ${result.targetLane + 1} · Tacticien`]);
     if (result?.refusal) lines.push(["small", result.refusal]);
     ghost.replaceChildren(...lines.map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text })));
@@ -172,8 +215,8 @@
   function refresh() {
     frame = 0;
     if (!drag || !point) return;
-    const state = E.GameView.getState(), hit = hitAt(point[0], point[1]);
-    drag.result = drag.source.kind === "resident" ? resolve(state, drag.source, hit) : resolvePlacement(state, drag.source, hit);
+    const resident = drag.source.kind === "resident", state = E.GameView.getState(), hit = hitAt(point[0], point[1], resident);
+    drag.result = resident ? resolve(state, drag.source, hit) : resolvePlacement(state, drag.source, hit);
     paint();
   }
 
@@ -214,6 +257,7 @@
       if (result.targetLane !== E.GameView.getState().selectedVillage.lane) E.GameView.selectVillage(source.playerId, result.targetLane);
       return E.GameView.command(source.kind === "crop" ? "placeCrop" : "placeLivestock", source.type, result.slotIndex);
     }
+    if (result.serponchjuId) return E.GameView.command("huntSerponchju", source.residentId, result.serponchjuId);
     if (result.transfer) return E.GameView.command("transferResident", source.residentId, result.targetLane, result.mission, result.choice);
     if (result.mission === "disponible") return E.GameView.command("releaseResident", source.residentId);
     return E.GameView.command("assignResidentMission", source.residentId, result.mission, result.choice);

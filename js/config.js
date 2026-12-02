@@ -271,26 +271,60 @@
       goldChance: 0.5,
       hp: 30,
       walkSpeed: 2.4,
-      path: { min: 17, max: 35, offset: 0.22 },
-      coastPath: { min: 8, max: 17, offset: 0.03 },
+      // width : demi-largeur de promenade de part et d'autre du centre de la colonne (décalage de terrain).
+      path: { min: 17, max: 35, offset: 0.22, width: 0.55 },
+      coastPath: { min: 8, max: 17, offset: 0.03, width: 0.3 },
+      // TEMP_BALANCE_VALUE — promenade en petits bonds le long d'arcs de cercle (ajout du concepteur du
+      // 1er décembre 2026). Longueurs en unités du plateau 3D : un arc mesure de minStep à maxStep, tourne de
+      // turn au plus par rapport au cap, se courbe de bendMin à bendMax (demi-angle, radians) ; pause de restMin à
+      // restMax s après un arc (probabilité restChance) ; un bond tous les hopLength. Jamais dans l'eau (mer du
+      // Littoral, lac d'A Fata), avec waterMargin de marge ; si sa bande est noyée, il se replie sur region
+      // (distance depuis la porte).
+      roam: { minStep: 0.22, maxStep: 0.75, turn: 1.6, bendMin: 0.3, bendMax: 0.95, restChance: 0.55,
+        restMin: 0.35, restMax: 1.2, hopLength: 0.12, waterMargin: 0.16, attempts: 14, region: { min: 2, max: 47 } },
       burstDuration: 1.5,
       visual: {
         src: 'assets/models/serponchju.glb', sprite: 'assets/generated/serponchju.webp',
         length: 0.44, ground: 0.13, head: [-0.18, 0.23, 0],
-        gold: 0xffdd59, white: 0xfff8ec, sparkCount: 14, sparkSize: 0.025,
-        sparkRadius: 0.24, starRadius: 0.065
+        // sparkSize : taille moyenne d'une paillette (Three.js affiche un point à environ un tiers de cette taille).
+        gold: 0xffdd59, white: 0xfff8ec, sparkCount: 14, sparkSize: 0.075,
+        sparkRadius: 0.24, starRadius: 0.065,
+        // Bonds : hauteur, tangage (radians) et étirement ; 2D en pixels.
+        hopHeight: 0.085, hopPitch: 0.24, hopStretch: 0.08, hop2D: 7,
+        // Particules : paillettes semées par l'assiette (traînée), poussière à chaque atterrissage,
+        // éclats quand il est touché, gerbe et anneau au gain.
+        glitterRate: 26, restGlitterRate: 8, dustCount: 6, hitCount: 10, burstCount: 70, coinCount: 14,
+        glitterCapacity: 480, dustCapacity: 120, ringRadius: 0.62,
+        goldShades: [0xffdd59, 0xfff1a8, 0xffb43c], whiteShades: [0xfff8ec, 0xd6e8ff, 0xffe9a6], dust: 0xb49a72
       }
     },
     badOmen: { thresholdRatio: .15, maxHpPerDeath: 15, shotInterval: 9,
       // TEMP_BALANCE_VALUE — vitesse et durée minimum de vol ; aucun impact instantané.
       projectileSpeed: 80, minFlightDuration: .2, releaseDelay: .75, growthPulseDuration: 1.1,
       icon: "assets/mythology/mauvais-presage.webp", markerSize: .28, projectileHeight: .48, projectileArc: .15 },
+    // Rendu du brouillard d'I Lacramanti et de la purification de A Signadora (purement visuel). Opacité vue
+    // par l'adversaire (enemyOpacity) et par le camp qui l'a lancé (ownerOpacity) ; tailles en unités du plateau 3D.
+    lacramantiFog: { fadeIn: 1.2, fadeOut: 1.5, cloudsPerRegion: 22, enemyOpacity: .9, ownerOpacity: .2,
+      color: 0xb7c2c7, height: [.1, .72], size: [1.1, 2.2], drift: .07 },
+    signadoraCleanse: { duration: 1.8, color: 0xf0d9a2, ringRadius: 1.6, sparkCount: 26 },
+    // TEMP_BALANCE_VALUE — lac d'A Fata (ajout du concepteur du 2 décembre 2026, js/fata-lake.js). Le joueur choisit
+    // la région, le lac se pose à l'endroit fixe de son biome (spots) : entre les champs et la frontière, et sur le
+    // Littoral (mer côté frontière) entre l'enceinte et les champs. Unités de la tuile 3D ; x latéral avant
+    // l'élargissement du format Simplifié, z depuis le centre de la région vers la frontière. Ellipses possibles
+    // (demi-axes [x, z]) : ovales, jamais une bande ; réduites selon scales s'il manque de place ; bord irrégulier
+    // (wobble). Le lac reste à wallClearance de l'enceinte, slotClearance du centre des parcelles (clôture des enclos :
+    // 0,43), edgeClearance du bord, et laisse corridor de passage entre sa rive et le bord de la colonne. Les
+    // pêcheurs se placent sur la rive.
+    fataLake: { spots: { plaine: [0, 2.1], montagne: [0, 2.1], littoral: [0, -0.4] },
+      shapes: [[0.62, 0.27], [0.6, 0.25], [0.5, 0.32], [0.27, 0.62], [0.32, 0.5]], scales: [1, 0.82, 0.66, 0.5], wobble: 0.16, step: 0.02, search: 0.8,
+      wallClearance: 0.12, slotClearance: 0.5, edgeClearance: 0.08, seaClearance: 0.06, corridor: 0.2, shoreGap: 0.05, fisherSpacing: 0.19,
+      // Rendu : niveau de l'eau, couleurs (bord turquoise, fond bleu profond), rive, roseaux, apparition.
+      surface: 0.046, shallow: 0x4fb7b4, deep: 0x1d5f8f, bank: 0x9b8a62, reeds: 0x6f8a3c, reedCount: 14, appear: 1.6 },
     reinforcementPowers: {
       mazzeruHp: 45, mazzeruDamage: 15,
       // TEMP_BALANCE_VALUE — vitesse de marche non précisée, cadence fixée à 9 s.
       mazzeruSpeed: 5,
       stregaDuration: 120, stregaMultiplier: .5,
-      streguDuration: 120, streguMultiplier: 2,
       fataFishingSpeed: 1.25,
       orcuHp: 200, orcuDamage: 30,
       roccapinaHp: 145, roccapinaDamage: 25,
@@ -299,9 +333,10 @@
       maguStatMultiplier: 2, maguScale: 1.5, maguResidentsPerVillage: 1,
       vampireHp: 40, vampireDamage: 11,
       lupuHp: 60, lupuDamage: 20,
-      biancaDuration: 60, resurrectionWindow: 60,
+      resurrectionWindow: 60,
       animaHp: 1, animaDps: 1,
-      lacramantiHpPerDeath: 2, lacramantiDamagePerDeath: 1,
+      // I Lacramanti (2 décembre 2026) : brouillard sur tout le camp, l'adversaire ne voit plus ses territoires.
+      lacramantiFogDuration: 60,
       fullettuCount: 5, fullettuHp: 20, fullettuDamage: 0,
       // TEMP_BALANCE_VALUE — vitesses qualitatives et cadence de vol non chiffrées
       // par le concepteur ; seuls ces réglages sont provisoires.
@@ -361,15 +396,16 @@
       // TEMP_BALANCE_VALUE — bonus de puissance par niveau : [non obtenue, niveau 1, 2, 3, 4].
       powerBonus: [0, 0, .10, .20, .30],
       // TEMP_BALANCE_VALUE — légendes offertes à chaque profil (une par catégorie), pour jouer dès le début.
-      starterLegends: ["lion-roccapina", "l-orcu", "a-stregha", "u-stregu"],
+      starterLegends: ["lion-roccapina", "l-orcu", "a-stregha", "u-magu"],
+      // Prix en poussières neutres pour débloquer une légende dans la bibliothèque.
+      purchasePrice: 500,
       // TEMP_BALANCE_VALUE — un exemplaire obtenu au niveau maximal est converti en poussières neutres.
       surplusDust: 200,
       // Chiffres renforcés par le niveau, légende par légende. Les vitesses et cadences ne changent pas
-      // (animations, équilibre du temps) ; A Mumma et l’Œil de sainte Lucie n’ont aucun chiffre à renforcer.
+      // (animations, équilibre du temps) ; A Mumma, l’Œil de sainte Lucie et A Signadora n’ont aucun chiffre à renforcer.
       scaledParameters: {
         "u-mazzeru": { mazzeruHp: "round", mazzeruDamage: "round" },
         "a-stregha": { stregaDuration: "round" },
-        "u-stregu": { streguDuration: "round" },
         "a-fata": { fataFishingSpeed: "bonus" },
         "anima-in-pena": { animaHp: "decimal", animaDps: "decimal" },
         "l-orcu": { orcuHp: "round", orcuDamage: "round" },
@@ -378,9 +414,8 @@
         "u-surpatore": { vampireHp: "round", vampireDamage: "round" },
         "u-lupu-mannaru": { lupuHp: "round", lupuDamage: "round" },
         "u-diavulu": { burnFirstDamage: "round", burnTickDamage: "round" },
-        "a-stregha-bianca": { biancaDuration: "round" },
         "squadra-arozza": { resurrectionWindow: "round" },
-        "i-lacrimenti": { lacramantiHpPerDeath: "decimal", lacramantiDamagePerDeath: "decimal" },
+        "i-lacrimenti": { lacramantiFogDuration: "round" },
         "u-fullettu": { fullettuCount: "round", fullettuHp: "round" }
       },
       effects: {}

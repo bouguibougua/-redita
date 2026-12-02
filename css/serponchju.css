@@ -9,13 +9,37 @@
   color: var(--serponchju-glow);
 }
 .serponchju-map.serponchju-white { --serponchju-glow: #fff8ec; }
-.serponchju-map img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* Corps : bond, tangage et sens de course calculés à chaque image (js/serponchju-model.js). */
+.serponchju-body { position: absolute; inset: 0; transform-origin: 50% 85%; }
+.serponchju-map img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--serponchju-glow) 55%, transparent)); }
 .serponchju-map i, .serponchju-map-star {
   position: absolute;
   transform: translate(-50%, -50%);
-  text-shadow: 0 0 5px var(--serponchju-glow);
+  text-shadow: 0 0 5px var(--serponchju-glow), 0 0 2px #fff;
   font-size: 8px;
   font-style: normal;
   line-height: 1;
 }
 .serponchju-map-star { left: 12%; top: -13%; font-size: 14px; }
+/* Poussière soulevée à chaque atterrissage. */
+.serponchju-dust {
+  position: absolute;
+  top: 92%;
+  width: 8px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #d8c29cd0, #c9b08a00);
+}
+/* Cible du glisser-déposer d'un habitant. */
+.serponchju-map.is-targeted::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 78%;
+  width: 52px;
+  height: 18px;
+  border: 2px solid var(--serponchju-glow);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 8px var(--serponchju-glow);
+}

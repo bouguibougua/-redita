@@ -46,6 +46,36 @@ async function run() {
       { variant: "fortune", star: false, yellow: true, white: false },
       { variant: "destiny", star: true, yellow: false, white: true }
     ]);
+    // Bonds et paillettes : la partie tourne un instant, l'animal avance par petits bonds en semant des paillettes.
+    await p.evaluate(`(() => {
+      const E = Eredita, s = serpState, world = E.Board3D.getXRContext().world;
+      const actor = world.children.find(o => o.name === 'serponchju' && o.userData.variant === 'fortune');
+      const body = actor.getObjectByName('serponchju-body');
+      const motion = window.serpMotion = { begin: s.elapsed, start: { x: actor.position.x, z: actor.position.z, hops: goldSerp.hops }, highest: 0, pitch: 0, recording: true };
+      const record = () => {
+        if (!motion.recording) return;
+        motion.highest = Math.max(motion.highest, body.position.y); motion.pitch = Math.max(motion.pitch, Math.abs(body.rotation.z));
+        requestAnimationFrame(record);
+      };
+      record();
+      s.paused = false;
+    })()`);
+    await p.waitFor("serpState.elapsed - serpMotion.begin > 3", 90000);
+    const motion = await p.evaluate(`(() => {
+      const E = Eredita, s = serpState, world = E.Board3D.getXRContext().world, motion = serpMotion;
+      motion.recording = false; s.paused = true;
+      const actor = world.children.find(o => o.name === 'serponchju' && o.userData.variant === 'fortune');
+      const glitter = world.getObjectByName('serponchju-glitter');
+      return { moved: Math.hypot(actor.position.x - motion.start.x, actor.position.z - motion.start.z), hops: goldSerp.hops - motion.start.hops,
+        highest: motion.highest, pitch: motion.pitch, glitter: glitter?.geometry.drawRange.count || 0,
+        dry: E.Serponchju.dry(s, E.Serponchju.regionOf(goldSerp), goldSerp.lanePosition, goldSerp.position, goldSerp.terrainOffset),
+        hop2D: !!document.querySelector('[data-serponchju="' + goldSerp.id + '"] .serponchju-body[style*="translateY"]') };
+    })()`);
+    assert.ok(motion.moved > 0.05 && motion.hops > 2, `Le Serponchju avance par bonds (${JSON.stringify(motion)})`);
+    assert.ok(motion.highest > 0.02 && motion.pitch > 0.05, "Bond visible : hauteur et tangage");
+    assert.ok(motion.glitter > 10, "Paillettes semées derrière lui");
+    assert.equal(motion.dry, true);
+    assert.equal(motion.hop2D, true);
     assert.equal(await p.evaluate(`!!document.querySelector('[data-serponchju="${initial.rare}"].serponchju-white .serponchju-map-star')`), true);
     await p.waitFor("document.querySelector('[data-serponchju] img').naturalWidth > 0");
     await p.waitFor("Eredita.HunterModel.ready");
@@ -96,14 +126,14 @@ async function run() {
         attackClip: E.Config.characterModels.hunter.clips.attack,
         legendDraws: E.MythologySession.getPublicSummary(s, 'red').pendingColors.length - before,
         remaining: s.serponchjus.length,
-        particles: E.Board3D.getXRContext().world.children.filter(o => o.name.startsWith('serponchju-sparkles')).map(o => o.name)
+        particles: E.Board3D.getXRContext().world.children.filter(o => o.name.startsWith('serponchju-burst')).map(o => o.name)
       };
     })()`);
     assert.equal(gain.gold, initial.gold + 300);
     assert.equal(gain.hunterShot, gain.attackClip);
     assert.equal(gain.legendDraws, 1);
     assert.equal(gain.remaining, 0);
-    assert.deepEqual(gain.particles, ["serponchju-sparkles-gold", "serponchju-sparkles-white", "serponchju-sparkles-gold"]);
+    assert.deepEqual(gain.particles, ["serponchju-burst-gold", "serponchju-burst-white", "serponchju-burst-gold"]);
     await p.waitFor(`Eredita.StarProfile.snapshot().count === ${initial.stars + 1}`);
     assert.equal(await p.evaluate("document.querySelector('[data-destiny-count]').textContent"), String(initial.stars + 1));
     await p.evaluate("Eredita.GameView.returnToLobby()");
@@ -111,7 +141,7 @@ async function run() {
     assert.equal(await p.evaluate("Eredita.StarProfile.snapshot().count"), initial.stars + 1);
     assert.deepEqual(p.errors, []);
     assert.deepEqual(p.badResponses.filter(url => /serponchju\.(js|webp|glb|css)/.test(url)), []);
-    console.log("Serponchju : tâche Chasse, tir à l’arc, paillettes, or, tirage et étoile du menu vérifiés.");
+    console.log("Serponchju : bonds en arcs, paillettes, tâche Chasse, tir à l’arc, gerbes, or, tirage et étoile du menu vérifiés.");
   } finally {
     await browser?.close();
     await new Promise(resolve => site.server.close(resolve));

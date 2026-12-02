@@ -1863,14 +1863,18 @@ Les renforts sont répartis en quatre classes pour le futur arbre de compétence
 Le grimoire, les cartes tirées et le stock affichent ces classes. Chaque
 pouvoir conserve ses règles et ses cibles.
 
+**Ajout du concepteur — 2 décembre 2026 (revue avec l’enseignant) : nouveau tableau des classes.** Seize légendes,
+quatre par classe. Il remplace le tableau précédent (I Lacramanti en Attaque, Anima in Pena et A Squadra d’Arozza
+en Défense, A Strega Bianca et U Stregu en jeu) ; détail des changements au §73.
+
 | Classe | Légendes |
 | --- | --- |
-| Attaque | Le Lion de Roccapina, U Surpatore, U Lupu Mannaru, I Lacramanti |
-| Défense | U Mazzeru, Anima in Pena, L’Orcu, A Mumma, A Squadra d’Arozza |
-| Enchantement | A Strega, U Diavule, A Strega Bianca, Œil de Sainte-Lucie |
-| Ressource et utilitaire | U Stregu, A Fata, U Magu, U Fullettu |
+| Attaque | Le Lion de Roccapina, U Surpatore, U Lupu Mannaru, A Squadra d’Arozza |
+| Défense | U Mazzeru, L’Orcu, A Mumma, I Lacramanti |
+| Enchantement | A Strega, U Diavule, Œil de Sainte-Lucie, A Signadora |
+| Ressource et utilitaire | A Fata, U Magu, U Fullettu, Anima in Pena |
 
-Les dix-sept fiches résident dans `mythology-data.js` avec leurs identifiants,
+Les seize fiches résident dans `mythology-data.js` avec leurs identifiants,
 alias, classes, illustrations, couleurs, descriptions, cibles, paramètres et
 état d’implémentation. Les effets restent dans `mythology-effects.js` et
 l’interface dans `mythology-ui.js`.
@@ -1893,7 +1897,9 @@ dans la réserve de sa branche, quelle que soit la poussière utilisée à l’a
 
 L’achat utilise d’abord la poussière de la branche, puis une poussière neutre pour
 chaque unité manquante. Chaque réserve spécialisée est utilisable dans sa propre branche.
-La sauvegarde locale `eredita-player-v5` enregistre les niveaux, la sélection équipée et les cinq réserves.
+Le profil joueur enregistre les niveaux, la sélection équipée et les cinq réserves. En mode invité, il se trouve dans la sauvegarde locale `eredita-player-v5`.
+
+**Comptes joueurs.** Le bouton « Se connecter » en haut à droite du menu ouvre la connexion et la création de compte par pseudo et mot de passe. L’inscription peut reprendre la progression invitée de cet appareil. Un joueur déjà connecté peut récupérer les légendes de sa sauvegarde invitée depuis le menu de son compte. Pour chaque légende du catalogue, le compte garde le plus grand nombre d’exemplaires des deux collections. Le compte synchronise l’arbre de compétences, la poussière, les étoiles, l’ouverture en cours, l’historique des packs et la collection de légendes. Les actions effectuées pendant une coupure attendent sur l’appareil. Si deux appareils ont modifié la progression, le joueur choisit quelle sauvegarde conserver.
 
 Au lancement de la partie, les effets raccordés utilisent uniquement les compétences
 équipées et leur rang. En solo, le profil est attribué au camp Rouge. En local sur
@@ -1975,7 +1981,7 @@ Les tirs, vols des flèches, exécutions et pulsations respectent préparation, 
 # 67. ENCHANTEMENTS DE PRODUCTION
 
 * **A Strega** : rendement d’une région ennemie divisé par deux, **120 s**.
-* **U Stregu** : rendement d’une région alliée multiplié par deux, **120 s**.
+* **U Stregu** : rendement d’une région alliée multiplié par deux, **120 s**. *(Archivée le 2 décembre 2026, voir §73.)*
 
 Ces effets réutilisent les calculs existants de production.
 
@@ -1988,7 +1994,7 @@ Ces effets réutilisent les calculs existants de production.
 Brûle les **deux territoires de la colonne**, allié et adverse. Les unités,
 cultures et élevages présents sur les terrains reçoivent **10 dégâts dès
 l’invocation**, puis **6 dégâts par seconde** pendant les secondes suivantes.
-Le feu dure **66 secondes** : 66 impacts au total, à t=0 puis t=1 à t=65,
+Le feu peut durer **66 secondes** : 66 impacts au total, à t=0 puis t=1 à t=65,
 soit **10 + 65 × 6 = 400 dégâts** pour une cible exposée pendant toute la durée.
 Les cibles qui entrent ou sortent du terrain brûlé sont prises en compte à chaque
 impact ; aucune destruction immédiate ne remplace les dégâts.
@@ -2004,11 +2010,15 @@ La description mécanique complète reste dans les données.
 
 # 69. TERRAIN BRÛLÉ
 
-Les deux régions sont brûlées pendant **66 secondes**, sans nouveaux placements
+Les deux régions brûlent jusqu’à **66 secondes**, sans nouveaux placements
 pendant cette période. Le délai commence à l’invocation, **y compris pendant la
 préparation**, et se fige en pause. Un nouvel usage sur la même colonne renouvelle
 le feu et son premier impact ; les dégâts périodiques de ces usages ne se cumulent
 pas. La répétition réseau d’une même activation n’ajoute ni impact ni apparition.
+
+Chaque camp peut éteindre le feu sur ses propres régions grâce à A Signadora,
+même s’il a lancé U Diavule. Le feu de l’autre camp continue jusqu’à son terme
+ou jusqu’à ce que ce camp joue à son tour A Signadora.
 
 **U Diavule apparaît du côté du joueur qui le lance**, sur la partie terrestre de
 la colonne choisie. Le modèle Tripo fourni (`diabule 3D.zip`) reprend la séquence
@@ -2021,8 +2031,8 @@ réglage sonore. Le modèle est préchargé pour être disponible à l’invocat
 Les sources Blender et `eredita3D/scripts/animate_diavule_invocation.py` permettent
 de régénérer `assets/models/diavule.glb`.
 
-Flammes, braises et étincelles marquent les deux terrains jusqu’à la fin des
-66 secondes. La cour des villages et l’eau restent dégagées. La vue 2D possède
+Flammes, braises et étincelles marquent chaque terrain tant qu’il brûle.
+La cour des villages et l’eau restent dégagées. La vue 2D possède
 également son effet de feu. L’apparition est visuelle et n’ajoute aucune unité
 combattante ; le feu suit les données de l’activation confirmée pour les deux camps.
 
@@ -2052,7 +2062,7 @@ plus petit numéro ; si l’accueil est plein ou brûlé, attente dans la file d
 résurrection. Le métier est restauré et la tâche devient disponible. L’équipement acheté dans le village de retour s’applique ; pour une catégorie sans achat collectif, l’ancien équipement est restauré.
 Un décès ne peut pas être ressuscité deux fois.
 
-**A Strega Bianca** protège seulement les prochaines morts pendant **60 s**.
+**A Strega Bianca** *(archivée le 2 décembre 2026, voir §73)* protège seulement les prochaines morts pendant **60 s**.
 Ce délai n’est pas affiché en jeu. Un humain qui devrait mourir est téléporté
 au début de son terrain, en pleine vie, avec les mêmes tâche et équipement.
 Elle ne ressuscite pas les morts antérieures et ne protège pas les légendes.
@@ -2065,16 +2075,62 @@ La protection utilise une lueur verte et dorée.
 | Renfort | Classe | Pouvoir |
 | --- | --- | --- |
 | A Fata | Ressource et utilitaire | Place une rivière dans la région choisie ; vitesse de pêche +25 %. |
-| L’Orcu | Défense | 200 PV, 30 dégâts, extrêmement lent, dans la région choisie. |
+| L’Orcu | Défense | 200 PV, 30 dégâts, extrêmement lent, dans la région choisie de votre camp. |
 | Le Lion de Roccapina | Attaque | 145 PV, 25 dégâts par coup ; regroupe les guerriers, ravageurs et archers alliés déployés dans sa colonne, à avancement identique. |
 | U Magu | Ressource et utilitaire | Uniquement le prochain habitant de chaque village allié : statistiques ×2, taille +50 %, aura violette et dorée. |
 | U Surpatore | Attaque | Sanglier qui, à sa mort, devient un vampire de 40 PV et 11 dégâts, rapide. |
 | U Lupu Mannaru | Attaque | Transforme un habitant sans tâche ni métier, sinon le prochain nouveau-né ; 60 PV, 20 dégâts, propriétés du Ravageur, structures uniquement. |
-| Anima in Pena | Défense | Une âme par mort allié de la colonne ; 1 PV, 1 DPS, tâches possibles, métiers interdits. |
+| Anima in Pena | Ressource et utilitaire | Une âme par mort allié de la colonne ; 1 PV, 1 DPS, tâches possibles, métiers interdits. |
 | A Mumma | Défense | Fait repartir les intrus ennemis présents dans tous les territoires alliés. |
-| I Lacramanti | Attaque | Humains alliés présents sur la colonne : +2 PV et +1 dégât par mort allié depuis le début sur cette colonne ; pas les légendes. |
+| I Lacramanti | Défense | Brouillard sur tout votre camp pendant 1 minute : l’adversaire ne voit plus vos territoires (voir ci-dessous). |
 | U Fullettu | Ressource et utilitaire | Cinq follets aléatoirement sur les terres alliées, 20 PV, 0 dégât, très rapides ; ressources ennemies transférées directement à la banque locale alliée. |
 | Œil de Sainte-Lucie | Enchantement | Révèle toutes les statistiques des villages ennemis jusqu’à la fin de la partie : population, disponibilités, stocks, niveau et bâtiments. |
+| A Signadora | Enchantement | Éteint le feu d’U Diavule dans votre camp et retire les enchantements adverses actifs contre vous. |
+
+## Ajout du concepteur — 2 décembre 2026 : revue avec l’enseignant
+
+**Légendes retirées.** **U Stregu** et **A Strega Bianca** quittent le jeu. Elles ne sont pas supprimées : leurs
+fiches, pouvoirs, réglages, effets visuels et tests sont rangés dans `archives/legendes-archivees.js` (non chargé
+par le jeu), avec la marche à suivre pour les remettre. Leurs illustrations et la vidéo de Bianca restent dans
+`assets/mythology/`. Les profils qui en possédaient un exemplaire ne l’affichent plus. **U Magu** remplace U Stregu
+parmi les quatre légendes offertes à un nouveau profil.
+
+**Nouveau classement.** A Squadra d’Arozza passe en Attaque, I Lacramanti en Défense, Anima in Pena en Ressource
+et utilitaire ; A Signadora entre en Enchantement (tableau au §63). Les pouvoirs qui ne sont pas décrits ci-dessous
+ne changent pas.
+
+**Invocations dans son propre camp.** Une légende d’invocation n’apparaît que dans une région de son camp, jamais
+chez l’adversaire : **L’Orcu** et **le Lion de Roccapina** (qui acceptaient toute région) ne visent plus que vos
+régions, comme U Mazzeru, U Surpatore, U Lupu Mannaru et Anima in Pena ; les follets d’U Fullettu apparaissent
+déjà sur vos terres.
+
+**I Lacramanti — refonte.** Lancé sans viser, il fait tomber un brouillard sur **tout votre camp** pendant
+**1 minute** (`Config.reinforcementPowers.lacramantiFogDuration`, renforcée par le niveau de la légende). Un nouveau
+lancer prolonge le brouillard en cours. Pour l’adversaire :
+
+- vos régions sont couvertes d’une brume presque opaque, avec le temps restant (2D, 3D et réalité mixte) ;
+- il ne voit plus vos habitants, vos troupes, vos animaux ni le Serponchju qui s’y trouvent ;
+- il ne voit plus les statistiques de vos villages, même avec l’Œil de Sainte-Lucie.
+
+Vos troupes parties à l’attaque sortent du brouillard dès qu’elles quittent vos territoires. Les troupes adverses
+entrées chez vous restent visibles pour leur camp. Vous voyez votre propre camp à travers une brume légère.
+Les règles de combat ne changent pas : le brouillard cache, il ne protège pas. Le récit de la légende est celui
+fourni par le concepteur (« I Lacramanti — Les esprits du brouillard »).
+
+**A Signadora — nouvelle légende (Enchantement).** Lancez-la sans viser pour retirer les effets suivants dans votre camp.
+
+- le feu d’U Diavule sur vos terres, quel que soit son lanceur ;
+- le brouillard d’I Lacramanti adverse ;
+- la malédiction d’A Strega sur vos régions ;
+- le regard de l’Œil de Sainte-Lucie adverse ;
+- les marques de Mauvais Présage posées par ses légendes sur vos personnages.
+
+Elle peut être lancée quand votre camp brûle ou subit un enchantement adverse actif. Un anneau doré traverse alors vos régions. Son illustration est
+`assets/mythology/i-signadori.webp` ; elle n’a pas encore de modèle 3D, car elle n’apparaît pas sur le terrain.
+
+Fichiers : `js/mythology-data.js` (fiches), `js/mythology-effects.js` (brouillard, visibilité, purification),
+`js/lacramanti-fog.js` (rendu 3D), `js/ui.js` et `css/mythology.css` (rendu 2D), `archives/legendes-archivees.js`
+(légendes retirées) ; tests `tests/mythology-powers.test.js` et `tests/lacramanti-signadora-browser.test.js`.
 
 Au placement validé d’**Anima in Pena**, la voix fournie par le concepteur
 joue une fois par invocation, selon le réglage sonore. Le MP3 utilisé dans
@@ -2372,6 +2428,7 @@ La réalité mixte et le plateau VR/MR ne sont pas modifiés.
 - **Une seule colonne.** Un habitant travaille et attaque dans la colonne de son village (§77) : un lâcher sur une autre colonne est refusé, avec le message « Hors de la colonne du village N ».
 - **Exception : la compétence Tacticien (3-13).** Si elle est équipée et que son temps de recharge est écoulé, l’habitant rejoint le village de cette colonne, puis reçoit l’ordre du lâcher. La recharge est de 30, 15 ou 5 s selon le rang. Le transfert est refusé pour une légende, pour un habitant encore déployé (il faut d’abord le rappeler au village), ou vers un village complet, brûlé ou détruit.
 - **Cultures et élevages (même jour).** Les options du panneau d’un emplacement (Blé, Châtaigne, Vigne, Chèvres, Cochons, Vaches), y compris celles de « Changer de culture », se glissent de la même façon sur un emplacement du plateau, dans n’importe lequel de ses villages. Le village visé devient alors le village sélectionné. Les conditions et le coût sont ceux du bouton : terrain compatible, or suffisant, emplacement libre (une culture peut en remplacer une autre). Un emplacement adverse ou occupé est refusé, avec sa raison dans le popup.
+- **Sur un Serponchju (ajout du concepteur du 1er décembre 2026).** Lâché sur un Serponchju de sa propre région, l’habitant passe à la tâche Chasse (Chasseur) et attaque ce Serponchju en premier. Dans la région adverse, il part en Attaque comme Archer : il vise ce Serponchju en priorité, puis le village adverse (§97). Le Serponchju visé est entouré d’un cercle pendant le geste.
 - **Limite de cette version.** Le Tacticien n’existe pour l’instant que par ce geste : le bouton ⇄ décrit dans le registre des compétences n’est pas fait.
 - **Réglages provisoires.** Les limites des zones sont dans `Config.residentDrag`, marquées TEMP_BALANCE_VALUE. Elles se comptent sur l’échelle de la colonne : 0 à la porte de son village, 50 à la frontière. Les valeurs actuelles sont l’enclos jusqu’à 2 et la défense jusqu’à 33.
 
@@ -3172,9 +3229,11 @@ noms Bergerie, Artisanal et Boucherie.
 
 **Légendes : collection et niveaux.** Chaque légende obtenue est enregistrée dans la collection du joueur (nombre d’exemplaires). Seuils d’exemplaires cumulés : **1, 2, 5, 10** pour les niveaux 1 à 4 ; les niveaux montent seuls. La bibliothèque des légendes affiche le niveau de chaque livre (quatre repères) et, dans le livre ouvert, la progression vers le niveau suivant (« 3 exemplaires · encore 2 pour le niveau 3 »). Une légende non obtenue reste consultable dans la bibliothèque ; depuis le 29 novembre 2026, elle ne sort plus du cristal en partie (voir l’ajout du concepteur ci-dessous).
 
+**Achat direct dans la bibliothèque.** La fiche d’une légende non obtenue permet de l’acheter pour **500 poussières neutres** (`Config.legendLevels.purchasePrice`). L’achat ajoute un premier exemplaire à la collection au niveau 1. Le solde neutre et la collection sont sauvegardés ensemble dans le profil joueur.
+
 **Obtention des étoiles — décision provisoire du concepteur (TEMP_BALANCE_VALUE).** Le projet ne comportait ni coffres ni récompense de victoire. Une étoile est créditée par **victoire** en solo (Entraînement et Légende) et en ligne (chaque poste pour son camp), une seule fois par partie ; ni en local partagé, ni en tutoriel. Elle est annoncée dans l’écran de fin avec un bouton « Ouvrir ». Valeur : `Config.starOpening.victoryStars`. **Ajout du concepteur — 26 novembre 2026 : un nouveau profil commence avec 100 étoiles à ouvrir** (`Config.starOpening.initialStars`, TEMP_BALANCE_VALUE), données une seule fois.
 
-**Sauvegarde et triche.** Étoiles, ouverture en cours et collection vivent dans la sauvegarde du joueur (`eredita-player-v5`). Chaque clic est enregistré avant son animation, et le tirage de chaque clic découle d’une graine propre à l’ouverture : fermer, recharger ou perdre la connexion ne permet ni de retenter un clic, ni de dupliquer une récompense, ni de perdre des gains déjà validés ; l’ouverture reprend où elle en était. Les poussières et la légende sont versées une seule fois (clés anti-doublon). Le jeu n’a pas de compte joueur côté serveur : le profil reste local, comme l’arbre de compétences (voir les décisions en attente).
+**Sauvegarde et triche.** Étoiles, ouverture en cours et collection vivent dans le profil joueur. Chaque clic est enregistré sur l’appareil avant son animation. Le tirage découle d’une graine propre à l’ouverture, ce qui permet de reprendre celle-ci sans rejouer un clic ni dupliquer les gains. Les poussières et la légende sont versées une seule fois grâce aux clés anti-doublon. Pour un joueur connecté, le serveur sauvegarde le profil de ce compte.
 
 **Ajout du concepteur — 29 novembre 2026 : historique des packs ouverts.** Le bouton « Historique des packs », sur l’écran de l’Étoile du destin, affiche les ouvertures du profil, de la plus récente à la plus ancienne : date et heure, rareté finale, total des poussières neutres et, si elle est obtenue, légende avec sa mention et son niveau à l’obtention. L’historique est enregistré avec les gains, une seule fois par ouverture, et reste disponible après fermeture ou rechargement dans ce navigateur. Il ne dévoile pas la récompense de l’ouverture en cours avant sa révélation. Les démonstrations et triches en bac à sable n’y sont pas ajoutées. Les anciens profils récupèrent leur dernier résultat conservé, sans inventer sa date ; les ouvertures plus anciennes, auparavant non sauvegardées, ne peuvent pas être reconstituées. La consultation ne distribue aucune récompense.
 
@@ -3182,11 +3241,11 @@ noms Bergerie, Artisanal et Boucherie.
 
 **Ajout du concepteur — 29 novembre 2026 : la collection compte en partie.** Quatre décisions, prises sur proposition :
 - **Niveaux : bonus de puissance.** Chaque niveau renforce les chiffres du pouvoir de la légende pour le joueur qui l’invoque : niveau 1 = valeurs de base, **+10 %** au niveau 2, **+20 %** au niveau 3, **+30 %** au niveau 4 (`Config.legendLevels.powerBonus`, TEMP_BALANCE_VALUE). Chiffres renforcés, légende par légende (`Config.legendLevels.scaledParameters`) : PV et dégâts (Mazzeru, Orcu, Lion de Roccapina, Lupu, vampire du Surpatore, âmes d’Anima in Pena), durée (Stregha, Stregu, Stregha Bianca, fenêtre de la Squadra d’Arozza), bonus de pêche de la Fata (seule la part au-dessus de ×1 grandit), multiplicateur du Magu (idem), dégâts de brûlure du Diavulu (durée inchangée), bonus par mort des Lacrimenti, nombre et PV des follets du Fullettu. Les vitesses et cadences ne changent pas (animations, rythme). A Mumma et l’Œil de sainte Lucie n’ont aucun chiffre à renforcer : pas de bonus pour l’instant. Les effets qui durent gardent le niveau de celui qui les a lancés (brûlure, habitant du Magu, Lupu, vampire). Le niveau s’affiche sur les cartes de choix en partie (« Niv. 2 · +10 % »), dans la bibliothèque et sur la carte de récompense.
-- **Seules les légendes obtenues sortent du cristal en partie**, et chaque profil reçoit **quatre légendes de départ**, une par catégorie : Lion de Roccapina (attaque), L’Orcu (défense), A Stregha (enchantement), U Stregu (ressource et utilitaire) (`Config.legendLevels.starterLegends`, TEMP_BALANCE_VALUE), un exemplaire chacune, données une seule fois (y compris aux profils existants) ; en obtenir une donne donc son deuxième exemplaire (niveau 2). Solo : l’IA garde tout le catalogue au niveau de base. Local partagé : les deux camps jouent la collection du profil. En ligne : l’invité envoie sa collection à l’hôte en validant son territoire (comme ses compétences) ; un invité qui n’en envoie pas garde tout le catalogue. Tutoriel inchangé. La bibliothèque indique qu’une légende non obtenue « ne sort pas du cristal en partie ».
+- **Seules les légendes obtenues sortent du cristal en partie**, et chaque profil reçoit **quatre légendes de départ**, une par catégorie : Lion de Roccapina (attaque), L’Orcu (défense), A Stregha (enchantement), U Stregu (ressource et utilitaire) — **U Magu depuis le 2 décembre 2026**, U Stregu étant archivée (`Config.legendLevels.starterLegends`, TEMP_BALANCE_VALUE), un exemplaire chacune, données une seule fois (y compris aux profils existants) ; en obtenir une donne donc son deuxième exemplaire (niveau 2). Solo : l’IA garde tout le catalogue au niveau de base. Local partagé : les deux camps jouent la collection du profil. En ligne : l’invité envoie sa collection à l’hôte en validant son territoire (comme ses compétences) ; un invité qui n’en envoie pas garde tout le catalogue. Tutoriel inchangé. La bibliothèque indique qu’une légende non obtenue « ne sort pas du cristal en partie ».
 - **Doublons au niveau maximal : convertis en poussières neutres**, **200** par exemplaire (`Config.legendLevels.surplusDust`, TEMP_BALANCE_VALUE), versés avec les gains de l’ouverture ; la collection reste à 10 exemplaires. Mention « Doublon converti en poussières ».
 - **Étoiles : une par victoire (confirmé) et achat avec des poussières neutres** : **150** poussières l’étoile (`Config.starOpening.starPrice`, TEMP_BALANCE_VALUE), plus que les ~81 poussières rapportées en moyenne par une ouverture. Bouton « Acheter une étoile » et solde sous le compteur, sur l’écran de l’Étoile du destin (hors bac à sable).
 
-**Décisions encore attendues.** Effets particuliers éventuels par légende (A Mumma, Œil de sainte Lucie ; `Config.legendLevels.effects`) ; validation côté serveur si des comptes joueurs sont créés (la logique `js/star-opening-core.js` fonctionne déjà dans Node) ; réglage des valeurs provisoires après des parties de test.
+**Décisions encore attendues.** Effets particuliers éventuels par légende (A Mumma, Œil de sainte Lucie, `Config.legendLevels.effects`), validation côté serveur des récompenses du prototype, réglage des valeurs provisoires après des parties de test.
 
 Fichiers : `js/star-opening-core.js` (probabilités, tentatives, récompenses, légendes, simulateur), `js/star-opening-profile.js` (sauvegarde), `js/star-opening-ui.js` et `css/star-opening.css` (écran), cristal `assets/generated/etoile-cristal-v3.webp` (planche 6 × 6, `Config.starOpening.crystal`), réglages `Config.starOpening` ; tests `npm run test:etoiles`.
 
@@ -3205,8 +3264,20 @@ Le Serponchju est un animal sauvage neutre. Chaque seconde de combat active, l�
 
 Les apparitions n’avancent pas en préparation, en pause, hors partie ou dans le tutoriel. Les animaux apparaissent sur terre. Ils ne ripostent pas. L’or est ajouté à la réserve globale du camp. Le tirage suit le catalogue admissible et la file privée existants, sans modifier la cadence ordinaire. Le relais traite le tirage bonus une seule fois à partir du résultat de combat transmis par l’hôte. L’étoile est enregistrée immédiatement une seule fois dans le profil du poste qui joue le camp du dernier coup. En local partagé, les deux camps utilisent le même profil. L’IA n’a pas de profil persistant.
 
-**Chasse au Serponchju.** Seul un habitant affecté à la tâche **Chasse** (Artisanat T1) peut blesser le Serponchju. Les unités déployées en Attaque ou Défense, y compris les Archers, ne le ciblent pas. Le chasseur se dirige automatiquement vers le Serponchju le plus proche dans sa région, même en dehors de sa portée initiale, puis tire à la portée et à la cadence de son métier. Durant la poursuite, la production ordinaire de viande attend sans perdre sa progression. Elle reprend quand il n’y a plus de Serponchju à chasser dans cette région. La pause et les changements de tâche suivent les règles habituelles.
+**Chasse au Serponchju.** Seul un habitant affecté à la tâche **Chasse** (Artisanat T1) peut blesser le Serponchju. Les unités déployées en Attaque ou Défense, y compris les Archers, ne le ciblent pas, sauf l’Archer envoyé sur lui par glisser-déposer (voir ci-dessous). Le chasseur se dirige automatiquement vers le Serponchju le plus proche dans sa région, même en dehors de sa portée initiale, puis tire à la portée et à la cadence de son métier. Durant la poursuite, la production ordinaire de viande attend sans perdre sa progression. Elle reprend quand il n’y a plus de Serponchju à chasser dans cette région. La pause et les changements de tâche suivent les règles habituelles.
 
 **TEMP_BALANCE_VALUE.** La variante classique a provisoirement 50 % de chances de donner de l’or et 50 % de chances de donner un tirage. Si le catalogue admissible est épuisé, elle donne l’or. Les deux variantes ont **30 PV** et se déplacent à **2,4 unités/s** sur une courte zone de terre. Ces réglages sont dans `Config.serponchju`.
 
 Le modèle `assets/models/serponchju.glb` est le fichier « angel ferret 3d model.glb » fourni par le concepteur. L’assiette du modèle est conservée. Le Serponchju classique émet de petites paillettes jaunes, y compris au moment du gain. Le Serponchju étoilé a des paillettes blanches et une étoile visible au-dessus de l’assiette. Les deux variantes sont visibles sur les plateaux 2D, 3D et en réalité mixte.
+
+**Ajout du concepteur — 1er décembre 2026 : déplacement, particules et glisser-déposer.**
+
+- **Petits bonds en arc de cercle.** Le Serponchju avance par petits bonds, le long d’arcs de cercle. Il choisit à chaque fois un point de terre au hasard, à peu près devant lui, puis s’arrête parfois un instant et regarde autour de lui. Chaque arc compte un nombre entier de bonds, si bien qu’il touche le sol à la fin de l’arc. Il reste dans sa bande de promenade : 17 à 35 depuis la porte de son village, ou 8 à 17 sur un Littoral. Sa vitesse en mouvement reste de 2,4 unités/s.
+- **Jamais dans l’eau.** Il ne va ni dans la mer d’un Littoral ni dans la rivière d’A Fata, avec une marge pour tout le corps. Il n’apparaît pas non plus dans l’eau. Si une rivière apparaît sous lui, il en sort aussitôt et n’y retourne pas. Si sa bande est presque entièrement noyée, il se promène dans le reste de sa région, entre 2 et 47 depuis sa porte.
+- **Particules.** Le Serponchju classique sème derrière lui des paillettes dorées qui scintillent, et l’étoilé des paillettes blanches. Quelques paillettes tournent autour de son assiette, qui luit doucement. Chaque atterrissage soulève un peu de poussière, et chaque coup reçu fait jaillir des éclats. Au gain, une gerbe de paillettes et d’éclats d’or s’élève, avec un anneau qui s’élargit au sol. Le plateau 2D reprend le bond, le sens de course, la traînée et la poussière.
+- **Glisser-déposer sur le Serponchju.** Dans sa propre région, l’habitant passe à la tâche **Chasse** (Artisanat T1 requis) et vise ce Serponchju avant les autres. Dans la région adverse, il part en **Attaque comme Archer**. Il poursuit ce Serponchju et le vise en priorité, avant les troupes et le village. Une fois le Serponchju abattu, ou s’il disparaît, l’Archer reprend l’attaque habituelle : troupes à portée, puis village adverse.
+  - **Gain.** Le gain revient au camp qui porte le dernier coup, comme pour un chasseur.
+  - **Autres règles inchangées.** Une autre colonne demande le Tacticien. Un habitant déjà déployé rentre d’abord au village et garde sa cible. Un nouvel ordre efface la cible. Les autres Archers et les autres unités ne ciblent toujours pas le Serponchju.
+- **TEMP_BALANCE_VALUE.** Les longueurs d’arc, les pauses, la longueur d’un bond, la marge d’eau et la zone de repli sont dans `Config.serponchju.roam`. La hauteur et l’inclinaison des bonds, ainsi que les particules, sont dans `Config.serponchju.visual`. La forme de la rivière, commune au plateau 3D et à cette règle, est dans `Config.environment3d.river`.
+
+Fichiers : `js/serponchju.js` (promenade, eau, ordres du glisser-déposer, tir de l’Archer), `js/serponchju-model.js` (bonds, particules, sélection en 3D), `js/combat.js` (priorité de l’Archer), `js/resident-drag.js` ; tests `npm run test:serponchju` et `tests/resident-drag-browser.test.js`.

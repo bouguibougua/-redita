@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 global.window = global;
 for (const name of ["config", "biomes", "crops", "livestock", "equipment", "units", "buildings", "transport",
-  "animals", "economy", "board", "mythology-data", "mythology-effects", "mythology-match", "serponchju", "combat"]) require(`../js/${name}`);
+  "animals", "economy", "board", "fata-lake", "mythology-data", "mythology-effects", "mythology-match", "serponchju", "combat"]) require(`../js/${name}`);
 
 const E = global.Eredita;
 const config = E.Config.serponchju;
@@ -140,4 +140,146 @@ test("the starred variant pays one star to the killing camp's profile without aw
   assert.equal(E.Serponchju.claimStars(snapshot, ["blue"], profile), 1);
   assert.equal(E.Serponchju.claimStars(snapshot, ["blue"], profile), 0);
   assert.deepEqual(calls, [[`destiny:serponchju:${animal.id}:blue`, 1]]);
+});
+
+// ── Ajout du concepteur du 1er décembre 2026 : promenade en bonds, eau, glisser-déposer ──────────────────────────
+const regionOk = (animal, limits) => animal.position >= limits.low - 1e-6 && animal.position <= limits.high + 1e-6;
+const dryHere = (state, animal) => E.Serponchju.dry(state, E.Serponchju.regionOf(animal), animal.lanePosition, animal.position, animal.terrainOffset);
+
+test("the Serponchju bounds along circular arcs, lands between arcs and never steps into the lake or the sea", () => {
+  for (const [biome, lake] of [["plaine", false], ["littoral", false], ["plaine", true]]) {
+    const state = make(`walk-${biome}`);
+    const home = state.players.red.villages[0];
+    home.biome = biome;
+    // Lac d'A Fata posé par la règle au milieu des champs, en travers de sa promenade : il en fait le tour (sa bande,
+    // rétrécie par l'eau, ne le retient plus 90 % du temps : ce seuil ne vaut que sans lac).
+    if (lake) home.terrain = { lake: E.FataLake.place(state, home, 0, 0.9) };
+    const animal = E.Serponchju.spawn(state, "fortune", randomSequence(0.1, 0, 0.2));
+    assert.ok(animal && dryHere(state, animal), `${biome} : apparition sur la terre`);
+    const width = (biome === "littoral" ? config.coastPath : config.path).width;
+    const wide = { low: config.roam.region.min, high: config.roam.region.max };
+    let rests = 0, curved = 0, inBand = 0, previous = { ...animal };
+    const startHops = animal.hops;
+    for (let i = 0; i < 2400; i++) {
+      state.elapsed += 0.05;
+      E.Serponchju.update(state, 0.05, () => 0.99);
+      assert.ok(dryHere(state, animal), `${biome} : jamais dans l'eau (position ${animal.position.toFixed(2)}, décalage ${animal.terrainOffset.toFixed(2)})`);
+      assert.ok(regionOk(animal, wide) && Math.abs(animal.terrainOffset) <= E.Config.characterAI.columnHalfWidth, `${biome} : reste dans sa région`);
+      if (regionOk(animal, animal) && Math.abs(animal.terrainOffset) <= width + 1e-6) inBand++;
+      if (animal.route && Math.abs(animal.route.sweep) > 0.5) curved++;
+      if (animal.rest > 0 && !(previous.rest > 0)) {
+        rests++;
+        assert.equal(animal.hops, Math.round(animal.hops), "Il touche le sol à chaque fin d'arc");
+      }
+      const step = Math.hypot(E.CharacterAI.world(state, animal).x - E.CharacterAI.world(state, previous).x,
+        E.CharacterAI.world(state, animal).z - E.CharacterAI.world(state, previous).z);
+      assert.ok(step <= config.walkSpeed * E.Config.boardProjection.positionScale * 0.05 + 1e-6, "Vitesse de marche respectée");
+      previous = { ...animal };
+    }
+    if (!lake) assert.ok(inBand / 2400 > 0.9, `${biome} : presque toujours dans sa bande de promenade (${inBand})`);
+    assert.ok(rests >= 10, `${biome} : des pauses entre les arcs (${rests})`);
+    assert.ok(curved > 100, `${biome} : des arcs de cercle, pas des lignes droites`);
+    assert.ok(animal.hops - startHops > 60, `${biome} : de nombreux petits bonds`);
+    assert.ok(JSON.parse(JSON.stringify(animal)).route !== undefined, "État transmissible tel quel au réseau");
+  }
+});
+
+test("a Serponchju caught by a new lake hops out of the water and stays on dry land", () => {
+  const state = make("escape");
+  const home = state.players.red.villages[0];
+  home.biome = "plaine";
+  const animal = E.Serponchju.spawn(state, "fortune", randomSequence(0.1, 0, 0.2));
+  home.terrain = { lake: { x: 0, z: 0, rx: 0.5, rz: 0.3, seed: 1 } };
+  Object.assign(animal, { position: E.Board.combatPosition(-E.Config.environment3d.regionZ), terrainOffset: 0, route: null, rest: 0 });
+  assert.equal(dryHere(state, animal), false, "Le lac apparaît sous lui");
+  let dryAt = null;
+  for (let i = 0; i < 600; i++) {
+    state.elapsed += 0.05;
+    E.Serponchju.update(state, 0.05, () => 0.99);
+    if (dryAt === null && dryHere(state, animal)) dryAt = i;
+    if (dryAt !== null) assert.ok(dryHere(state, animal), "Une fois sorti, il ne retourne pas dans l'eau");
+  }
+  assert.ok(dryAt !== null && dryAt < 100, "Il sort de l'eau en quelques secondes");
+});
+
+test("dropping a resident on a Serponchju of its own region orders the Chasse on that animal first", () => {
+  const state = make("drop-own");
+  const home = state.players.red.villages[0];
+  home.biome = "plaine";
+  assert.ok(E.Buildings.buildT1(state, "red", 0, "artisanat"));
+  const near = E.Serponchju.spawn(state, "fortune", randomSequence(0.1, 0, 0.2));
+  const far = E.Serponchju.spawn(state, "fortune", randomSequence(0.1, 1, 0.9));
+  Object.assign(far, { rest: 1e9 }); Object.assign(near, { rest: 1e9 }); // immobiles pour la mesure
+  const resident = home.residents[0];
+  const order = E.Serponchju.dropOrder(state, "red", far.id);
+  assert.deepEqual({ mission: order.mission, choice: order.choice, lane: order.lane, own: order.own }, { mission: "chasse", choice: null, lane: 0, own: true });
+  assert.equal(E.Serponchju.dropOrder(state, "blue", far.id).mission, "attaque", "Pour l'adversaire, c'est sa région adverse");
+  assert.ok(E.Serponchju.command(state, "red", 0, resident.id, order));
+  assert.equal(resident.mission, "chasse");
+  assert.equal(resident.serponchjuTarget, far.id);
+  const random = Math.random;
+  Math.random = () => 0;
+  try {
+    for (let i = 0; i < 400 && far.hp > 0; i++) { state.elapsed += 0.1; E.Economy.updateProduction(state, 0.1); }
+  } finally { Math.random = random; }
+  assert.equal(far.hp, 0, "Le Serponchju désigné tombe d'abord");
+  assert.equal(near.hp, config.hp, "Le plus proche attend son tour");
+  assert.equal(state.serponchjuRewards.at(-1).ownerId, "red");
+  // Un chasseur déjà à la tâche change seulement de cible.
+  const other = E.Serponchju.spawn(state, "fortune", randomSequence(0.1, 0.5, 0.2));
+  assert.ok(E.Serponchju.command(state, "red", 0, resident.id, E.Serponchju.dropOrder(state, "red", other.id)));
+  assert.equal(resident.serponchjuTarget, other.id);
+  assert.ok(E.Economy.assignResidentMission(state, "red", 0, resident.id, "disponible"));
+  assert.equal(resident.serponchjuTarget, undefined, "Un nouvel ordre efface la cible");
+});
+
+test("on an enemy-region Serponchju the resident attacks as an Archer: the animal first, then the enemy village", () => {
+  const state = make("drop-enemy");
+  state.preparationRemaining = 0;
+  for (const player of Object.values(state.players)) player.villages[0].biome = "plaine"; // pas de traversée en mer
+  const animal = E.Serponchju.spawn(state, "fortune", randomSequence(0.6, 0.6, 0.6));
+  animal.rest = 1e9;
+  assert.equal(E.Serponchju.regionOf(animal), "blue");
+  const resident = state.players.red.villages[0].residents[0];
+  const order = E.Serponchju.dropOrder(state, "red", animal.id);
+  assert.deepEqual({ mission: order.mission, choice: order.choice }, { mission: "attaque", choice: "chasseur" });
+  assert.ok(E.Serponchju.command(state, "red", 0, resident.id, order));
+  const unit = state.units.find(entry => entry.id === resident.unitId);
+  assert.equal(unit.profession, "chasseur");
+  assert.equal(unit.serponchjuTarget, animal.id);
+  Object.assign(unit, { hp: 1e6, maxHp: 1e6 });
+  const enemy = state.players.blue.villages[0], gold = state.players.red.gold;
+  const random = Math.random;
+  Math.random = () => 0;
+  try {
+    for (let i = 0; i < 900 && animal.hp > 0; i++) {
+      state.elapsed += 0.1;
+      E.Combat.update(state, 0.1);
+      assert.equal(enemy.hp, enemy.maxHp, "Le village attend tant que le Serponchju vit");
+    }
+  } finally { Math.random = random; }
+  assert.equal(animal.hp, 0);
+  assert.equal(state.players.red.gold - gold, config.gold, "Le gain revient au camp de l'Archer");
+  for (let i = 0; i < 900 && enemy.hp === enemy.maxHp; i++) { state.elapsed += 0.1; E.Combat.update(state, 0.1); }
+  assert.ok(enemy.hp < enemy.maxHp, "Puis l'Archer attaque le village adverse");
+  assert.equal(unit.serponchjuTarget, undefined);
+});
+
+test("a deployed defender keeps the Serponchju order through its return to the village", () => {
+  const state = make("drop-pending");
+  state.preparationRemaining = 0;
+  for (const player of Object.values(state.players)) player.villages[0].biome = "plaine";
+  const animal = E.Serponchju.spawn(state, "fortune", randomSequence(0.6, 0.6, 0.6));
+  animal.rest = 1e9;
+  const resident = state.players.red.villages[0].residents[0];
+  assert.ok(E.Economy.assignResidentMission(state, "red", 0, resident.id, "defense"));
+  const guard = state.units.find(entry => entry.id === resident.unitId);
+  for (let i = 0; i < 100; i++) E.Combat.update(state, 0.1);
+  assert.ok(E.Serponchju.command(state, "red", 0, resident.id, E.Serponchju.dropOrder(state, "red", animal.id)));
+  assert.equal(resident.pendingSerponchju, animal.id);
+  for (let i = 0; i < 400 && state.units.includes(guard); i++) E.Combat.update(state, 0.1);
+  const archer = state.units.find(entry => entry.id === resident.unitId);
+  assert.ok(archer && archer !== guard, "Rentré puis reparti en Archer");
+  assert.equal(archer.serponchjuTarget, animal.id);
+  assert.equal(resident.pendingSerponchju, undefined);
 });

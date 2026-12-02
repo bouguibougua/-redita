@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const { branches, saveKey, equipmentLimit, initialDust, read, progression } = window.Eredita.CompetenceProfile;
+  const { branches, saveKey, equipmentLimit, initialDust, read, write, progression } = window.Eredita.CompetenceProfile;
   const skills = new Map(competenceSkills.map(skill => [skill.id, skill]));
   const defaults = { colors: branches.map(branch => branch.color), ratio: 84, glow: 55, sizes: [15, 23, 38] };
   const load = () => progression({ ...defaults, ...read() }, competenceSkills);
@@ -27,11 +27,9 @@
   const point = skill => [skill.x, skill.y];
 
   function save() {
-    try {
-      localStorage.setItem(saveKey, JSON.stringify(state));
-    } catch {
-      // La progression reste utilisable pour la session si le stockage local est bloqué.
-    }
+    // Conserver les changements de l’Étoile du destin effectués dans un autre onglet.
+    const { levels, equipped, banks, neutral } = state;
+    write({ ...read(), levels, equipped, banks, neutral });
   }
 
   function requirement({ branch, index }) {
@@ -216,7 +214,7 @@
     if (skill.id === "1-10") {
       return [
         ["PV", skill.bonuses.map(bonus => bonus.match(/\d+\s*pv/i)[0])],
-        ["Dégâts", skill.bonuses.map(bonus => bonus.match(/\d+\s*dgt/i)[0])]
+        ["Dégâts", skill.bonuses.map(bonus => bonus.match(/\d+ dégâts?/)[0])]
       ];
     }
     return [["", skill.bonuses]];
@@ -415,10 +413,13 @@
   window.addEventListener("resize", placePopup);
   window.visualViewport?.addEventListener("resize", placePopup);
   window.visualViewport?.addEventListener("scroll", placePopup);
-  window.addEventListener("storage", event => {
-    if (event.key !== saveKey && event.key !== null) return;
+  function reloadProgress() {
     state = load();
     renderProgress();
+  }
+  window.addEventListener("eredita:profile-changed", reloadProgress);
+  window.addEventListener("storage", event => {
+    if (event.key === saveKey || event.key === null) reloadProgress();
   });
 
   document.getElementById("reset").onclick = () => {

@@ -46,8 +46,8 @@ async function run() {
     const suffix=await request("/assets/audio/game/combat.mp3",{ Range:"bytes=-512" }); assert.deepEqual(suffix.body,audio.subarray(-512));
     const invalid=await request("/assets/audio/game/combat.mp3",{ Range:`bytes=${audio.length}-` }); assert.equal(invalid.status,416);
     const head=await request("/assets/audio/game/combat.mp3",{},"HEAD"); assert.equal(head.body.length,0); assert.equal(Number(head.headers["content-length"]),audio.length);
-    const videoPath = '/assets/mythology/a-stregha-bianca-motion.mp4';
-    const video = fs.readFileSync(path.join(project,'assets/mythology/a-stregha-bianca-motion.mp4'));
+    const videoPath = '/assets/mythology/lion-roccapina-motion.mp4';
+    const video = fs.readFileSync(path.join(project,'assets/mythology/lion-roccapina-motion.mp4'));
     const videoHead = await request(videoPath, {}, 'HEAD');
     assert.equal(videoHead.headers['content-type'], 'video/mp4'); assert.equal(videoHead.body.length, 0);
     assert.equal(Number(videoHead.headers['content-length']), video.length);

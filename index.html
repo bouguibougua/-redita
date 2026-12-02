@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="css/illustrated-shop.css">
   <link rel="stylesheet" href="css/ux.css">
   <link rel="stylesheet" href="css/serponchju.css">
+  <link rel="stylesheet" href="css/player-account.css">
 </head>
 <body>
   <audio id="menu-music" src="assets/audio/menu/menu.mp3" preload="none" loop playsinline></audio>
@@ -102,6 +103,15 @@
   <div id="menu-environment" class="menu-environment" aria-hidden="true"></div>
   <div id="main-menu" class="main-menu cinematic-menu">
     <div class="menu-vignette" aria-hidden="true"></div>
+    <div class="menu-account">
+      <button id="account-open" class="account-trigger" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="12" cy="8" r="3.25"></circle><path d="M5 20v-1a7 7 0 0 1 14 0v1"></path>
+        </svg>
+        <span id="account-open-label">Se connecter</span>
+      </button>
+      <p class="account-menu-warning" data-account-warning role="status" hidden></p>
+    </div>
     <section class="menu-panel" aria-labelledby="menu-title">
       <h1 id="menu-title" class="logo-revealing">
         <img class="menu-logo" src="assets/eredita-logo.webp" alt="Eredità" width="2172" height="724" fetchpriority="high">
@@ -221,6 +231,32 @@
     </section>
   </div>
 
+  <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title">
+    <button id="account-close" class="account-close" type="button" aria-label="Fermer">×</button>
+    <h2 id="account-title">Se connecter</h2>
+    <p id="account-info" class="account-info" role="status" hidden></p>
+    <form id="account-form" method="dialog" hidden>
+      <label for="account-username">Pseudo</label>
+      <input id="account-username" name="username" type="text" autocomplete="username" required minlength="3" maxlength="24" autocapitalize="off" spellcheck="false">
+      <label for="account-password">Mot de passe</label>
+      <input id="account-password" name="password" type="password" autocomplete="current-password" required>
+      <label id="account-import-option" class="account-import" hidden>
+        <input id="account-import" type="checkbox"> Reprendre la progression invitée de cet appareil
+      </label>
+      <button id="account-submit" class="button button-primary" type="submit">Se connecter</button>
+      <button id="account-mode" class="account-link" type="button">Créer un compte</button>
+    </form>
+    <div id="account-connected" class="account-actions" hidden>
+      <button id="account-import-legends" class="button" type="button" hidden>Récupérer mes légendes du mode invité</button>
+      <button id="account-logout" class="button" type="button">Se déconnecter</button>
+    </div>
+    <div id="account-conflict" class="account-actions" hidden>
+      <button id="account-remote" class="button" type="button">Charger la sauvegarde du serveur</button>
+      <button id="account-local" class="button" type="button">Garder la sauvegarde de cet appareil</button>
+    </div>
+    <p id="account-error" class="account-error" role="alert" hidden></p>
+  </dialog>
+
   <dialog id="xr-dialog" class="xr-dialog" aria-labelledby="xr-title">
     <h2 id="xr-title">Votre plateau sur votre table</h2>
     <p>Placez le plateau avec vos contrôleurs, puis jouez et gérez vos villages depuis les panneaux en réalité mixte.</p>
@@ -235,6 +271,7 @@
   <script src="js/config.js"></script>
   <script src="js/perf-probe.js"></script>
   <script src="js/competences-data.js"></script>
+  <script src="js/player-account.js"></script>
   <script src="js/competences-profile.js"></script>
   <script src="js/competences-match.js"></script>
   <script src="js/intro-paint.js"></script>
@@ -250,6 +287,7 @@
   <script src="js/animals.js"></script>
   <script src="js/economy.js"></script>
   <script src="js/board.js"></script>
+  <script src="js/fata-lake.js"></script>
   <script src="js/serponchju.js"></script>
   <script src="js/bad-omen.js"></script>
   <script src="js/combat.js"></script>
@@ -265,6 +303,7 @@
   <script src="js/star-opening-core.js"></script>
   <script src="js/star-opening-profile.js"></script>
   <script src="js/star-opening-ui.js"></script>
+  <script src="js/player-account-ui.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/network.js"></script>
   <script src="js/audio.js"></script>
@@ -282,6 +321,8 @@
   <script src="js/surpatore-model.js"></script>
   <script src="js/rowboat-model.js"></script>
   <script src="js/serponchju-model.js"></script>
+  <script src="js/lacramanti-fog.js"></script>
+  <script src="js/fata-lake-model.js"></script>
   <script src="js/village-models.js"></script>
   <script src="js/terrain-model.js"></script>
   <script src="js/plain-terrain.js"></script>

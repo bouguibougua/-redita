@@ -86,27 +86,29 @@
     const group=new THREE.Group();group.name='terrain-incendie';group.position.set(x,0,village.ownerId==='red'?-2.55:2.55);
     const direction=village.ownerId==='red'?1:-1;
     // Local depth is measured from the village towards the central border.
-    // Keep the courtyard and sea clear; a river also interrupts the flame bed.
+    // Keep the courtyard and sea clear; A Fata's lake (js/fata-lake.js) also interrupts the flame bed.
+    const lake=village.terrain?.lake,lakeX=lake?lake.x*width:0,lakeRX=lake?lake.rx*width+.08:1,lakeRZ=lake?lake.rz+.08:1;
+    const wet=(xx,zz)=>Boolean(lake)&&((xx-lakeX)/lakeRX)**2+((zz-lake.z)/lakeRZ)**2<1;
     const depth=village.biome==='littoral'?.45:2.29, near=E.Config.villagePresentation.front+.17;
     const seed=village.lane*71+(direction+1)*19;
     const entries=[];
     for(let i=0;i<cfg().flamesPerRegion;i++) {
       const xx=(random(seed+i*3)-.5)*2.48*width;
       let zz=near+random(seed+i*3+1)*(depth-near);
-      if(village.terrain?.river&&Math.abs(direction*zz+xx*.13)<.18)zz=Math.min(depth,zz+.38);
+      if(wet(xx,zz))continue;
       entries.push({position:[xx,.14,direction*zz],size:[.30+random(i+7)*.30,.44+random(i+13)*.70],seed:random(seed+i)});
     }
     const uniforms={time:{value:0},intensity:{value:1}};
     group.add(effectMesh(quads(entries),shader(flameVertex,flameFragment,uniforms),'flammes-terrain'));
     const ground=effectMesh(new THREE.PlaneGeometry(2.58*width,depth-near),shader(groundVertex,`
-      uniform float time,intensity,river,direction,near,depth,width;varying vec2 vUv;${noise}
+      uniform float time,intensity,direction,near,depth,width;uniform vec4 lake;varying vec2 vUv;${noise}
       void main(){vec2 p=vUv;float z=mix(depth,near,p.y),x=(p.x-.5)*width;
-        float bank=1.0-river*(1.0-smoothstep(.09,.18,abs(z+x*.13)));
+        float bank=lake.z>0.0?smoothstep(1.0,1.3,length(vec2((x-lake.x)/lake.z,(z-lake.y)/lake.w))):1.0;
         float edge=smoothstep(0.0,.08,p.x)*smoothstep(0.0,.08,1.0-p.x)*smoothstep(0.0,.12,p.y)*smoothstep(0.0,.12,1.0-p.y);
         float n=fbm(p*vec2(16.0,19.0));float cracks=pow(1.0-abs(n-.5)*2.0,18.0);
         float glow=(.12+cracks*.50)*(.8+.2*sin(time*3.0+n*14.0));
         gl_FragColor=vec4(1.0,.16+cracks*.23,.012,glow*edge*intensity*bank);
-      }`,{...uniforms,river:{value:village.terrain?.river?1:0},direction:{value:direction},near:{value:near},depth:{value:depth},width:{value:2.58*width}},true),'braises-au-sol');
+      }`,{...uniforms,lake:{value:new THREE.Vector4(direction*lakeX,lake?.z||0,lake?lakeRX:0,lakeRZ)},direction:{value:direction},near:{value:near},depth:{value:depth},width:{value:2.58*width}},true),'braises-au-sol');
     ground.rotation.x=-Math.PI/2;ground.rotation.z=direction<0?Math.PI:0;ground.position.set(0,.125,direction*(near+depth)/2);group.add(ground);
     const sparks=entries.slice(0,cfg().embersPerRegion).map((e,i)=>({...e,size:[.015+random(i)*.02,.035+random(i+33)*.04]}));
     group.add(effectMesh(quads(sparks),shader(`
@@ -242,7 +244,7 @@
     for(const player of Object.values(state.players))for(const village of player.villages){
       if(!E.MythologyEffects.isBurned(state,village))continue;
       const age=E.MythologyEffects.burnAge(state,village),castKey=village.burn?.id||village.burnUntil;
-      const key=village.id,signature=[castKey,village.biome,!!village.terrain?.river,width].join(':');
+      const key=village.id,signature=[castKey,village.biome,E.MythologyEffects?.terrainVisualKey(village)||'',width].join(':');
       const casterId=village.burn?.casterId||'red';
       const source=state.players[casterId]?.villages[village.lane];
       const spawnDepth=source?.biome==='littoral'?cfg().coastSpawnDepth:cfg().spawnDepth;

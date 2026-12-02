@@ -3,7 +3,7 @@ const assert = require('node:assert/strict'), { test } = require('node:test');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 function fixture() {
   const context = vm.createContext({ window: {}, console });
-  for (const name of ['config','biomes','crops','livestock','units','buildings','transport','equipment','animals','economy','board','combat',
+  for (const name of ['config','biomes','crops','livestock','units','buildings','transport','equipment','animals','economy','board','fata-lake','combat',
     'bad-omen','mythology-data','legend-levels','mythology-effects','mythology-match']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname,'..','js',name+'.js'),'utf8'),context,{filename:name+'.js'});
   }
@@ -18,25 +18,69 @@ function fixture() {
   const setRandom=value=>vm.runInContext('Math.random=()=>'+JSON.stringify(value),context);
   return {E,s,cast,deploy,kill,setRandom};
 }
-test('all seventeen powers have an independent implementation and do not load the retired card/deck engine',()=>{
-  const {E}=fixture();assert.equal(E.Mythology.all.length,17);
+test('all sixteen powers have an independent implementation and do not load the retired card/deck engine',()=>{
+  const {E}=fixture();assert.equal(E.Mythology.all.length,16);
   for(const legend of E.Mythology.all) assert.equal(E.MythologyMatch.activatable(legend),true,legend.name);
   assert.equal(E.Cards,undefined);assert.equal(E.CardGame,undefined);assert.equal(E.CardEffects,undefined);
 });
-test('A Strega and U Stregu apply separate timed yield modifiers on the match clock',()=>{
+test('A Strega halves the yield of an enemy region for two minutes on the match clock',()=>{
   const {E,s,cast}=fixture(),v=s.players.blue.villages[0];
   assert.equal(cast('a-stregha',{playerId:'blue',lane:0}).accepted,true);assert.equal(E.MythologyEffects.productionMultiplier(s,v),.5);
-  assert.equal(cast('u-stregu',{playerId:'blue',lane:0},'blue').accepted,true);assert.equal(E.MythologyEffects.productionMultiplier(s,v),1);
-  s.elapsed=119.99;assert.equal(E.MythologyEffects.productionMultiplier(s,v),1);
+  s.elapsed=119.99;assert.equal(E.MythologyEffects.productionMultiplier(s,v),.5);
   s.elapsed=120;assert.equal(E.MythologyEffects.productionMultiplier(s,v),1);
   assert.equal(cast('a-stregha',{playerId:'red',lane:0}).accepted,false,'Cannot curse own region');
 });
-test('A Fata creates a river and speeds fishing by exactly 25 percent',()=>{
+// Ajout du concepteur du 2 décembre 2026 : un vrai lac, à l'endroit cliqué, dans une de ses régions seulement.
+test('A Fata places a lake where the player clicked in one of their own regions and speeds fishing by exactly 25 percent',()=>{
   const {E,s,cast}=fixture(),v=s.players.red.villages[0],r=v.residents[0];
-  assert.equal(cast('a-fata',{playerId:'red',lane:0}).accepted,true);
-  assert.equal(v.terrain.river,true);E.Buildings.buildT1(s,'red',0,'boucherie');assert.equal(E.Economy.assignResidentJob(s,'red',0,r.id,'peche'),true);
+  assert.equal(E.Mythology.get('a-fata').gameplay.targetMode,'allied-region');
+  assert.deepEqual([...E.MythologyEffects.targets(s,'red','a-fata')].map(t=>t.playerId),['red','red','red','red']);
+  assert.equal(cast('a-fata',{playerId:'blue',lane:0,x:0,z:2.1}).accepted,false,'Jamais chez l’adversaire');
+  assert.equal(cast('a-fata',{playerId:'red',lane:0,x:'0',z:2.1}).accepted,false,'Point visé numérique');
+  assert.equal(cast('a-fata',{playerId:'red',lane:0,x:0,z:2.1}).accepted,true);
+  const lake=v.terrain.lake;
+  assert.ok(Math.abs(lake.x)<.06&&Math.abs(lake.z-2.1)<.11,`Posé à l’endroit cliqué (${lake.x}, ${lake.z})`);
+  assert.ok(lake.rx>=.4&&lake.rz>=.18&&Math.max(lake.rx/lake.rz,lake.rz/lake.rx)<2.4,'Un lac ovale, pas une bande');
+  assert.equal(E.MythologyEffects.quote(s,'red','a-fata',{playerId:'red',lane:0,x:0,z:-.3}).reason,'Cette région a déjà un lac.');
+  assert.equal(E.MythologyEffects.targets(s,'red','a-fata').some(t=>t.lane===0),false);
+  E.Buildings.buildT1(s,'red',0,'boucherie');assert.equal(E.Economy.assignResidentJob(s,'red',0,r.id,'peche'),true);
   E.Economy.updateProduction(s,E.Config.temporaryProduction.fishingInterval/1.25);
   assert.equal(v.resources.poisson,E.Config.temporaryProduction.fishAmountPerWorker*1.2);
+  // Le pêcheur se tient sur la rive : au sec, mais tout près de l'eau.
+  const spot=E.CharacterAI.residentPoint(s,v,r),body=E.Config.characterAI.bodyRadius;
+  assert.equal(E.FataLake.wet(s,spot,body),false);assert.equal(E.FataLake.wet(s,spot,body+.15),true);
+});
+test('A Fata’s lake moves next to the clicked point instead of covering the village, a field, the sea or the column edge',()=>{
+  const {E,s,cast}=fixture(),width=E.Board.widthScale(s),p=E.Config.villagePresentation,env=E.Config.environment3d;
+  for(const biome of ['plaine','montagne','littoral']){
+    const v=s.players.red.villages[1];v.biome=biome;v.slots=E.Biomes.createSlots(biome);v.terrain={};
+    for(const [x,z] of [[0,0],[.6,.3],[0,-1.5],[-1.2,2.3],[1.3,1.4],[0,.9],[undefined,undefined]]){
+      const lake=E.FataLake.place(s,v,x,z);
+      assert.equal(E.FataLake.fits(v,width,lake.x*width,lake.z,lake.rx*width,lake.rz),true,`${biome} (${x}, ${z})`);
+      assert.ok(lake.z-lake.rz>p.front&&lake.z+lake.rz<(biome==='littoral'?env.waterStart:env.tileHalfDepth),`${biome} : dans la région, hors de l’enceinte et de la mer`);
+    }
+  }
+  // Sans point visé (clavier) : le lac est posé quand même.
+  const v=s.players.red.villages[2];
+  assert.equal(cast('a-fata',{playerId:'red',lane:2}).accepted,true);assert.ok(v.terrain.lake.rx>0);
+});
+test('people walk around A Fata’s lake and anybody standing where it appears steps onto the shore',()=>{
+  const {E,s,cast,deploy}=fixture(),v=s.players.red.villages[0],body=E.Config.characterAI.bodyRadius;
+  const at=(z,x=0)=>({position:E.Board.combatPosition(z-E.Config.villagePresentation.regionCenter),lanePosition:0,terrainOffset:x});
+  const wader=deploy(),walker=deploy();
+  Object.assign(wader,at(2.1));
+  assert.equal(cast('a-fata',{playerId:'red',lane:0,x:0,z:2.1}).accepted,true);
+  const lake=v.terrain.lake;
+  assert.equal(E.FataLake.wet(s,wader,body),false,'Sorti de l’eau dès l’apparition du lac');
+  Object.assign(walker,at(lake.z-lake.rz-.4));
+  const target=at(2.4);
+  let passed=false;
+  for(let i=0;i<600&&!passed;i++){
+    E.CharacterAI.moveUnit(s,walker,{...target,terrainOffset:walker.terrainOffset},walker.speed,.05);
+    assert.equal(E.FataLake.wet(s,walker,body-1e-6),false,'Jamais dans l’eau');
+    passed=E.Board.combatZ(walker.position)+E.Config.villagePresentation.regionCenter>lake.z+lake.rz;
+  }
+  assert.ok(passed,'Il fait le tour du lac au lieu de rester bloqué');
 });
 test('L’Orcu and U Surpatore have the specified stats; the boar becomes one vampire on death',()=>{
   const {E,s,cast}=fixture();cast('l-orcu',{playerId:'red',lane:0});
@@ -74,15 +118,6 @@ test('Anima in Pena creates one task-capable, profession-locked 1 HP / 1 DPS sou
   E.Buildings.buildT1(s,'red',0,'artisanat');assert.equal(E.Economy.assignResidentJob(s,'red',0,souls[0].id,'chasse'),true);
   assert.equal(E.Economy.deployResident(s,'red',0,souls[1].id,'attaque'),true);
   const unit=s.units.find(u=>u.residentId===souls[1].id);assert.equal(unit.hp,1);assert.equal(unit.damage/E.Config.combat.attackInterval,1);
-});
-test('A Strega Bianca prevents upcoming human deaths for one minute and preserves task and gear, never legends',()=>{
-  const {E,s,cast,deploy}=fixture(),v=s.players.red.villages[0];
-  v.residents[0].tool='fer';v.residents[0].armor='maille';const u=deploy();cast('a-stregha-bianca');
-  s.elapsed=59.99;u.position=45;u.hp=0;E.Combat.settleDeaths(s);
-  assert.equal(u.hp,u.maxHp);assert.equal(u.position,0);assert.equal(u.tool,'fer');assert.equal(u.armor,'maille');assert.equal(u.stance,'attack');
-  assert.equal(s.mythology.deaths.length,0);assert.equal(v.residents.find(r=>r.id===u.residentId).mission,'attaque');
-  cast('l-orcu',{playerId:'red',lane:0});const orcu=s.units.find(x=>x.isLegend);orcu.hp=0;E.Combat.settleDeaths(s);assert.ok(!s.units.includes(orcu));
-  s.elapsed=60;u.hp=0;E.Combat.settleDeaths(s);assert.ok(!s.units.includes(u));
 });
 test('A Squadra d’Arozza resurrects only unclaimed human deaths in the last minute, once, with equipment',()=>{
   const {E,s,cast,kill}=fixture(),v=s.players.red.villages[0];kill();s.elapsed=20;v.residents[0].tool='fer';const recent=kill();
@@ -135,12 +170,6 @@ test('A Mumma turns only intruders back toward their home',()=>{
   intruder.position=20;outside.position=80;friendly.position=20;cast('a-mumma');
   assert.equal(intruder.mythologyRetreating,true);assert.equal(outside.mythologyRetreating,undefined);assert.equal(friendly.mythologyRetreating,undefined);
   E.Combat.update(s,.1);assert.ok(intruder.position>20);
-});
-test('I Lacramanti counts cumulative allied column deaths, buffs own humans only, including later deployments',()=>{
-  const {E,s,cast,kill,deploy}=fixture();kill();kill();kill('blue');const own=deploy(),enemy=deploy('blue');cast('l-orcu',{playerId:'red',lane:0});
-  const legend=s.units.find(u=>u.isLegend),before=[own.hp,own.damage,enemy.hp,legend.hp];cast('i-lacrimenti',{lane:0});
-  assert.equal(own.hp,before[0]+4);assert.equal(own.damage,before[1]+2);assert.equal(enemy.hp,before[2]);assert.equal(legend.hp,before[3]);
-  const later=deploy();assert.equal(later.hp,E.Config.units.guerrier.hp+4);assert.equal(later.damage,E.Config.units.guerrier.damage+2);
 });
 test('both camps stay fully visible before and after the legacy vision powers',()=>{
   const {E,s,cast,deploy}=fixture();
@@ -231,8 +260,10 @@ test('Roccapina rejects pause, bad targets and stale matches without moving unit
   for(const target of [{playerId:'red',lane:-1},{playerId:'red',lane:.5},{lane:0},{playerId:'red',lane:0,extra:true}])assert.equal(E.MythologyEffects.activate(s,{...request,target}).accepted,false);
   assert.equal(E.MythologyEffects.activate(s,{...request,epoch:'old'}).accepted,false);assert.equal(JSON.stringify(s.units),before);
 });
-test('Roccapina deals 25 per hit using the existing combat cadence, including on enemy-side invocation',()=>{
-  const {E,s,cast}=fixture();cast('lion-roccapina',{playerId:'blue',lane:0});const lion=s.units[0];
+test('Roccapina deals 25 per hit using the existing combat cadence, and only appears in its own territory',()=>{
+  const {E,s,cast}=fixture();
+  assert.equal(cast('lion-roccapina',{playerId:'blue',lane:0}).accepted,false,'Jamais invoqué chez l’adversaire');
+  assert.equal(cast('lion-roccapina',{playerId:'red',lane:0}).accepted,true);const lion=s.units[0];
   const enemy=E.Units.create('blue',0,'habitant');enemy.position=lion.position+.5;s.units.push(enemy);
   E.Combat.update(s,.01);assert.equal(enemy.hp,25);assert.equal(lion.damage,25);
   E.Combat.update(s,.01);assert.equal(enemy.hp,25,'no second hit before cooldown');
@@ -262,4 +293,102 @@ test('legend levels strengthen the numbers of the caster only (designer decision
   kill();s.elapsed=70;
   assert.equal(E.MythologyEffects.quote(s,'red','squadra-arozza',{}).allowed,true,'Squadra niveau 4 : fenêtre de 78 s au lieu de 60 s');
   assert.equal(E.MythologyEffects.quote(s,'blue','squadra-arozza',{}).allowed,false);
+});
+
+// ── Revue du 2 décembre 2026 : brouillard d'I Lacramanti, A Signadora, invocations dans son propre camp ──────────
+test('I Lacramanti hides the whole caster territory from the enemy for one minute, never from its own camp',()=>{
+  const {E,s,cast,deploy}=fixture(),M=E.MythologyEffects,red=s.players.red.villages[0];
+  const guard=deploy();guard.position=20;guard.stance='defense';
+  const raider=deploy('red',1);raider.position=70; // partie à l'attaque, dans le territoire bleu
+  const visitor=deploy('blue');visitor.position=30; // troupe bleue entrée chez le rouge
+  s.players.blue.revealEnemyStats=true;
+  assert.equal(M.canSeeStats(s,'blue','red'),true);
+  assert.equal(cast('i-lacrimenti',{}).accepted,true,'Lancé sans viser, sur tout le camp');
+  assert.equal(s.players.red.fogUntil,s.elapsed+60);
+  for(const village of s.players.red.villages){
+    assert.deepEqual([M.vision(s,'blue',village).people,M.vision(s,'blue',village).all,M.vision(s,'blue',village).fog],[false,false,true]);
+    assert.equal(M.vision(s,'red',village).people,true,'Son camp voit tout');
+    assert.equal(M.residentVisible(s,'blue',village,village.residents[0]),false);
+  }
+  assert.equal(M.unitVisible(s,'blue',guard),false,'Troupe rouge cachée dans son territoire');
+  assert.equal(M.unitVisible(s,'blue',raider),true,'Une troupe partie à l’attaque sort du brouillard');
+  assert.equal(M.unitVisible(s,'blue',visitor),true,'Les troupes bleues restent visibles pour leur camp');
+  assert.equal(M.unitVisible(s,'red',guard),true);
+  assert.equal(M.canSeeStats(s,'blue','red'),false,'Même l’Œil de Sainte-Lucie ne voit pas à travers');
+  assert.equal(M.canSeeStats(s,'red','red'),true);
+  assert.equal(M.pointHidden(s,'blue',{position:20}),true);assert.equal(M.pointHidden(s,'blue',{position:80}),false);
+  assert.equal(M.vision(s,'red',s.players.blue.villages[0]).people,true,'Le camp bleu n’est pas embrumé');
+  s.elapsed=59.99;assert.equal(M.unitVisible(s,'blue',guard),false);
+  s.elapsed=60;assert.equal(M.unitVisible(s,'blue',guard),true,'Le brouillard dure une minute');
+  assert.equal(M.canSeeStats(s,'blue','red'),true);
+  assert.equal(red.residents.length>0,true);
+});
+test('I Lacramanti lasts longer with the legend level and a new cast extends the fog',()=>{
+  const {E,s,cast}=fixture();
+  s.players.red.legendLevels={'i-lacrimenti':4};cast('i-lacrimenti',{});assert.equal(s.players.red.fogUntil,78,'Niveau 4 : +30 %');
+  s.elapsed=30;cast('i-lacrimenti',{});assert.equal(s.players.red.fogUntil,108);assert.equal(s.players.red.fogStartedAt,0,'Le brouillard continue sans repartir de zéro');
+});
+test('A Signadora removes every active enemy enchantment against her camp',()=>{
+  const {E,s,cast,deploy}=fixture(),M=E.MythologyEffects;
+  assert.equal(cast('i-signadori',{}).accepted,false,'Rien à retirer : refus');
+  assert.equal(M.quote(s,'red','i-signadori',{}).reason,'Aucun effet à retirer dans votre camp.');
+  const unit=deploy();unit.position=10;
+  const resident=s.players.red.villages[1].residents.find(r=>!r.unitId);
+  const marked=E.BadOmen.characters(s).filter(t=>t.ownerId==='red'&&(t.entity===unit||t.entity===resident));
+  for(const target of marked)E.BadOmen.applyMark(s,target,'blue');
+  const blueTarget=E.BadOmen.characters(s).find(t=>t.ownerId==='blue'&&t.kind==='resident');E.BadOmen.applyMark(s,blueTarget,'red');
+  cast('i-lacrimenti',{},'blue');cast('oeil-sainte-lucie',{},'blue');cast('a-stregha',{playerId:'red',lane:1},'blue');
+  cast('u-diavulu',{lane:2},'blue');
+  cast('a-stregha',{playerId:'blue',lane:0},'red');s.players.red.fogUntil=s.elapsed+60;
+  assert.deepEqual([...new Set(M.enchantmentsAgainst(s,'red').map(item=>item.kind))].sort(),['burn','curse','eye','fog','omen']);
+  assert.equal(cast('i-signadori',{}).accepted,true);
+  assert.equal(M.fogActive(s,'blue'),false,'Brouillard adverse dissipé');
+  assert.equal(s.players.blue.revealEnemyStats,false,'Œil de Sainte-Lucie adverse fermé');
+  assert.equal(M.productionMultiplier(s,s.players.red.villages[1]),1,'Malédiction levée');
+  assert.equal(M.isBurned(s,s.players.red.villages[2]),false,'Feu de U Diavule éteint chez elle');
+  assert.equal(M.isBurned(s,s.players.blue.villages[2]),true,'Le feu continue chez l’adversaire');
+  assert.equal(unit.badOmen,undefined);assert.equal(resident.badOmen,undefined);
+  assert.equal(s.players.red.villages[0].residents.find(r=>r.id===unit.residentId).badOmen,undefined,'Marque retirée aussi de l’habitant déployé');
+  assert.equal(E.BadOmen.markOf(s,blueTarget)?.ownerId,'red','Ses propres marques sur l’adversaire restent');
+  assert.equal(M.productionMultiplier(s,s.players.blue.villages[0]),.5,'Sa propre malédiction sur l’adversaire reste');
+  assert.equal(M.fogActive(s,'red'),true,'Son propre brouillard reste');
+  assert.match(s.logs[1],/A Signadora retire : .*brouillard/);
+  assert.deepEqual([...s.mythology.cleanses.at(-1).kinds].sort(),['burn','curse','eye','fog','omen']);
+  assert.equal(cast('i-signadori',{}).accepted,false,'Plus rien à retirer');
+});
+test('each camp can extinguish U Diavule independently, including the caster’s own fire',()=>{
+  const {E,s,cast,deploy}=fixture(), M=E.MythologyEffects;
+  const redVillage=s.players.red.villages[0], blueVillage=s.players.blue.villages[0];
+  const red=deploy('red'), blue=deploy('blue');
+  red.position=20; blue.position=80;
+  for(const unit of [red,blue]) unit.hp=unit.maxHp=1000;
+  assert.equal(cast('u-diavulu',{lane:0},'red').accepted,true);
+  assert.ok(M.isBurned(s,redVillage) && M.isBurned(s,blueVillage));
+  s.elapsed=1; M.updateBurns(s);
+  assert.deepEqual([red.hp,blue.hp],[984,984]);
+  assert.equal(cast('i-signadori',{},'red').accepted,true,'Le feu du Diable allié suffit pour jouer A Signadora');
+  assert.equal(M.isBurned(s,redVillage),false);
+  assert.equal(M.isBurned(s,blueVillage),true);
+  assert.equal(E.Crops.canPlace(s,'red',0,2,'ble'),true);
+  assert.equal(E.Crops.canPlace(s,'blue',0,2,'ble'),false);
+  s.elapsed=2; M.updateBurns(s);
+  assert.deepEqual([red.hp,blue.hp],[984,978],'Seul le feu bleu inflige encore des dégâts');
+  assert.equal(cast('i-signadori',{},'blue').accepted,true);
+  assert.equal(M.isBurned(s,blueVillage),false);
+  s.elapsed=3; M.updateBurns(s);
+  assert.deepEqual([red.hp,blue.hp],[984,978]);
+});
+test('summoning legends only appear in the caster territory (designer decision of 2 December 2026)',()=>{
+  const {E,s,cast,kill}=fixture();kill();
+  for(const id of ['l-orcu','lion-roccapina','u-mazzeru','u-surpatore','u-lupu-mannaru','anima-in-pena']){
+    const legend=E.Mythology.get(id);
+    assert.equal(legend.gameplay.targetMode,'allied-region',id);
+    assert.ok(E.MythologyEffects.targets(s,'red',id).every(target=>target.playerId==='red'),id);
+    assert.equal(E.MythologyEffects.quote(s,'red',id,{playerId:'blue',lane:0}).reason,'Cible invalide.',id);
+  }
+  assert.equal(cast('l-orcu',{playerId:'blue',lane:0}).accepted,false);
+  assert.equal(cast('l-orcu',{playerId:'red',lane:2}).accepted,true);
+  const orcu=s.units.find(u=>u.mythologyLegendId==='l-orcu');assert.ok(orcu.position<50,'L’Orcu apparaît dans son territoire');
+  assert.equal(E.Mythology.get('u-fullettu').gameplay.targetMode,'none');cast('u-fullettu',{});
+  assert.ok(s.units.filter(u=>u.mythologyLegendId==='u-fullettu').every(u=>u.position<50),'Les follets naissent chez leur camp');
 });

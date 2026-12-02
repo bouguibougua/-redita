@@ -537,8 +537,30 @@
     </div>`;
   }
 
+  // Brouillard d'I Lacramanti (2 décembre 2026) : « enemy » pour l'adversaire (région cachée), « own » pour le camp
+  // qui l'a lancé (brume légère), vide sinon. Purification de A Signadora : quelques instants après son activation.
+  function fogView(state, village) {
+    if (!E.MythologyEffects?.fogActive?.(state, village.ownerId)) return "";
+    return E.MythologyEffects.hiddenByFog(state, viewerId(state), village.ownerId) ? "enemy" : "own";
+  }
+  function cleansing(state, ownerId) {
+    return (state.mythology?.cleanses || []).some(record => record.playerId === ownerId &&
+      state.elapsed >= record.at && state.elapsed - record.at < E.Config.signadoraCleanse.duration);
+  }
+  function fogLabel(state, ownerId, view) {
+    const seconds = Math.max(0, Math.ceil((state.players[ownerId]?.fogUntil ?? 0) - state.elapsed));
+    return view === "enemy" ? `Brouillard d’I Lacramanti · ${seconds} s` : `Votre brouillard · ${seconds} s`;
+  }
+  function updateFogCountdowns(state) {
+    for (const label of elements.columns.querySelectorAll("[data-fog-remaining]")) {
+      const text = fogLabel(state, label.dataset.fogRemaining, label.dataset.fogView);
+      if (label.textContent !== text) label.textContent = text;
+    }
+  }
+
   function regionMarkup(state, village, playerId) {
-    const overlays = village.terrain?.river ? '<div class="mythology-terrain-overlays"><span class="mythology-terrain-river" title="Rivière"></span></div>' : "";
+    // Lac d'A Fata : sous les remparts, les bâtiments et les emplacements (js/fata-lake-model.js).
+    const overlays = E.FataLakeModel?.html(state, village) || "";
     const slots = village.slots.map((slot, index) => {
       const crop = slot.content && slot.content.category === "crop" ? E.Crops.get(slot.content.type) : null;
       const herd = slot.content && slot.content.category === "livestock" ? E.Livestock.get(slot.content.type) : null;
@@ -575,14 +597,16 @@
       <span class="fleet-group fleet-filet" data-terrain-fleet="filet"><span class="terrain-net">🕸</span><b>${maritime.filet}</b></span>
       <span class="fleet-group fleet-barque" data-terrain-fleet="barque" title="${maritime.barque > 0 ? 'Barque acquise · traversées sans limite' : 'Barque non acquise'}">${boatIcons("barque")}<b>${maritime.barque > 0 ? '∞' : '0'}</b></span>
     </div>` : "";
-    return `<div class="region ${village.biome} ${playerId} ${village.burnUntil > state.elapsed ? "mythology-burned" : ""} ${village.curseUntil > state.elapsed ? "mythology-cursed" : ""} ${village.blessingUntil > state.elapsed ? "mythology-blessed" : ""}" tabindex="0" role="group" aria-label="Village ${village.lane+1}" data-mythology-region data-player="${playerId}" data-lane="${village.lane}">
-      <div class="region-name"><span>${E.Biomes.labels[village.biome]}</span><span data-region-population>${village.population}/${village.populationMax} hab.</span></div>
+    return `<div class="region ${village.biome} ${playerId} ${village.burnUntil > state.elapsed ? "mythology-burned" : ""} ${village.curseUntil > state.elapsed ? "mythology-cursed" : ""} ${fogView(state, village) ? `mythology-fogged fog-${fogView(state, village)}` : ""}" tabindex="0" role="group" aria-label="Village ${village.lane+1}" data-mythology-region data-player="${playerId}" data-lane="${village.lane}">
+      <div class="region-name"><span>${E.Biomes.labels[village.biome]}</span><span data-region-population>${fogView(state, village) === "enemy" ? "?" : `${village.population}/${village.populationMax}`} hab.</span></div>
+      ${overlays}
       <div class="terrain-ramparts tier-${village.level} ${village.destroyed ? 'destroyed' : ''}" data-terrain-ramparts title="Remparts · ${Math.ceil(village.hp)} PV"></div>
       <div class="terrain-building-layer ${village.destroyed ? "destroyed" : ""} ${village.damageSmoke > 0 ? "under-attack" : ""}" aria-label="Village et bâtiments visibles sur le terrain">${terrainBuildings}</div>
       ${village.burnUntil > state.elapsed ? '<div class="terrain-fire-2d" aria-hidden="true">'+Array.from({length:12},(_,i)=>`<i style="--flame:${i}"></i>`).join('')+'</div>' : ''}
       ${maritimeLayer}
-      ${overlays}
       <div class="slot-grid">${slots}</div>
+      ${fogView(state, village) ? `<div class="lacramanti-fog-2d" data-fog-view="${fogView(state, village)}" aria-hidden="${fogView(state, village) === "own"}"><i></i><i></i><i></i><span data-fog-remaining="${playerId}" data-fog-view="${fogView(state, village)}">${fogLabel(state, playerId, fogView(state, village))}</span></div>` : ""}
+      ${cleansing(state, playerId) ? '<div class="signadora-2d" aria-hidden="true">' + Array.from({ length: 10 }, (_, i) => `<i style="--spark:${i}"></i>`).join("") + '</div>' : ""}
     </div>`;
   }
 
@@ -649,11 +673,12 @@
         return `<div class="local-person ${player.id}" data-waiting-donkey style="left:${left}%;top:${top}%" title="Âne en attente à la base">${animalAppearance("ane", "unit-body")}</div>`;
       })
     )).join("");
-    elements.units.innerHTML = combatUnits + workers + locals + localAnimals + waitingDonkeys + (E.SerponchjuModel?.html(state, regionCount) || "");
+    elements.units.innerHTML = combatUnits + workers + locals + localAnimals + waitingDonkeys + (E.SerponchjuModel?.html(state, regionCount, viewerId(state)) || "");
+    updateFogCountdowns(state);
   }
 
   function terrainSignature(state) {
-    return Object.values(state.players).flatMap((player) => player.villages.map((village) => `${village.id}:${village.destroyed}:${village.level}:${E.MythologyEffects?.terrainVisualKey(village) || ""}:${village.burnUntil > state.elapsed}:${village.curseUntil > state.elapsed}:${village.blessingUntil > state.elapsed}:${vision(state, village).fraction}:${village.buildings.map((building) => `${building.type}:${building.level}`).join(",")}:${village.slots.map((slot) => slot.content ? `${slot.content.category}:${slot.content.type}:${slot.content.level || 1}:${slot.content.hp > 0}:${slot.content.category === 'livestock' ? E.LivestockModels?.variantFor(slot.content.type, slot.content.count)?.id || '' : ''}` : "-").join(",")}`)).join("|");
+    return Object.values(state.players).flatMap((player) => player.villages.map((village) => `${village.id}:${village.destroyed}:${village.level}:${E.MythologyEffects?.terrainVisualKey(village) || ""}:${village.burnUntil > state.elapsed}:${village.curseUntil > state.elapsed}:${fogView(state, village)}:${cleansing(state, player.id)}:${vision(state, village).fraction}:${village.buildings.map((building) => `${building.type}:${building.level}`).join(",")}:${village.slots.map((slot) => slot.content ? `${slot.content.category}:${slot.content.type}:${slot.content.level || 1}:${slot.content.hp > 0}:${slot.content.category === 'livestock' ? E.LivestockModels?.variantFor(slot.content.type, slot.content.count)?.id || '' : ''}` : "-").join(",")}`)).join("|");
   }
 
   function livestockPreview(type) {
@@ -890,7 +915,7 @@
         const structureLayer = laneElement && laneElement.querySelector(`.region.${player.id} .terrain-building-layer`);
         if (structureLayer) structureLayer.classList.toggle("under-attack", village.damageSmoke > 0);
         const population = laneElement && laneElement.querySelector(`.region.${player.id} [data-region-population]`);
-        if (population) population.textContent = `${village.population}/${village.populationMax} hab.`;
+        if (population) population.textContent = fogView(state, village) === "enemy" ? "? hab." : `${village.population}/${village.populationMax} hab.`;
         village.slots.forEach((slot, index) => {
           if (slot.content?.category === "crop") {
             const visual = elements.columns.querySelector(`[data-slot-visual][data-player="${player.id}"][data-lane="${village.lane}"][data-slot-index="${index}"]`);
@@ -1243,7 +1268,7 @@
     const definition = E.Config.jobs[job];
     if (job === "agriculture" && !village.slots.some((slot) => slot.content && slot.content.category === "crop")) return "Culture requise";
     if (job === "elevage" && !village.slots.some((slot) => slot.content && slot.content.category === "livestock")) return "Élevage requis";
-    if (job === "peche" && village.biome !== "littoral") return "Littoral ou rivière requis";
+    if (job === "peche" && village.biome !== "littoral" && !village.terrain?.lake) return "Littoral ou lac requis";
     return definition.label;
   }
 

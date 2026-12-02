@@ -55,7 +55,7 @@ async function run() {
     assert.equal(await page.evaluate('Eredita.Decks'), undefined);
     await page.click('[data-menu-screen=legends]');
     await page.evaluate("document.querySelectorAll('.legend-book img').forEach(img=>img.loading='eager')");
-    await page.waitFor("document.querySelectorAll('.legend-book img').length===17 && [...document.querySelectorAll('.legend-book')].every(b=>{const i=b.querySelector('img');return i.complete&&i.naturalWidth===(b.dataset.legendId==='lion-roccapina'?1280:1536);})");
+    await page.waitFor("document.querySelectorAll('.legend-book img').length===16 && [...document.querySelectorAll('.legend-book')].every(b=>{const i=b.querySelector('img');return i.complete&&i.naturalWidth===(b.dataset.legendId==='lion-roccapina'?1280:1536);})");
     await page.click('#menu-back');
     await page.evaluate("Eredita.Network.startMode('local');Eredita.GameView.command('confirmBiomes','red','keep');Eredita.GameView.command('confirmBiomes','blue','keep');window.realRandom=Math.random;window.reinforcementRandom=.4;Math.random=()=>reinforcementRandom");
     await page.click('#start-game'); await page.evaluate('Math.random=realRandom');
@@ -112,13 +112,13 @@ async function run() {
     assert.equal(await page.evaluate(`${d}.privateView.selections.at(-1).status`), 'activated');
     assert.ok(await page.evaluate(`${state}.players.blue.villages[0].curseUntil>${state}.elapsed`));
 
-    await page.evaluate(`Eredita.Economy.removeResident(${state},'red',0,${state}.players.red.villages[0].residents[0].id)`);
-    await nextOffer(page, 240.01, .8); await choose(page, 'i-lacrimenti');
+    // Ciblage d'une colonne : U Diavule (I Lacramanti se lance sans viser depuis le 2 décembre 2026).
+    await nextOffer(page, 240.01, .8); await choose(page, 'u-diavulu');
     await page.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await page.evaluate("document.querySelector('#mythology-stock').scrollIntoView({block:'center'})");
     await capture(page, '03-stock-mobile');
-    const tapped = await page.evaluate(`(() => {const e=document.querySelector('${thumb('i-lacrimenti')}');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+    const tapped = await page.evaluate(`(() => {const e=document.querySelector('${thumb('u-diavulu')}');e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
     await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [tapped] });
     await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitFor(`${d}.targeting?.mode==='column'`);
@@ -126,7 +126,7 @@ async function run() {
     await capture(page, '04-ciblage-colonne-mobile');
     await page.click(region('blue', 0));
     assert.equal(await page.evaluate(`${d}.privateView.selections.at(-1).status`), 'activated');
-    assert.equal(await page.evaluate(`${state}.players.red.villages[0].residents[0].mythologyHpBonus`), 2);
+    assert.ok(await page.evaluate(`Eredita.MythologyEffects.isBurned(${state}, ${state}.players.blue.villages[0])`), 'U Diavule embrase la colonne choisie');
     assert.equal(await page.evaluate(`${d}.ownerId`), 'red');
     assert.ok(await page.evaluate('document.documentElement.scrollWidth<=document.documentElement.clientWidth'));
     await page.evaluate('Eredita.GameView.returnToLobby()');

@@ -14,7 +14,7 @@ function match({ id = 'm1', elapsed = 600, result = 'red', concededBy = null, ac
   const village = (destroyed, hp) => ({ destroyed, hp, residents: [{ id: 'a' }, { id: 'b', isLegend: true }] });
   return { phase: 'ended', competenceMatchId: id, format: 'classic', elapsed, result, concededBy,
     matchStats: { red: { lost: 4, legends: 1 }, blue: { lost: 9, legends: 0 } },
-    players: { red: { name: 'Rouge', gold: 120.7, villages: [village(false, 80), village(true, 0)], legendPool: ['l-orcu', 'u-stregu'], competenceBonuses: { cropYield: .1 } },
+    players: { red: { name: 'Rouge', gold: 120.7, villages: [village(false, 80), village(true, 0)], legendPool: ['l-orcu', 'u-magu'], competenceBonuses: { cropYield: .1 } },
       blue: { name: 'IA', gold: 3, villages: [village(true, 0), village(true, 0)] } },
     mythology: { activations } };
 }

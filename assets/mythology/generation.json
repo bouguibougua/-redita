@@ -83,6 +83,16 @@
       "id": "oeil-sainte-lucie",
       "file": "oeil-sainte-lucie.webp",
       "prompt": "Use case: stylized-concept. ONE individual game illustration for Eredità. Reference image is STYLE ONLY, not subject: simple graphic dark fantasy, large shadow silhouettes, broad angular brush-shaped tonal planes, restrained painted edges, extremely limited color values. New subject: ŒIL DE SAINTE-LUCIE: one cream-gold round spiral seashell operculum, simple strong spiral, floating over almost-black navy background, a restrained gold radial glow and one tiny star above. No character. Large readable torso portrait or group with a clear silhouette. Minimal background shapes only. Simplified face and clothing, a few broad folds, no realistically rendered skin, no intricate clothing or fur, no highly detailed scenery, no 3D render. Keep the graphic contrast and thumbnail readability of the reference. Landscape 3:2 full rectangular artwork, centered subject with room for head and hands, no frame, no slanted crop, no text, no UI, no watermark. Keep the original mythology-sheet character identity and palette, make it painted and graphic instead of realistic."
+    },
+    {
+      "id": "i-signadori",
+      "file": "i-signadori.webp",
+      "styleReferences": [
+        "a-mumma.webp",
+        "a-stregha.webp",
+        "u-mazzeru.webp"
+      ],
+      "prompt": "Use case: stylized-concept. Create ONE new landscape 3:2 mythology illustration for Eredità, the strategy game set in Corsica in 1553. References in order: A Mumma for composition and angular brushwork, A Strega for silhouette and use of moonlight, U Mazzeru for texture and graphic tonal contrast. Use these as style references only. The new character is I SIGNADORI, a mature Corsican village healer, calm, compassionate, visibly human, with a tightly wrapped short dark linen headscarf and plain wool shawl. Compose a large waist-up three-quarter portrait, slightly facing right, head and hands fully visible. Her left hand holds a shallow earthenware bowl at waist height. Her open right hand, near her chest, draws in a single thin ribbon of dark smoke from the bowl. The ribbon briefly curls into a subtle eye above the water, evoking how she recognizes the evil eye and takes the affliction upon herself. One small candle at the edge of the scene evokes the Christmas-night transmission of her knowledge. Behind her, a large textured antique-amber moon, with a quiet Corsican mountain village and a small bell tower in silhouette at the horizon. Keep the moon and the healer as the two main graphic masses. Use an almost monochromatic palette of ink black, muted antique amber and one pale honey highlight. Match the reference series closely: dark fantasy poster-like painting, large blocky areas of black, matte surfaces, coarse broken angular brush strokes, hard-edged broad folds and reduced facial planes, detailed moon only through paint texture, strong thumbnail readability. No realistic skin, no smooth airbrush shading, no ornate costume, no magical runes, no horror gore, no 3D look. Full-bleed rectangular artwork, no text, no frame, no UI, no signature."
     }
   ]
 }

@@ -29,6 +29,12 @@ Le serveur utilise automatiquement le port fourni par Render. Il faut ouvrir le 
 
 Sur le plan gratuit, le premier chargement après une période d'inactivité peut prendre environ une minute. Les salons sont conservés en mémoire : un redémarrage ou un nouveau déploiement interrompt les parties en cours.
 
+## Comptes joueurs
+
+- En développement, ouvrez le jeu sur `http://localhost:8765` après `npm start`. Le serveur crée le dossier privé `.eredita-data` à la première inscription.
+- Sur Internet, servez le jeu et son API sur la même adresse HTTPS. Réglez `EREDITA_DATA_DIR` sur un dossier persistant et privé de l’hébergeur et sauvegardez ce dossier. Le stockage utilise un seul processus Node.js. Sur Render, les comptes s’activent lorsque ce dossier est configuré. Le plan gratuit a un disque éphémère. [Documentation Render](https://render.com/docs/free#local-files-lost-on-redeploy)
+- Pour vérifier une sauvegarde, connectez le même pseudo dans un second navigateur après avoir débloqué une compétence. La version serveur empêche une vieille sauvegarde d’écraser automatiquement une plus récente.
+
 ## Fonctionnement
 
 - le créateur du salon joue Rouge ;

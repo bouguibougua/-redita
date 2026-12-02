@@ -37,7 +37,7 @@ assert.deepEqual(cfg.ladder.map(rarity => rarity.dust), [10, 25, 50, 100, 200]);
 assert.deepEqual(cfg.rarities.map(rarity => rarity.id), ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic']);
 assert.equal(cfg.attemptsPerRarity, 3); assert.equal(cfg.upgradeChance, .25); assert.equal(cfg.mythicChance, .01);
 assert.deepEqual(cfg.thresholds, [1, 2, 5, 10]);
-assert.equal(legendIds.length, 17, 'La liste réelle des légendes du catalogue est utilisée');
+assert.equal(legendIds.length, 16, 'La liste réelle des légendes du catalogue est utilisée');
 
 // ---- Un seul tirage par clic, trois issues exclusives ----
 assert.equal(Core.outcomeFor(0, 0, cfg), 'mythic');
@@ -230,6 +230,26 @@ assert.equal(shop.E.StarProfile.buy(), true);
 assert.equal(shop.E.StarProfile.buy(), false, 'Pas assez de poussières');
 assert.deepEqual([shop.save().neutral, shop.E.StarProfile.snapshot().count], [20, 2]);
 
+const [firstPurchase, secondPurchase] = legendIds.filter(id => !starters.includes(id));
+const legendShop = loadGame(new Map([['eredita-player-v5', JSON.stringify({
+  neutral: 1000, banks: [500, 500, 500, 500], destinyStars: { count: 4 }
+})]]));
+assert.equal(legendShop.E.StarProfile.buyLegend(starters[0]), false);
+assert.equal(legendShop.E.StarProfile.buyLegend('legende-inconnue'), false);
+assert.equal(legendShop.E.StarProfile.buyLegend(firstPurchase), true);
+assert.equal(legendShop.E.StarProfile.buyLegend(firstPurchase), false, 'Un livre déjà obtenu ne peut pas être acheté de nouveau');
+assert.equal(legendShop.save().neutral, 500);
+assert.equal(legendShop.E.StarProfile.buyLegend(secondPurchase), true, 'Le solde exact suffit');
+const reloadedShop = loadGame(legendShop.storage);
+assert.equal(reloadedShop.save().neutral, 0);
+assert.deepEqual(reloadedShop.save().banks, [500, 500, 500, 500]);
+assert.equal(reloadedShop.save().destinyStars.count, 4);
+assert.equal(reloadedShop.E.StarProfile.legendStatus(firstPurchase).level, 1);
+assert.ok(reloadedShop.E.LegendLevels.collectionEntries().some(([id, copies]) => id === secondPurchase && copies === 1));
+const insufficient = loadGame(new Map([['eredita-player-v5', JSON.stringify({ neutral: 499, banks: [500, 0, 0, 0] })]]));
+assert.equal(insufficient.E.StarProfile.buyLegend(firstPurchase), false);
+assert.deepEqual(insufficient.save(), { neutral: 499, banks: [500, 0, 0, 0] });
+
 const L = game.E.LegendLevels;
 assert.deepEqual([0, 1, 2, 4, 5, 9, 10, 15].map(L.levelOf), [0, 1, 2, 2, 3, 3, 4, 4]);
 assert.deepEqual([0, 1, 2, 3, 4].map(L.bonusFor), [0, 0, .1, .2, .3]);
@@ -239,10 +259,10 @@ assert.deepEqual([orcu4.orcuHp, orcu4.orcuDamage, orcu4.orcuSpeed], [260, 39, ba
 const fullettu3 = L.powers(base, 'u-fullettu', 1.2);
 assert.deepEqual([fullettu3.fullettuCount, fullettu3.fullettuHp, fullettu3.fullettuGatherInterval], [6, 24, base.fullettuGatherInterval]);
 assert.equal(L.powers(base, 'a-fata', 1.1).fataFishingSpeed, 1.275, 'Fata : seul le bonus de pêche grandit');
-assert.equal(L.powers(base, 'i-lacrimenti', 1.3).lacramantiHpPerDeath, 2.6);
+assert.equal(L.powers(base, 'i-lacrimenti', 1.3).lacramantiFogDuration, 78, 'I Lacramanti : le brouillard dure plus longtemps');
 assert.equal(L.powers(base, 'l-orcu', 1), base, 'Niveau 1 : valeurs de base');
 assert.equal(L.powers(base, 'a-mumma', 1.3), base, 'Sans chiffre à renforcer : valeurs de base');
-assert.deepEqual(Object.keys(game.E.Config.legendLevels.scaledParameters).length, 15);
+assert.deepEqual(Object.keys(game.E.Config.legendLevels.scaledParameters).length, 13);
 for (const [id, keys] of Object.entries(game.E.Config.legendLevels.scaledParameters)) {
   assert.ok(game.E.Mythology.get(id), id);
   for (const key of Object.keys(keys)) assert.ok(Number.isFinite(base[key]), `${id} : ${key}`);

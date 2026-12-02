@@ -91,8 +91,8 @@ test('membership, owner, epoch and single use are validated; future selections n
   assert.equal(a.view('red').selections.length, 1); assert.equal(a.view('red').selections[0].status, 'awaiting-activation');
   assert.equal(JSON.stringify(a.view('blue').pending), blueBefore);
   assert.equal(E.MythologyEffects.apply, undefined); assert.equal(state.players, undefined);
-  const external = a.view('blue'); external.pending.legendIds[0] = 'u-stregu';
-  assert.notEqual(a.view('blue').pending.legendIds[0], 'u-stregu', 'Views are detached from authority records');
+  const external = a.view('blue'); external.pending.legendIds[0] = 'u-magu';
+  assert.notEqual(a.view('blue').pending.legendIds[0], 'u-magu', 'Views are detached from authority records');
 });
 test('end, clock rewind, restart and old requests do not generate or reuse offers', () => {
   const { authority: a, state } = fixture(); a.sync(state); choose(a, 'red');
@@ -111,7 +111,7 @@ test('end, clock rewind, restart and old requests do not generate or reuse offer
 });
 test('only configured legends are eligible; explicit development mode safely includes unknown powers', () => {
   const { E, state } = fixture();
-  const configured = E.Mythology.all.filter(E.MythologyMatch.activatable); assert.equal(configured.length, 17);
+  const configured = E.Mythology.all.filter(E.MythologyMatch.activatable); assert.equal(configured.length, 16);
   for (let seed = 0; seed < 50; seed++) {
     const a = E.MythologyMatch.createAuthority({ random: () => seed / 50, log() {} }); a.sync(state);
     for (const id of ['red', 'blue']) for (const legendId of a.view(id).pending.legendIds) assert.ok(configured.some(l => l.id === legendId));
@@ -220,15 +220,15 @@ test('unlimited draws refill immediately and copies of the same legend can be ac
 test('the crystal only offers the legends of each player collection (designer decision of 29 November 2026)', () => {
   const { authority: a, state } = fixture();
   // Rouge possède deux légendes ; Bleu (IA ou ancienne version) n’a pas de collection : tout le catalogue.
-  const players = { red: { legendPool: ['l-orcu', 'u-stregu'] }, blue: {} };
+  const players = { red: { legendPool: ['l-orcu', 'u-magu'] }, blue: {} };
   a.sync({ ...state, players });
-  assert.deepEqual([...a.view('red').pending.legendIds].sort(), ['l-orcu', 'u-stregu']);
+  assert.deepEqual([...a.view('red').pending.legendIds].sort(), ['l-orcu', 'u-magu']);
   assert.equal(a.view('blue').pending.legendIds.length, 2);
   assert.equal(choose(a, 'red', { legendId: 'l-orcu' }).accepted, true);
   // Après le choix, la réserve de Rouge ne contient plus que la légende restante de sa collection.
   a.sync({ ...state, players, elapsed: 120 });
-  assert.deepEqual([...a.view('red').pending.legendIds], ['u-stregu']);
-  assert.equal(choose(a, 'red', { legendId: 'u-stregu' }).accepted, true);
+  assert.deepEqual([...a.view('red').pending.legendIds], ['u-magu']);
+  assert.equal(choose(a, 'red', { legendId: 'u-magu' }).accepted, true);
   a.sync({ ...state, players, elapsed: 240 });
   assert.equal(a.view('red').pending, null, 'Collection épuisée : aucune proposition hors collection');
 });

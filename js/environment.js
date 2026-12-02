@@ -261,6 +261,32 @@
       if ((burnedRegions.get(key) || false) === Boolean(burned)) return;
       burnedRegions.set(key, Boolean(burned)); applyBurned();
     }
+    // Lac d'A Fata : les instances du décor d'une région posées dans l'eau sont réduites à zéro (test en coordonnées
+    // de la tuile, unités de la scène), les autres retrouvent leur matrice d'origine.
+    const clearings = new Map();
+    function applyClearings() {
+      for (const [key, meshes] of vegetation?.regions || []) {
+        const clearing = clearings.get(key), region = field.regions.find((r) => `${r.owner}:${r.lane}` === key);
+        if (!region) continue;
+        for (const mesh of meshes) {
+          if (!clearing && !mesh.userData.cleared) continue;
+          const base = mesh.userData.baseMatrices ||= mesh.instanceMatrix.array.slice(), array = mesh.instanceMatrix.array;
+          let hidden = 0;
+          for (let i = 0; i < mesh.count; i++) {
+            const o = i * 16, inside = clearing?.test((base[o + 12] - region.cx) / k, (base[o + 14] - region.cz) / k);
+            for (let j = 0; j < 12; j++) array[o + j] = inside ? 0 : base[o + j];
+            if (inside) hidden++;
+          }
+          mesh.userData.cleared = hidden > 0; mesh.instanceMatrix.needsUpdate = true;
+        }
+      }
+    }
+    function setRegionClearing(owner, lane, clearing) {
+      const key = `${owner}:${lane}`;
+      if ((clearings.get(key)?.key || "") === (clearing?.key || "")) return;
+      if (clearing) clearings.set(key, clearing); else clearings.delete(key);
+      applyClearings();
+    }
     // Habillage d'une région : décor du paysage à la place de celui du modèle, mer du paysage sur le littoral.
     function regionDressing(owner, lane) {
       const region = field.regions.find((r) => r.owner === owner && r.lane === lane);
@@ -277,7 +303,7 @@
       const next = E.VegetationManager.create(THREE, { field, extent: lim, profile, models, light });
       if (retired) retired.vegetation.dispose();
       if (vegetation) { vegetation.group.visible = false; retired = { vegetation, frames: 2 }; }
-      vegetation = next; group.add(next.group); applyBurned();
+      vegetation = next; group.add(next.group); applyBurned(); applyClearings();
     }
 
     function update(time, view) {
@@ -296,7 +322,7 @@
 
     // Interface en coordonnées de scène ; `field` et `localExtent` restent en unités du paysage.
     const sceneExtent = { minX: lim.minX / k, maxX: lim.maxX / k, minZ: lim.minZ / k, maxZ: lim.maxZ / k };
-    return { group, field, extent: sceneExtent, localExtent: lim, presentationScale: k, update, dispose, setModels, setRegionBurned, regionDressing,
+    return { group, field, extent: sceneExtent, localExtent: lim, presentationScale: k, update, dispose, setModels, setRegionBurned, setRegionClearing, regionDressing,
       heightAt: (x, z) => field.heightAt(x * k, z * k) / k,
       get diagnostics() { return { chunks, triangles: triangles + (vegetation?.stats.triangles || 0), terrainTriangles: triangles, buildMs, vegetation: vegetation?.stats || null, seed: field.seed, quality: profile.label }; } };
   }

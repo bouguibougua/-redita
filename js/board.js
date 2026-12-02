@@ -185,7 +185,10 @@
     let offset, z;
     const locals = village.residents.filter(r => !r.unitId && !(r.hp <= 0));
     if (resident.mission === 'peche') {
-      const index = locals.filter(r => r.mission === 'peche').indexOf(resident), row = Math.floor(index / 7), column = index % 7;
+      const fishers = locals.filter(r => r.mission === 'peche'), index = fishers.indexOf(resident), row = Math.floor(index / 7), column = index % 7;
+      // Lac d'A Fata (hors Littoral, dont les pêcheurs restent face à la mer) : sur la rive, jamais dans l'eau.
+      const shore = village.biome !== 'littoral' && village.terrain?.lake && E.FataLake?.shoreSpots(state, village, fishers.length)[index];
+      if (shore) return E.FataLake.boardPoint(village, shore.x, shore.z);
       offset = -1.08 + column * .36; z = sign * (-c.regionCenter + (village.biome === 'littoral' ? .36 - row * .34 : .18 + row * .17));
     } else {
       const idle = locals.filter(r => !['agriculture', 'elevage', 'chasse', 'peche'].includes(r.mission));
@@ -234,7 +237,7 @@
     for (let i = 0; i < cfg().placementAttempts; i++) {
       const angle = start + i * cfg().sampleAngle, r = minRadius + Math.sqrt(Math.random()) * (maxRadius - minRadius);
       const p = point(state, c.x + Math.cos(angle) * r, c.z + Math.sin(angle) * r, center.lanePosition);
-      if (Math.abs(p.terrainOffset) <= cfg().columnHalfWidth && free(state, p, entity, all, true)) return p;
+      if (Math.abs(p.terrainOffset) <= cfg().columnHalfWidth && free(state, p, entity, all, true) && !E.FataLake?.wet(state, p, radius(entity))) return p;
     }
     return null; // Zone occupée : attendre une place, sans superposer les personnages.
   }
@@ -249,7 +252,15 @@
       let next = null;
       for (const turn of cfg().steeringAngles) {
         const a = angle + turn * preferred, x = from.x + Math.cos(a) * step, z = from.z + Math.sin(a) * step;
-        const p = bounded(state, body, point(state, x, z, body.lane)), w = world(state, p);
+        let p = bounded(state, body, point(state, x, z, body.lane));
+        // Lac d'A Fata : le pas qui entre dans l'eau glisse le long de la rive ; sans avancer, la direction est bouchée.
+        const shore = E.FataLake?.ashore(state, p, r);
+        if (shore) {
+          p = bounded(state, body, shore);
+          const q = world(state, p);
+          if (E.FataLake.wet(state, p, r - 1e-6) || Math.hypot(q.x - from.x, q.z - from.z) < step * .3) continue;
+        }
+        const w = world(state, p);
         // Test du segment entier : aucun passage à travers un corps, même avec un grand delta.
         if (all.every(other => {
           const q = world(state, other.point), dx = w.x - from.x, dz = w.z - from.z, length = dx * dx + dz * dz;
@@ -292,17 +303,23 @@
       }
       if (!changed) break;
     }
+    if (!E.FataLake) return;
+    for (const body of all) {
+      const shore = E.FataLake.ashore(state, body.point, body.radius);
+      if (shore) write(body, bounded(state, body, shore));
+    }
   }
   function spawn(state, unit) {
     const all=bodies(state), original={position:unit.position,lanePosition:unit.lanePosition,terrainOffset:unit.terrainOffset||0};
-    if(!free(state,original,unit,all)) {
+    const open=p=>free(state,p,unit,all)&&!E.FataLake?.wet(state,p,radius(unit));
+    if(!open(original)) {
       const step=(radius(unit)*2+cfg().gap)/width(state);
       let found=null;
       for(let row=0;row<cfg().placementAttempts&&!found;row++) {
         for(let i=0;i*step<=cfg().columnHalfWidth&&!found;i++)for(const side of i?[1,-1]:[1]) {
           const p={...original,terrainOffset:side*i*step,
             position:original.position+(unit.ownerId==='red'?1:-1)*row*step/E.Config.boardProjection.positionScale};
-          if(free(state,p,unit,all)) {found=p;break;}
+          if(open(p)) {found=p;break;}
         }
       }
       if(found) {unit.position=found.position;unit.terrainOffset=found.terrainOffset;}

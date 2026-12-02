@@ -1,6 +1,6 @@
 # Prompts — illustrations et modèles 3D des légendes
 
-Pour les 20 légendes de la liste officielle (5 par catégorie) et l’événement U Serponchju (30 novembre 2026).
+Rédigé le 30 novembre 2026 pour la liste de 20 légendes de l’époque ; la liste officielle compte 16 légendes depuis le 2 décembre 2026 (voir « État actuel »).
 Les prompts sont en anglais, la langue que les générateurs comprennent le mieux. Seules les capacités restent à définir : ces prompts décrivent l’apparence.
 
 ## Mode d’emploi
@@ -26,29 +26,32 @@ Variante plus fiable : coller d’abord le prompt 3D dans le générateur d’im
 
 ## État actuel
 
+**Mise à jour du 2 décembre 2026 (revue avec l’enseignant).** La liste officielle compte désormais 16 légendes, quatre par
+catégorie. U Stregu et A Stregha Bianca sont archivées (`archives/legendes-archivees.js`) ; La Roche au Moine et
+U Cristu Neru ne sont plus prévues. Leurs prompts restent plus bas, pour mémoire. Le Serponchju a son modèle
+(`assets/models/serponchju.glb`, fourni par le concepteur).
+
 | Catégorie | Légende | Illustration | Modèle 3D |
 |---|---|---|---|
 | Attaque | Lion de Roccapina | oui (image tirée de la vidéo fournie) | `lion-roccapina.glb` |
 | Attaque | U Surpatore | oui | `surpatore_vampire.glb` |
 | Attaque | U Lupu Mannaru | oui | `lupu_mannaru.glb` |
-| Attaque | I Lacramanti | oui | à faire |
 | Attaque | A Squadra d’Arozza | oui | à faire |
 | Défense | U Mazzeru | oui | `mazzeru.glb` |
 | Défense | L’Orcu | oui | `orcu.glb` |
 | Défense | A Mumma | oui | à faire |
-| Défense | La Roche au Moine | non (nouvelle) | à faire |
-| Défense | U Cristu Neru | non (nouvelle) | à faire |
+| Défense | I Lacramanti | oui | pas nécessaire (brouillard, aucune figurine) |
 | Enchantement | A Stregha | oui | à faire |
 | Enchantement | U Diavule | oui | `diavule.glb` |
-| Enchantement | A Stregha Bianca | oui | à faire |
 | Enchantement | Œil de Sainte-Lucie | oui | à faire |
-| Enchantement | Signadori | non (nouvelle) | à faire |
-| Ressources et utilitaire | U Stregu | oui | à faire |
+| Enchantement | A Signadora | oui (`i-signadori.webp`, fournie par le concepteur) | pas nécessaire (purification, aucune figurine) |
 | Ressources et utilitaire | A Fata | oui | à faire |
 | Ressources et utilitaire | U Magu | oui | à faire |
 | Ressources et utilitaire | U Fullettu | oui | `fullettu.glb` |
 | Ressources et utilitaire | Anima in pena | oui | à faire |
-| Événement mythologique | U Serponchju | non (nouveau) | à faire |
+| Événement mythologique | U Serponchju | non | `serponchju.glb` |
+| Archivée | U Stregu | oui | — |
+| Archivée | A Stregha Bianca | oui | — |
 
 Il manque 4 illustrations et 14 modèles 3D.
 

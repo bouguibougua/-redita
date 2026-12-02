@@ -110,16 +110,16 @@ async function run() {
 
     // Missing art remains a presentation-only state; simulate an incomplete future entry.
     await page.evaluate(`window.completeCatalog=Eredita.Mythology;Eredita.Mythology={...completeCatalog,
-      getIllustration:(id,side)=>['u-stregu','a-fata'].includes(id)?{image:null,missing:true,mirrored:false}:completeCatalog.getIllustration(id,side)};`);
+      getIllustration:(id,side)=>['u-magu','a-fata'].includes(id)?{image:null,missing:true,mirrored:false}:completeCatalog.getIllustration(id,side)};`);
     await page.evaluate(`(() => {
       const select=(side,id)=>{const el=document.querySelector('.mythology-crystal-selectors [data-side='+side+']');el.value=id;el.dispatchEvent(new Event('change'));};
-      select('left','u-stregu');select('right','a-fata');
+      select('left','u-magu');select('right','a-fata');
     })()`);
     assert.equal(await page.evaluate(`${crystal}.diagnostics.started`), false);
     await page.click('.mythology-crystal-stage'); await page.evaluate(`${crystal}.seek(4.4)`);
     assert.equal(await page.evaluate("document.querySelectorAll('.mythology-missing').length"), 2);
     assert.match(await page.evaluate("document.querySelector('.mythology-crystal-notices').textContent"), /secondaire non renseignée/);
-    await page.click(left); assert.equal(await page.evaluate(`${preview}.selection.legendId`), 'u-stregu');
+    await page.click(left); assert.equal(await page.evaluate(`${preview}.selection.legendId`), 'u-magu');
     await screenshot(page, '05-pouvoirs-non-configures');
     await page.evaluate(`window.originalMythology=Eredita.Mythology;
       Eredita.Mythology={...originalMythology,getCrystalPalette:(left,right)=>{

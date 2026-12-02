@@ -7,9 +7,14 @@ const crypto = require("node:crypto");
 const { gzipSync } = require("node:zlib");
 const { EventEmitter } = require("node:events");
 const mythology = require('./server-mythology');
+const { accountRoutes } = require("./server-accounts");
 
 const port = Number(process.env.PORT) || 8765;
 const root = __dirname;
+const accountData = process.env.EREDITA_DATA_DIR;
+const accountDirectory = path.resolve(accountData || path.join(root, ".eredita-data"));
+const publicAccountDirectory = ["assets", "css", "js"].includes(path.relative(root, accountDirectory).split(path.sep)[0]);
+const accounts = accountRoutes(publicAccountDirectory || (process.env.RENDER === "true" && !accountData) ? null : accountDirectory);
 const rooms = new Map();
 const mimeTypes = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -141,7 +146,10 @@ function roomCode() {
 }
 
 const server = http.createServer((request, response) => {
-  const url = new URL(request.url, `http://${request.headers.host}`);
+  let url;
+  try { url = new URL(request.url, "http://localhost"); }
+  catch { response.writeHead(400).end("Adresse invalide"); return; }
+  if (url.pathname.startsWith("/api/player/")) return accounts(request, response, url.pathname.slice("/api/player/".length));
   let relative;
   try { relative = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname); }
   catch (_) { response.writeHead(400).end("Adresse invalide"); return; }

@@ -78,11 +78,7 @@ test('pause/preparation freeze arrows, effects and growth; dead targets are not 
  t.hp=0;E.Combat.settleDeaths(s);const other=add();tick(E,s,30);assert.equal(other.hp,100);assert.equal(s.badOmen.projectiles.length,0);assert.equal(m.visualAttackSequence,1);
 });
 
-test('Bianca prevents execution rewards while protection is active, then marked death pays once',()=>{
- const{E,s,cast,add}=fixture(),m=cast('u-mazzeru'),target=add();s.players.blue.mythologyProtectionUntil=60;
- E.BadOmen.applyMark(s,E.BadOmen.characters(s).find(t=>t.entity===target),m);target.hp=15;E.Combat.settleDeaths(s);assert.equal(target.hp,100);assert.equal(m.maxHp,45);assert.equal(m.hp,45);assert.ok(target.badOmen);
- s.elapsed=60;target.hp=15;E.Combat.settleDeaths(s);assert.equal(m.maxHp,60);assert.equal(m.hp,60);assert.ok(!s.units.includes(target));
-});
+
 test('local resident death by another cause grants max HP; unmarked deaths and dead Mazzeri gain nothing',()=>{
  const{E,s,cast,add}=fixture(),m=cast('u-mazzeru'),dead=cast('u-mazzeru','red',1);dead.hp=0;E.Combat.settleDeaths(s);
  const v=s.players.blue.villages[0],r=E.Economy.addResident(v,s);E.BadOmen.applyMark(s,E.BadOmen.characters(s).find(t=>t.entity===r),m);E.Economy.removeResident(s,'blue',0,r.id);assert.equal(m.maxHp,60);assert.equal(dead.maxHp,45);

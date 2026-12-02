@@ -20,11 +20,11 @@
   // Aucun lien avec le catalogue historique de cartes ; miroir uniquement sur l’art.
   // Position horizontale du visage (ou du sujet principal), en pourcentage de l’image.
   const portraitFocus = {
-    'a-fata': 60, 'a-mumma': 58, 'a-stregha': 57, 'a-stregha-bianca': 54,
-    'anima-in-pena': 59, 'i-lacrimenti': 61, 'l-orcu': 60, 'lion-roccapina': 52,
+    'a-fata': 60, 'a-mumma': 58, 'a-stregha': 57,
+    'anima-in-pena': 59, 'i-lacrimenti': 61, 'i-signadori': 52, 'l-orcu': 60, 'lion-roccapina': 52,
     'oeil-sainte-lucie': 50, 'squadra-arozza': 53, 'u-diavulu': 56,
     'u-fullettu': 50, 'u-lupu-mannaru': 62, 'u-magu': 54, 'u-mazzeru': 59,
-    'u-stregu': 54, 'u-surpatore': 58
+    'u-surpatore': 58
   };
   const art = id => ({ src: `assets/mythology/${id}.webp`, kind: 'illustration', width: id === 'lion-roccapina' ? 1280 : 1536, height: id === 'lion-roccapina' ? 720 : 1024,
     crop: { x: 0, y: 0, width: 1, height: 1 }, focusX: portraitFocus[id] ?? 50 });
@@ -70,22 +70,10 @@
         'A Strega jette une malédiction sur la région ennemie que vous désignez. Pendant deux minutes, son rendement est divisé par deux, freinant les récoltes et la production locale.',
         'Choisissez la région adverse dont vous voulez affaiblir l’économie. Seule cette région est touchée ; à la fin de la malédiction, son rendement revient à la normale.'
       ] }),
-    entry('u-stregu', 'U Stregu', 'ressource-utilitaire',
-      'Bénit une région alliée pendant 2 minutes : son rendement est doublé.',
-      { durationSeconds: param('streguDuration'), productionMultiplier: param('streguMultiplier') }, '#3a9fea',
-      { targetMode: 'allied-region', lore: { subtitle: "Le sorcier corse", paragraphs: [
-          "U Stregu est le pendant masculin de A Stregha. Le terme désigne un homme associé à la sorcellerie et aux pratiques magiques.",
-          "Dans l'imaginaire populaire, il peut être considéré comme une personne possédant des connaissances ou des capacités dépassant celles des autres habitants. Selon les contextes, ces facultés peuvent être perçues comme dangereuses, mystérieuses ou simplement inhabituelles.",
-          "Il faut néanmoins éviter de présenter U Stregu comme un magicien utilisant systématiquement des sorts offensifs : cette représentation relève surtout de la fantasy contemporaine.",
-          "Les frontières entre les termes stregu, strigonu, magu et certaines désignations du Mazzeru ne sont pas toujours nettes dans les traditions corses."
-        ] },
-        menuDescription: [
-        'U Stregu bénit une région de votre territoire. Son rendement est multiplié par deux pendant deux minutes : les habitants qui y travaillent profitent de cette production renforcée.',
-        'Cliquez sur la région alliée à soutenir. La bénédiction est locale et temporaire ; elle ne double pas les caractéristiques de combat de vos habitants.'
-      ] }),
     entry('a-fata', 'A Fata', 'ressource-utilitaire',
-      'Place une rivière dans la région choisie et augmente sa vitesse de pêche de 25 %.',
-      { fishingSpeedMultiplier: param('fataFishingSpeed') }, '#e7b755', { targetMode: 'any-region', lore: { subtitle: "La fée corse", paragraphs: [
+      'Fait apparaître un lac dans une de vos régions : la pêche y devient possible, 25 % plus rapide.',
+      { fishingSpeedMultiplier: param('fataFishingSpeed') }, '#e7b755', { targetMode: 'allied-region',
+        source: { document: 'GAME_DESIGN.md', section: 42, decision: 'fata-lake-2026-12-02' }, lore: { subtitle: "La fée corse", paragraphs: [
           "A Fata est une créature surnaturelle occupant une place importante dans les contes traditionnels corses.",
           "Les fées sont souvent associées aux sources, aux paysages naturels et aux savoirs mystérieux. Elles possèdent des connaissances auxquelles les êtres humains n'ont normalement pas accès.",
           "Certaines fées apparaissent sous les traits de femmes d'une beauté extraordinaire. Elles peuvent guider les hommes, leur transmettre des secrets ou leur accorder des bienfaits. Toutefois, leur générosité dépend parfois du respect de certaines conditions ou promesses.",
@@ -93,10 +81,10 @@
           "Dans certains récits, les fées peuvent aussi décider du destin des hommes. Elles ne sont donc pas systématiquement bienveillantes."
         ] },
         menuDescription: [
-        'A Fata fait apparaître une rivière dans la région que vous choisissez. Dans cette même région, la vitesse de pêche augmente de 25 %.',
-        'La rivière transforme les possibilités du terrain. Le bonus concerne la pêche : il ne remplace pas l’affectation des habitants à leur tâche et n’accélère pas les autres productions.'
+        'A Fata fait apparaître un lac dans la région que vous choisissez, toujours chez vous, jamais chez l’adversaire : entre les champs et la frontière, ou sur le Littoral entre l’enceinte et les champs.',
+        'Le lac permet la pêche dans cette région et la rend 25 % plus rapide. Glissez un habitant sur le lac pour en faire un pêcheur : il s’installe sur la rive. Habitants et troupes en font le tour. Le bonus ne remplace pas l’affectation des habitants à leur tâche et n’accélère pas les autres productions.'
       ] }),
-    entry('anima-in-pena', 'Anima in Pena', 'defense',
+    entry('anima-in-pena', 'Anima in Pena', 'ressource-utilitaire',
       'Invoque une âme par mort allié de la colonne. Chaque âme a 1 PV et 1 dégât/s ; elle peut recevoir des tâches, mais aucun métier.',
       { hp: param('animaHp'), dps: param('animaDps'), professionsAllowed: false }, '#51cda6', { targetMode: 'allied-region', shortDescription: 'Une âme par mort allié de la colonne · 1 PV, 1 dégât/s · tâches autorisées.', lore: { subtitle: "L'âme en peine", paragraphs: [
           "L'Anima in Pena, également appelée Anima Persa, représente l'âme d'une personne décédée qui ne parvient pas à rejoindre définitivement l'au-delà.",
@@ -111,8 +99,8 @@
         'Vous pouvez leur confier des tâches, mais aucun métier. Ce sont de nouvelles invocations : elles ne font pas revenir les habitants disparus avec leur ancien équipement.'
       ] }),
     entry('l-orcu', "L’Orcu", 'defense',
-      'Invoque L’Orcu dans la région choisie : 200 PV, 30 dégâts et un déplacement extrêmement lent.',
-      { hp: param('orcuHp'), damage: param('orcuDamage'), speed: param('orcuSpeed') }, '#c99554', { aliases: ["L'Orcu"], targetMode: 'any-region',
+      'Invoque L’Orcu dans l’une de vos régions : 200 PV, 30 dégâts et un déplacement extrêmement lent.',
+      { hp: param('orcuHp'), damage: param('orcuDamage'), speed: param('orcuSpeed') }, '#c99554', { aliases: ["L'Orcu"], targetMode: 'allied-region',
         motion: { src: 'assets/mythology/l-orcu-motion.mp4', type: 'video/mp4', width: 1280, height: 720, frameRate: 24 },
         shortDescription: '200 PV · 30 dégâts · déplacement extrêmement lent.', lore: { subtitle: "L'ogre corse", paragraphs: [
           "L'Orcu est une créature ancienne du folklore corse, dont les caractéristiques sont plus complexes que celles d'un simple ogre.",
@@ -122,13 +110,13 @@
           "L'Orcu représente ainsi une puissance ancienne, capable de transmettre des connaissances, mais aussi de punir les hommes qui le provoquent."
         ] },
         menuDescription: [
-        'L’Orcu entre sur le terrain dans la région que vous désignez. Cette créature dispose de 200 PV et inflige 30 dégâts, mais se déplace extrêmement lentement.',
-        'Le choix de son point d’apparition est donc essentiel : sa puissance s’accompagne d’un long trajet s’il est invoqué loin des combats. Cliquez sur une région pour y placer l’invocation.'
+        'L’Orcu entre sur le terrain dans la région de votre camp que vous désignez. Cette créature dispose de 200 PV et inflige 30 dégâts, mais se déplace extrêmement lentement.',
+        'Le choix de son point d’apparition est donc essentiel : sa puissance s’accompagne d’un long trajet s’il est invoqué loin des combats. Cliquez sur l’une de vos régions pour y placer l’invocation ; il ne peut pas apparaître chez l’adversaire.'
       ] }),
     entry('lion-roccapina', 'Le Lion de Roccapina', 'attaque',
       'Invoque le Lion de Roccapina : 145 PV et 25 dégâts par coup. Regroupe vos guerriers, ravageurs et archers déployés dans sa colonne, sans changer leur avancement.',
       { hp: param('roccapinaHp'), damage: param('roccapinaDamage'), speed: param('roccapinaSpeed') }, '#d9ad48',
-      { aliases: ['Lion de Roccapina', 'Lion de Rocapina'], targetMode: 'any-region',
+      { aliases: ['Lion de Roccapina', 'Lion de Rocapina'], targetMode: 'allied-region',
         source: { document: 'GAME_DESIGN.md', section: 73, decision: 'roccapina-2026-11-12' },
         motion: { src: 'assets/mythology/lion-roccapina-motion.mp4', type: 'video/mp4', width: 1280, height: 720, frameRate: 24 },
         shortDescription: '145 PV · 25 dégâts par coup · Regroupe vos troupes dans sa colonne.',
@@ -139,7 +127,7 @@
           'On raconte que son rugissement résonne les nuits de pleine lune. Le Lion de Roccapina veille depuis sur les amours impossibles.'
         ] },
         menuDescription: [
-          'Placez le Lion dans une région : cette invocation possède 145 PV et inflige 25 dégâts par coup.',
+          'Placez le Lion dans l’une de vos régions (jamais chez l’adversaire) : cette invocation possède 145 PV et inflige 25 dégâts par coup.',
           'À son arrivée, vos guerriers, ravageurs et archers déjà déployés sont téléportés dans sa colonne, à la même position d’avancement. Ils conservent leurs blessures, leur équipement, leurs ordres et leur village d’origine. Les ennemis, travailleurs et autres invocations ne sont pas regroupés.'
         ] }),
     entry('u-magu', 'U Magu', 'ressource-utilitaire',
@@ -195,23 +183,7 @@
           "D'autres traditions associent le Diable aux trésors cachés, aux dolmens et aux lieux considérés comme dangereux ou sacrés."
         ] },
         displayDescription: 'Anéantit le village de votre adversaire.' }),
-    entry('a-stregha-bianca', 'A Strega Bianca', 'enchantement',
-      'Pendant la prochaine minute, chaque humain allié qui devrait mourir revient au début de son terrain, en pleine vie, avec sa tâche et son équipement. Sans effet sur les légendes.',
-      { durationSeconds: param('biancaDuration'), legendsAllowed: false, restoreTask: true, restoreEquipment: true }, '#e2e7f0',
-      { aliases: ['A Stregha Bianca'], secondary: '#d8ba69',
-        motion: { src: 'assets/mythology/a-stregha-bianca-motion.mp4', type: 'video/mp4', width: 1024, height: 586, frameRate: 30 },
-        shortDescription: 'Pendant 1 minute, vos humains échappent à la mort et reviennent en pleine vie.', lore: { subtitle: "La Dame blanche", paragraphs: [
-          "A Stregha Bianca est une apparition féminine surnaturelle connue dans certaines traditions de Corse-du-Sud.",
-          "La légende est notamment associée à la région du Taravu et aux environs de Cauro, où des récits de veillées évoquaient une mystérieuse femme blanche apparaissant aux voyageurs pendant la nuit.",
-          "Cette apparition pouvait être interprétée de différentes manières. Elle pouvait effrayer les personnes qui la rencontraient, mais également intervenir pour leur éviter un danger mortel.",
-          "La Stregha Bianca possède donc un caractère ambigu : elle n'est pas nécessairement malveillante et peut parfois jouer le rôle d'une protectrice.",
-          "Elle se rapproche des nombreuses traditions européennes concernant les Dames blanches, apparitions associées à la mort, aux avertissements et aux lieux isolés."
-        ] },
-        menuDescription: [
-        'Pendant la minute qui suit l’activation, chaque humain allié qui devrait mourir est ramené au début de son terrain en pleine vie. Il conserve son équipement et sa tâche ; une lueur verte et dorée accompagne la protection.',
-        'Le sort protège uniquement des morts à venir : il ne ressuscite pas les habitants déjà disparus et ne s’applique pas aux légendes. Cliquez sur le terrain pour protéger vos humains.'
-      ] }),
-    entry('squadra-arozza', "A Squadra d’Arozza", 'defense',
+    entry('squadra-arozza', "A Squadra d’Arozza", 'attaque',
       'Ressuscite tous les habitants alliés morts durant la dernière minute.',
       { resurrectionWindowSeconds: param('resurrectionWindow') }, '#4cb4ca', { aliases: ["a-squadra-d-arozza", "A Squadra d'Arozza"], lore: { subtitle: "La procession des morts", paragraphs: [
           "A Squadra d'Arozza est une procession surnaturelle composée de morts, d'esprits et parfois de personnes dont l'esprit participe au cortège pendant leur sommeil.",
@@ -237,21 +209,20 @@
         'A Mumma contraint les ennemis présents dans vos territoires à faire demi-tour et à repartir vers leur propre village. Tous les intrus concernés sont touchés au moment de l’activation.',
         'Le pouvoir couvre l’ensemble de vos terres : il suffit de cliquer sur le terrain. Les ennemis qui se trouvent encore dans leurs territoires ne sont pas concernés par ce repli.'
       ] }),
-    entry('i-lacrimenti', 'I Lacramanti', 'attaque',
-      'Renforce les humains alliés de la colonne de +2 PV et +1 dégât par mort allié sur cette colonne depuis le début de la partie. Sans effet sur les autres légendes.',
-      { hpPerDeath: param('lacramantiHpPerDeath'), damagePerDeath: param('lacramantiDamagePerDeath'), alliesOnly: true, humansOnly: true }, '#47c8b6',
-      { aliases: ['I Lacrimenti', 'I Lacramanti'], targetMode: 'column', shortDescription: 'Vos humains de la colonne : +2 PV, +1 dégât par mort allié depuis le début.', lore: { subtitle: "Les esprits du brouillard", paragraphs: [
-          "Les Lacramanti, également appelés Lagramanti, sont des esprits surnaturels associés aux brouillards, aux rivières et aux zones humides de Corse.",
-          "Selon la tradition, ils habitent près des fleuves, des lacs et des pozzi, ces zones humides caractéristiques des montagnes corses.",
-          "Lorsque le brouillard apparaît, ces esprits peuvent remonter vers les villages et s'attaquer aux personnes qu'ils rencontrent, notamment aux femmes et aux enfants.",
-          "Les récits racontent qu'ils peuvent saisir leurs victimes par les cheveux pour les entraîner jusqu'à leurs repaires, où ils se nourrissent de leur sang ou de leur énergie vitale.",
-          "Pour éviter ces créatures, les familles pouvaient empêcher les enfants de sortir pendant les journées de brouillard. Les femmes attachaient également leurs cheveux ou les dissimulaient sous un foulard.",
-          "Le fer était considéré comme une protection efficace contre les Lacramanti.",
-          "Cette légende témoigne de la manière dont les phénomènes naturels, comme les brouillards épais des montagnes, pouvaient être interprétés comme des manifestations surnaturelles."
+    entry('i-lacrimenti', 'I Lacramanti', 'defense',
+      'Fait tomber un brouillard sur tout votre camp pendant 1 minute : l’adversaire ne voit plus vos territoires.',
+      { durationSeconds: param('lacramantiFogDuration'), area: 'allied-territories' }, '#47c8b6',
+      { aliases: ['I Lacrimenti', 'I Lacramanti', 'I Lagramanti'], shortDescription: 'Brouillard sur tout votre camp · 1 min · l’adversaire ne voit plus vos territoires.',
+        source: { document: 'GAME_DESIGN.md', section: 62, decision: 'lacramanti-brouillard-2026-12-02' }, lore: { subtitle: "Les esprits du brouillard", paragraphs: [
+          "Dans les croyances populaires corses, I Lacramanti, également appelés I Lagramanti, sont de mystérieux esprits vampiriques étroitement liés à l'eau et au brouillard. Ils habiteraient les fleuves, les lacs et les pozzi, où ils demeurent dissimulés aux yeux des vivants.",
+          "Lorsque le brouillard envahit les vallées et recouvre les villages, ces entités surnaturelles quittent leur repaire pour partir à la recherche de leurs victimes. Dissimulées dans la brume, elles s'en prennent principalement aux enfants, dont elles absorbent le sang et l'énergie vitale. Leur présence représente une menace silencieuse pour les habitants qui s'aventurent à proximité des cours d'eau.",
+          "Associés au monde des morts et aux forces obscures de la nature, I Lacramanti peuvent également être liés aux processions funèbres surnaturelles, notamment à A Mumma.",
+          "Malgré leur nature redoutable, ces esprits possèdent une faiblesse : le fer. Dans les croyances traditionnelles, ce métal constitue une protection contre leurs attaques et permet aux vivants de se préserver de leur influence maléfique.",
+          "I Lacramanti incarnent ainsi les dangers mystérieux du brouillard et des profondeurs aquatiques, rappelant aux hommes que derrière le voile de la brume peuvent se cacher des forces qui échappent à leur compréhension."
         ] },
         menuDescription: [
-        'I Lacramanti puise sa force dans les pertes alliées de la colonne choisie, comptées depuis le début de la partie. Chaque mort allié y apporte un bonus de 2 PV et de 1 dégât à vos humains présents sur cette colonne.',
-        'Seuls vos humains reçoivent ce renfort : les ennemis et les autres légendes en sont exclus. Cliquez sur une région de la colonne à renforcer ; le bonus dépend des pertes qui y ont été enregistrées.'
+        'I Lacramanti font tomber le brouillard sur tous vos territoires pendant une minute. Pour l’adversaire, vos régions disparaissent sous la brume : il ne voit plus les habitants, les troupes et les animaux qui s’y trouvent, ni les statistiques de vos villages, même avec l’Œil de Sainte-Lucie.',
+        'Vous continuez à tout voir à travers une brume légère. Les troupes adverses entrées dans vos terres restent visibles pour leur camp, et vos troupes parties à l’attaque sortent du brouillard. Cliquez sur le terrain pour l’activer ; une Signadora adverse peut le dissiper.'
       ] }),
     entry('u-fullettu', 'U Fullettu', 'ressource-utilitaire',
       'Invoque cinq follets à des endroits aléatoires de vos territoires. Très rapides, ils ont 20 PV et 0 dégât ; ils récoltent les ressources ennemies et les déposent directement dans votre banque locale.',
@@ -279,6 +250,23 @@
         menuDescription: [
         'L’Œil de Sainte-Lucie révèle toutes les statistiques des villages ennemis : population, habitants disponibles, ressources, niveau et bâtiments. Les valeurs restent mises à jour jusqu’à la fin de la partie.',
         'L’or, les points de vie, les paliers d’équipement et les cristaux colorés des légendes en réserve sont déjà publics. Activez ce pouvoir pour dévoiler les autres informations du camp adverse, sans modifier sa gestion ni révéler les propositions encore en attente.'
+      ] }),
+    entry('i-signadori', 'A Signadora', 'enchantement',
+      'Éteint le feu d’U Diavule dans votre camp, quel que soit le lanceur. Retire aussi tous les enchantements adverses actifs contre vous.',
+      { target: 'effects-against-allied-camp' }, '#c98a3a',
+      { aliases: ['I Signadori', 'Signadori', 'Signadora'], secondary: '#f0d9a2',
+        shortDescription: 'Éteint le feu de votre camp et dissipe les enchantements adverses.',
+        source: { document: 'GAME_DESIGN.md', section: 62, decision: 'signadora-2026-12-02' }, lore: { subtitle: "La guérisseuse du mauvais œil", paragraphs: [
+          "A Signadora est la guérisseuse des villages corses. Elle soigne l'ochju, le mauvais œil : un mal invisible que l'on attribue au regard envieux, parfois involontaire, d'une autre personne, et qui se manifeste par des maux de tête, une grande fatigue ou une malchance tenace.",
+          "Pour savoir si quelqu'un en est atteint, elle laisse tomber quelques gouttes d'huile d'olive dans une assiette d'eau en récitant à voix basse une prière secrète et en traçant des signes de croix. Si l'huile s'étale ou dessine un œil, le mauvais œil est là ; elle recommence jusqu'à ce que les gouttes restent rondes.",
+          "Selon la tradition, la prière ne se transmet que la nuit de Noël, de la signadora à la personne qu'elle a choisie. Confiée à quelqu'un d'autre en dehors de ce moment, elle perdrait son pouvoir.",
+          "On raconte que la signadora ressent elle-même le mal qu'elle retire : pendant le rituel, elle bâille, ses yeux se mouillent ou la tête lui fait mal.",
+          "On parle d'u signadore pour un homme et, au pluriel, d'i signadori. Ce rituel, transmis de génération en génération, se pratique encore dans de nombreuses familles corses."
+        ] },
+        menuDescription: [
+        'A Signadora éteint le feu d’U Diavule sur toutes vos terres, même si vous avez lancé le Diable. Chaque camp peut éteindre son propre feu en jouant sa Signadora.',
+        'Elle dissipe aussi le brouillard adverse d’I Lacramanti, la malédiction d’A Strega sur vos régions, le regard de l’Œil de Sainte-Lucie adverse et les marques ennemies de Mauvais Présage sur vos personnages.',
+        'Cliquez sur le terrain pour l’activer quand votre camp brûle ou subit un enchantement adverse.'
       ] })
   ];
   E.Config.mythology = freeze({ schemaVersion: 1, categories, categoryLabels, entries,

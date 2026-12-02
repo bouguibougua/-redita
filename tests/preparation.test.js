@@ -165,7 +165,7 @@ remoteOrder(recallBlue.id,'chasse');assert.equal(recallBlue.pendingMission,'chas
 assert.equal(recallHost.snapshot.units.find(u=>u.id===recalledUnit.id).returningToVillage,true);
 const protectedRed=recallHost.state.players.red.villages[0].residents[0];remoteOrder(protectedRed.id,'attaque');assert.equal(protectedRed.mission,'disponible');
 assert.equal(recallHost.state.selectedVillage.playerId,'red','Le rappel réseau préserve la sélection de l’hôte');
-const manual=createGame();manual.start();const manualVillage=manual.state.players.red.villages[0];manualVillage.terrain={river:true};manualVillage.buildings.push({type:'artisanat',level:1},{type:'boucherie',level:1});
+const manual=createGame();manual.start();const manualVillage=manual.state.players.red.villages[0];manualVillage.terrain={lake:{x:.55,z:2.05,rx:.5,rz:.22,seed:1}};manualVillage.buildings.push({type:'artisanat',level:1},{type:'boucherie',level:1});
 manual.controller.assignAllResidents('chasse');manual.advance(3);manual.controller.releaseAllResidents();const manualResident=manualVillage.residents[1];
 manual.controller.assignResidentMission(manualResident.id,'peche');manual.advance(1);assert.equal(manualResident.mission,'peche','Un ordre manuel annule le retrait groupé en attente');
 console.log('Réaffectations : rappel réseau, snapshots, droits adverses et priorité de l’ordre individuel validés.');

@@ -124,6 +124,23 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     assert.equal(await p.evaluate('dragState.selectedVillage.lane'), 1, 'Le village visé devient le village sélectionné');
     await p.evaluate("Eredita.GameView.selectVillage('red',0)"); await delay(150);
 
+    // Serponchju (1er décembre 2026) : dans sa région → Chasse sur lui ; dans la région adverse → Archer, lui d’abord.
+    const spawnSerponchju = rolls => p.evaluate(`(()=>{const q=${JSON.stringify(rolls)};const a=Eredita.Serponchju.spawn(dragState,'fortune',()=>q.shift());a.rest=1e9;Eredita.UI.renderFrame(dragState);return a.id;})()`);
+    const residentTarget = id => p.evaluate(`(()=>{const r=dragState.players.red.villages[0].residents.find(r=>r.id==='red-0-habitant-${id}');const u=r&&dragState.units.find(u=>u.id===r.unitId);return {resident:r?.serponchjuTarget??null,pending:r?.pendingSerponchju??null,unit:u?.serponchjuTarget??null};})()`);
+    const ownSerp = await spawnSerponchju([0.1, 0.5, 0.2]), enemySerp = await spawnSerponchju([0.6, 0.5, 0.2]);
+    const serpCenter = id => center(`[data-serponchju="${id}"]`);
+    shown = await drag(4, await serpCenter(ownSerp), { release: false });
+    assert.equal(await p.evaluate(`document.querySelector('[data-serponchju="${ownSerp}"]').classList.contains('is-targeted')`), true, '2D : la cible est mise en évidence');
+    { const [x, y] = await serpCenter(ownSerp); await mouse('mouseReleased', x, y, 0); await delay(250); }
+    assert.deepEqual([shown.state, /Chasse · Serponchju/.test(shown.text)], ['allowed', true], `2D, Serponchju de sa région : ${shown.text}`);
+    assert.deepEqual(await residentTarget(4), { resident: ownSerp, pending: null, unit: null }, 'Le chasseur vise ce Serponchju');
+    shown = await drag(1, await serpCenter(enemySerp));
+    assert.deepEqual([shown.state, /Attaque en Archer · Serponchju/.test(shown.text), /Puis le village adverse/.test(shown.text)], ['allowed', true, true], `2D, Serponchju adverse : ${shown.text}`);
+    assert.deepEqual(await resident(1), { mission: 'attaque', profession: 'chasseur', deployed: true }, 'Guerrier → Archer');
+    assert.deepEqual(await residentTarget(1), { resident: null, pending: enemySerp, unit: null }, 'Cible gardée pendant son retour au village');
+    assert.ok(await p.evaluate("dragState.logs.some(line=>/attaque en Archer : le Serponchju, puis le village adverse/.test(line))"), 'Ordre noté dans le journal');
+    await p.evaluate("dragState.serponchjus.length=0;Eredita.UI.renderFrame(dragState)");
+
     // Plateau 3D : les mêmes règles à partir du point visé dans la scène.
     await p.evaluate("Eredita.Board3D.toggle()"); await p.waitFor("document.querySelector('#battlefield').classList.contains('three-mode')");
     await delay(1200);
@@ -155,10 +172,21 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
       assert.equal(await slotState(0, empty3d), 'livestock:vache', '3D : élevage installé');
     }
 
+    // 3D : un habitant lâché sur un Serponchju de la région adverse part en Archer.
+    const serp3d = await spawnSerponchju([0.6, 0.5, 0.2]);
+    await p.waitFor(`Eredita.Board3D.getXRContext().world.children.some(o=>o.name==='serponchju'&&o.userData.id===${serp3d})`);
+    await delay(300);
+    const serpSpot = await p.evaluate(`(()=>{const c=document.querySelector('#battlefield-3d canvas');const r=c.getBoundingClientRect();
+      for(let y=r.top+8;y<r.bottom;y+=8)for(let x=r.left+8;x<r.right;x+=8){if(document.elementFromPoint(x,y)!==c)continue;if(Eredita.Board3D.serponchjuAt(x,y)===${serp3d})return [x,y];}return null;})()`);
+    assert.ok(serpSpot, 'Serponchju visible sur le plateau 3D');
+    shown = await drag(5, serpSpot);
+    assert.match(shown.text, /Attaque en Archer · Serponchju/, `3D, Serponchju adverse : ${shown.text}`);
+    assert.deepEqual(await resident(5), { mission: 'attaque', profession: 'chasseur', deployed: true }, '3D : Ravageur → Archer');
+
     // L’ordre passe par les commandes existantes : il apparaît dans le journal de la partie.
     assert.ok(await p.evaluate("dragState.logs.some(line=>/Tacticien/.test(line))"), 'Transfert noté dans le journal');
     assert.deepEqual(p.errors, [], 'Aucune erreur JavaScript');
-    console.log('Glisser-déposer des habitants : champ, élevage, défense, chasse (refus puis Artisanat), champ adverse en Ravageur, camp adverse en Guerrier, retour au village, autre colonne refusée puis Tacticien et recharge, Échap, clic, cultures et élevages (pose, refus, autre village), plateau 2D et 3D validés.');
+    console.log('Glisser-déposer des habitants : champ, élevage, défense, chasse (refus puis Artisanat), champ adverse en Ravageur, camp adverse en Guerrier, retour au village, autre colonne refusée puis Tacticien et recharge, Échap, clic, cultures et élevages (pose, refus, autre village), Serponchju (Chasse ou Archer), plateau 2D et 3D validés.');
   } finally {
     if (browser) await browser.close(); await new Promise(resolve => site.server.close(resolve));
   }
