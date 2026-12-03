@@ -7,6 +7,7 @@
   let networkAccumulator = 0;
   let previousDesktopRender = 0;
   let pendingBulkTasks = [];
+  let guestLoadingId = null;
   const localViewMethods = new Set(["selectVillage", "selectResident"]);
   const guestCommands = new Set(["toggleBiome", "confirmBiomes", "placeCrop", "placeLivestock", "upgradeCrop", "removeSlot", "slaughter", "changeJob", "assignResidentMission", "transferResident", "huntSerponchju", "setCombatProfession", "assignAllResidents", "releaseResident", "releaseAllResidents", "build", "setProfession", "assignProfessionToAll", "setNextResidentMission", "setNextResidentProfession", "sell", "buyResident", "buyShopItem", "buyAnimal", "buyEquipment", "buySpecialAnimal", "orderAnimal", "slaughterSpecialAnimal", "upgrade", "deploy", "chooseRedirect", "concede"]);
 
@@ -60,6 +61,7 @@
       E.Audio?.play("game");
       if (state.preparationRemaining > 0) addLog(`Vous avez ${state.preparationRemaining} secondes pour préparer vos villages et attribuer les tâches.`);
       else addLog("La partie commence. Tous les villages sont debout.");
+      beginMatchLoading();
       E.UI.render(state);
     },
 
@@ -378,6 +380,7 @@
     },
 
     restart() {
+      E.LoadingScreen?.cancel();
       E.ShopTransactions?.resetPending();
       E.Audio?.play("menu");
       pendingBulkTasks = [];
@@ -388,6 +391,30 @@
       E.UI.render(state);
     }
   };
+
+  // Écran de chargement avant la partie (js/loading-screen.js, 2 décembre 2026) : la partie est lancée mais reste
+  // figée tant qu’il est affiché. En ligne, l’hôte attend aussi que Bleu ait fini (state.matchLoading, relayé à l’invité).
+  function beginMatchLoading() {
+    const host = E.Network.mode === "host";
+    state.matchLoading = host ? { id: `${Date.now()}`, red: false, blue: false } : null;
+    const shown = E.LoadingScreen?.beginMatch({ getState: () => state, mode: E.Network.mode,
+      peerReady: host ? () => Boolean(state.matchLoading?.blue) : null,
+      onLoaded: () => { if (state.matchLoading) { state.matchLoading.red = true; E.Network.sendState(state); } },
+      onEnd: () => { if (state.matchLoading) { state.matchLoading.done = true; E.Network.sendState(state); } } });
+    // Casque ou essais : l’hôte n’a pas d’écran, la partie avance déjà ; l’invité n’attend que son propre chargement.
+    if (!shown && state.matchLoading) Object.assign(state.matchLoading, { red: true, done: true });
+  }
+  function beginGuestLoading() {
+    const loading = state.matchLoading;
+    if (state.phase !== "running" || !loading?.id || loading.id === guestLoadingId) return;
+    guestLoadingId = loading.id;
+    const ready = () => E.Network.sendCommand("matchReady", ["blue"], viewState());
+    // L’invité lève son écran en même temps que l’hôte : quand les deux ont fini, ou quand l’hôte a levé le sien.
+    const peerReady = () => { const current = state.matchLoading;
+      return !current || current.id !== guestLoadingId || Boolean(current.done || (current.red && current.blue)); };
+    const shown = E.LoadingScreen?.beginMatch({ getState: () => state, mode: "guest", peerReady, onLoaded: ready });
+    if (!shown) ready();
+  }
 
   function buildingName(type) {
     return { bergerie: "une Bergerie", artisanat: "un Artisanat", boucherie: "une Boucherie" }[type] || "un bâtiment";
@@ -486,6 +513,12 @@
 
   function applyRemoteCommand(message) {
     if (!message || !Array.isArray(message.args)) return;
+    if (message.method === "matchReady") { // Bleu a fini de charger la partie
+      if (E.Network.mode === "host" && message.playerId === "blue" && state.matchLoading && !state.matchLoading.blue) {
+        state.matchLoading.blue = true; E.Network.sendState(state);
+      }
+      return;
+    }
     if (E.Network.mode !== "host" || !onlineAllowed(message.method, message.args || [], message.playerId, message.view)) return;
     const hostView = viewState();
     restoreView(message.view);
@@ -511,7 +544,9 @@
             if (!localViewMethods.has(method) && method !== "chooseRedirect" && state.selectedVillage?.playerId !== "red") return;
           }
           const result = executeCommand(target,method,args);
-          E.Tutorial?.afterAction(method, args, state);
+          // Le narrateur reprend une fois l’écran de chargement de la partie levé.
+          if (method === "start") E.LoadingScreen?.afterMatch(() => E.Tutorial?.afterAction(method, args, state));
+          else E.Tutorial?.afterAction(method, args, state);
           return result;
         }
         if (E.Network.mode === "solo") {
@@ -553,7 +588,7 @@
   function frame(timestamp) {
     const rawDelta = (timestamp - previousTimestamp) / 1000;
     previousTimestamp = timestamp;
-    if (state.phase === "running" && !state.paused) {
+    if (state.phase === "running" && !state.paused && !E.LoadingScreen?.holding) {
       if (E.Network.mode !== "guest") update(Math.min(rawDelta, E.Config.simulation.maxDelta));
     }
     claimSerponchjuStars();
@@ -582,6 +617,7 @@
 
   E.Network.init({
     onReady(session) {
+      E.LoadingScreen?.cancel(); guestLoadingId = null;
       E.ShopTransactions?.resetPending();
       pendingBulkTasks = [];
       state = E.Board.createState(session.mode === "tutorial" ? "classic" : session.format || E.Config.defaultFormat);
@@ -602,6 +638,7 @@
       const guestView = viewState();
       state = snapshot;
       restoreView(guestView);
+      beginGuestLoading();
       claimSerponchjuStars();
       E.Audio?.play(state.phase === "setup" ? "menu" : "game");
       E.Board3D?.update(state);

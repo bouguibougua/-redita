@@ -8,6 +8,8 @@
   // Chiffres du pouvoir pour le joueur qui l’invoque : renforcés selon le niveau de la légende dans sa collection
   // (js/legend-levels.js). Sans niveau (IA, tutoriel, module absent) : valeurs de base.
   const power = (state, playerId, legendId) => E.LegendLevels ? E.LegendLevels.powers(cfg(), legendId, E.LegendLevels.factor(state, playerId, legendId)) : cfg();
+  const fullettuCount = (state, playerId) => power(state, playerId, 'u-fullettu').fullettuCount;
+  const fullettuScale = .65;
   const humans = village => village.residents.filter(person => !person.isLegend);
   const isHuman = entity => !entity.isLegend && !entity.animalType && !['chien', 'sanglier'].includes(entity.role);
   const territory = position => position < E.Config.movement.columnLength / 2 ? 'red' : 'blue';
@@ -27,6 +29,15 @@
   const bindings = Object.freeze(Object.fromEntries(E.Mythology.all.map(legend => [legend.id,
     Object.freeze({ effectKey: legend.id, entryPoint: 'MythologyEffects.activate' })])));
   const getBinding = id => bindings[E.Mythology.get(id)?.id] || null;
+  function validFullettuTarget(target, playerId) {
+    return Boolean(target && typeof target === 'object' && !Array.isArray(target) &&
+      Object.keys(target).length === 5 && target.playerId === playerId &&
+      Number.isInteger(target.lane) && target.lane >= 0 && target.lane < E.Config.formats.classic.regions &&
+      Number.isFinite(target.position) && target.position >= 0 && target.position <= E.Config.movement.columnLength &&
+      territory(target.position) === playerId && Number.isFinite(target.terrainOffset) &&
+      Math.abs(target.terrainOffset) <= E.Config.characterAI.columnHalfWidth &&
+      Number.isInteger(target.step) && target.step >= 0);
+  }
   function targets(state, playerId, id) {
     const legend = E.Mythology.get(id), mode = legend?.gameplay.targetMode;
     if (!state?.players?.[playerId]) return [];
@@ -50,8 +61,19 @@
     let reason = !legend || !getBinding(id) || legend.implementation.status !== 'implemented' ? 'Pouvoir non configuré.' :
       state?.phase !== 'running' || !state.players?.[playerId] ? 'Partie inactive.' : state.paused ? 'Partie en pause.' : null;
     if (!reason && legend.id === 'a-fata' && target?.playerId === playerId && state.players[playerId].villages[target.lane]?.terrain?.lake) reason = 'Cette région a déjà un lac.';
-    if (!reason && (!target || typeof target !== 'object' || Array.isArray(target) || !targets(state, playerId, id).some(candidate =>
-      Object.keys(candidate).length === Object.keys(target).length && Object.entries(candidate).every(([key, value]) => target[key] === value)))) reason = 'Cible invalide.';
+    const precise = legend?.id === 'u-fullettu';
+    const region = precise ? { playerId: target?.playerId, lane: target?.lane } : target;
+    if (!reason && (!region || typeof region !== 'object' || Array.isArray(region) || !targets(state, playerId, id).some(candidate =>
+      Object.keys(candidate).length === Object.keys(region).length && Object.entries(candidate).every(([key, value]) => region[key] === value)))) reason = 'Cible invalide.';
+    if (!reason && precise) {
+      if (!validFullettuTarget(target, playerId) || target.step >= fullettuCount(state, playerId)) reason = 'Cliquez sur un point de votre terrain.';
+      else {
+        const point = { lanePosition: target.lane, position: target.position, terrainOffset: target.terrainOffset };
+        const follet = { mythologyScale: fullettuScale };
+        if (E.Transport.waterOwnerAt(state, target.lane, target.position) || E.FataLake?.wet(state, point, E.CharacterAI.radius(follet))) reason = 'Placez le follet sur la terre ferme.';
+        else if (!E.CharacterAI.free(state, point, follet)) reason = 'Ce point est occupé.';
+      }
+    }
     if (!reason && id === 'anima-in-pena' && deathCount(state, playerId, target.lane) === 0) reason = 'Aucun mort allié dans cette colonne.';
     if (!reason && id === 'squadra-arozza' && !eligibleDeaths(state, playerId).length) reason = 'Aucun habitant à ressusciter dans la dernière minute.';
     if (!reason && legend.id === 'i-signadori' && !enchantmentsAgainst(state, playerId).length) reason = 'Aucun effet à retirer dans votre camp.';
@@ -78,13 +100,16 @@
     if(resident.badOmen)unit.badOmen=resident.badOmen;
     unit.speed *= multiplier;
   }
-  function summon(state, playerId, lane, id, stats = {}, position = null) {
+  function summon(state, playerId, lane, id, stats = {}, position = null, exact = false) {
     const role = stats.role || 'habitant';
     const unit = E.Units.create(playerId, lane, role);
     if (!unit) throw new Error('Archétype d’invocation absent : ' + role);
     Object.assign(unit, stats, { isLegend: true, mythologyLegendId: id, maxHp: stats.hp ?? unit.maxHp,
       position: position ?? cfg().regionSpawnByOwner[playerId] });
-    state.units.push(unit); E.CharacterAI.spawn(state,unit); return unit;
+    state.units.push(unit);
+    if (exact) unit.formationOffset = unit.terrainOffset;
+    else E.CharacterAI.spawn(state,unit);
+    return unit;
   }
   function transformLupu(state, village, person) {
     village.residents = village.residents.filter(item => item !== person); village.population = humans(village).length;
@@ -281,19 +306,11 @@
       if (fresh) player.fogStartedAt = s.elapsed;
     },
     'i-signadori': (s, id) => cleanse(s, id),
-    'u-fullettu': (s, id) => {
-      const villages = s.players[id].villages.filter(v => !v.destroyed), p = power(s, id, 'u-fullettu');
-      for (let i = 0; i < p.fullettuCount; i++) {
-        const v = villages[Math.floor(Math.random() * villages.length)];
-        const half = E.Config.movement.columnLength / 2;
-        const coast = E.Config.maritime.waterRanges[id];
-        // Tirage sur la portion terrestre : une invocation ne doit pas naître dans l’eau.
-        const min = id === 'red' ? 0 : v.biome === 'littoral' ? coast.max : half;
-        const max = id === 'red' && v.biome === 'littoral' ? coast.min : id === 'red' ? half : E.Config.movement.columnLength;
-        const position = id === 'red' ? min + Math.random() * (max - min) : max - Math.random() * (max - min);
-        summon(s, id, v.lane, 'u-fullettu', { hp: p.fullettuHp, damage: p.fullettuDamage,
-          speed: p.fullettuSpeed, mythologyScale: .65, mythologyGatherTimer: 0 }, position);
-      }
+    'u-fullettu': (s, id, target) => {
+      const p = power(s, id, 'u-fullettu');
+      summon(s, id, target.lane, 'u-fullettu', { hp: p.fullettuHp, damage: p.fullettuDamage,
+        speed: p.fullettuSpeed, mythologyScale: fullettuScale, mythologyGatherTimer: 0,
+        terrainOffset: target.terrainOffset }, target.position, true);
     },
     'oeil-sainte-lucie': (s, id) => { s.players[id].revealEnemyStats = true; }
   };
@@ -302,10 +319,15 @@
     if (prior) return { ...prior };
     if (!request || typeof request.activationId !== 'string' || !request.activationId || request.epoch !== state.reinforcementEpoch) return { accepted: false, reason: 'stale-match' };
     const legend = E.Mythology.get(request.legendId), check = quote(state, request.playerId, legend?.id, request.target);
-    if (!check.allowed) return { accepted: false, reason: check.reason };
+    if (!check.allowed) {
+      const refusal = { accepted: false, reason: check.reason };
+      if (legend?.id === 'u-fullettu') runtime(state).executions[request.activationId] = refusal;
+      return refusal;
+    }
     handlers[legend.id](state, request.playerId, check.target, request);
     const result = { accepted: true, activationId: request.activationId, legendId: legend.id };
     runtime(state).executions[request.activationId] = result;
+    if (legend.id === 'u-fullettu' && check.target.step > 0) return { ...result };
     // Journal d’équilibrage (js/match-journal.js) : qui a lancé quelle légende, quand, à quel niveau.
     (runtime(state).activations ||= []).push({ playerId: request.playerId, legendId: legend.id, at: state.elapsed,
       level: E.LegendLevels?.level(state, request.playerId, legend.id) || 0 });
@@ -314,7 +336,7 @@
     return { ...result };
   }
   // Décision du concepteur : les deux camps sont toujours entièrement visibles, sauf sous le brouillard
-  // d'I Lacramanti (2 décembre 2026). Cette API commune garde la même politique pour les vues 2D, 3D et XR.
+  // d'I Lacramanti (2 décembre 2026). Cette API commune garde la même politique pour le plateau 3D et la réalité mixte.
   function vision(state, viewerId, village) {
     if (village && hiddenByFog(state, viewerId, village.ownerId)) return { fraction: 1, people: false, all: false, offensive: false, fog: true };
     return { fraction: 1, people: true, all: true, offensive: false };
@@ -356,5 +378,6 @@
   }
   E.MythologyEffects = Object.freeze({ bindings, getBinding, init, targets, quote, activate, update, recordDeath, power,
     onResidentBorn, decorateUnit, onUnitDeath, deathCount, vision, canSeeStats, residentVisible, unitVisible, pointHidden,
-    fogActive, hiddenByFog, enchantmentsAgainst, productionMultiplier, isBurned, burnAge, updateBurns, terrainVisualKey });
+    fogActive, hiddenByFog, enchantmentsAgainst, productionMultiplier, isBurned, burnAge, updateBurns, terrainVisualKey,
+    validFullettuTarget, fullettuCount });
 }());

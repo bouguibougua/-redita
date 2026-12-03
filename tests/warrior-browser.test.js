@@ -27,7 +27,7 @@ async function run() {
         const u=E.Units.create(owner,0,'guerrier',{residentId:r.id,profession:r.profession,tool:r.tool});
         r.unitId=u.id;u.position=owner==='red'?50:52;s.units.push(u);
       }
-      E.UI.render(s);E.Board3D.update(s,true);E.Board3D.setMode(true);
+      E.UI.render(s);E.Board3D.update(s,true);
       document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
       window.wFigures=()=>E.Board3D.getXRContext().world.children[1].children;
       window.wFind=owner=>wFigures().find(f=>f.userData.profession==='guerrier'&&f.userData.visualSignature.startsWith(owner+':'));

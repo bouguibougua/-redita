@@ -1,4 +1,4 @@
-// Rendu du Serponchju (plateaux 3D, réalité mixte et 2D). La simulation (js/serponchju.js) donne la position, le cap
+// Rendu du Serponchju (plateau 3D et réalité mixte). La simulation (js/serponchju.js) donne la position, le cap
 // (heading) et le compte de bonds (hops) ; ici on anime le corps (bond, tangage, étirement, regard au repos) et les
 // particules : paillettes semées par l'assiette (traînée), poussière à chaque atterrissage, éclats quand il est
 // touché, gerbe et anneau au gain. Ajout du concepteur du 1er décembre 2026.
@@ -463,57 +463,5 @@
     return best;
   }
 
-  // ── Plateau 2D : même bond (sprite), traînée de paillettes, poussière, cible ───────────────────────────────────
-  function html(state, regionCount, viewerId = null) {
-    const cfg = config(), targeted = E.ResidentDrag?.result?.serponchjuId ?? null;
-    function pointStyle(point) {
-      const projection = E.Config.boardProjection;
-      const left = (point.lanePosition + 0.5 + point.terrainOffset / E.Config.board.laneSpacing) / regionCount * 100;
-      const top = (E.Board.combatZ(point.position) - projection.originZ) / projection.positionScale;
-      return `left:${left}%;top:${top}%`;
-    }
-    const fleck = (dx, dy, opacity, size = 8) =>
-      `<i aria-hidden="true" style="left:calc(50% + ${dx.toFixed(1)}px);top:calc(50% + ${dy.toFixed(1)}px);opacity:${opacity.toFixed(2)};font-size:${size}px">✦</i>`;
-    function glitter(animal, moving) {
-      const ux = Math.cos(animal.heading ?? 0), uy = Math.sin(animal.heading ?? 0);
-      return Array.from({ length: 7 }, (_, index) => {
-        const phase = (state.elapsed * 0.9 + index / 7) % 1;
-        if (moving) {
-          // Derrière lui, le long de sa course ; les paillettes montent et s'éteignent.
-          const back = 9 + index * 5.5 + phase * 6, wobble = Math.sin(index * 2.1 + state.elapsed * 3) * 4;
-          return fleck(-ux * back - uy * wobble, -uy * back + ux * wobble - 8 - phase * 10, (1 - index / 8) * (1 - phase * 0.6), 6 + (index % 3) * 2);
-        }
-        const angle = index * 2.4 + state.elapsed * 1.6;
-        return fleck(Math.cos(angle) * 12 - 9, Math.sin(angle) * 6 - 12 - phase * 10, 1 - phase * 0.7, 6 + (index % 2) * 3);
-      }).join("");
-    }
-    const animals = (state.serponchjus || []).filter(animal => !hidden(state, animal, viewerId)).map(animal => {
-      const rare = animal.variant === "destiny";
-      const label = rare ? "Serponchju étoilé" : "Serponchju";
-      const moving = Boolean(animal.route) && !(animal.rest > 0);
-      const phase = (animal.hops || 0) - Math.floor(animal.hops || 0), air = Math.sin(Math.PI * phase);
-      // Le dessin regarde vers la gauche : retourné quand il court vers la droite de l'écran.
-      const facing = Math.cos(animal.heading ?? 0) > 0 ? -1 : 1;
-      const tilt = facing * cfg.hopPitch * 57.3 * Math.sin(TAU * phase);
-      const stretch = cfg.hopStretch * air;
-      const body = `<span class="serponchju-body" style="transform:translateY(${(-cfg.hop2D * air).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${(facing * (1 + stretch)).toFixed(3)},${(1 - stretch * 0.6).toFixed(3)})">` +
-        `<img src="${cfg.sprite}" alt="">${rare ? '<span aria-hidden="true" class="serponchju-map-star">✦</span>' : ''}</span>`;
-      const puffs = moving && phase < 0.3 ? [-1, 0, 1].map(side =>
-        `<b aria-hidden="true" class="serponchju-dust" style="left:calc(50% + ${(side * (6 + phase * 30)).toFixed(1)}px);opacity:${(0.55 * (1 - phase / 0.3)).toFixed(2)};transform:translate(-50%,-50%) scale(${(1 + phase * 3).toFixed(2)})"></b>`).join("") : "";
-      return `<div class="serponchju-map ${rare ? "serponchju-white" : ""} ${targeted === animal.id ? "is-targeted" : ""}" data-serponchju="${animal.id}" style="${pointStyle(animal)}" role="img" aria-label="${label} · ${Math.ceil(animal.hp)} PV">
-        ${glitter(animal, moving)}${puffs}${body}
-      </div>`;
-    });
-    const rewards = E.Serponchju.visibleRewards(state).filter(reward => !hidden(state, reward, viewerId)).map(reward => {
-      const burst = (state.elapsed - reward.elapsed) / E.Config.serponchju.burstDuration;
-      const flecks = Array.from({ length: 12 }, (_, index) => {
-        const angle = index * TAU / 12 + index * 0.3, reach = 8 + burst * (28 + (index % 3) * 10);
-        return fleck(Math.cos(angle) * reach, Math.sin(angle) * reach * 0.8 - burst * 18 + burst * burst * 22, 1 - burst, 7 + (index % 3) * 3);
-      }).join("");
-      return `<div class="serponchju-map serponchju-burst ${reward.kind === "destiny" ? "serponchju-white" : ""}" style="${pointStyle(reward)};--burst:${burst.toFixed(3)}" aria-hidden="true">${flecks}</div>`;
-    });
-    return animals.concat(rewards).join("");
-  }
-
-  E.SerponchjuModel = { sync, tick, pick, html, get ready() { return Boolean(template); }, get error() { return error; } };
+  E.SerponchjuModel = { sync, tick, pick, get ready() { return Boolean(template); }, get error() { return error; } };
 }());

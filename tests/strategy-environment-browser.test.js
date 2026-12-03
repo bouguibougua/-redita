@@ -23,7 +23,7 @@ async function run() {
       const E = Eredita, s = E.GameView.getState();
       s.players.red.villages.forEach((v, i) => { v.biome = ['plaine', 'littoral'][i]; v.slots = E.Biomes.createSlots(v.biome); });
       s.players.blue.villages.forEach((v, i) => { v.biome = ['montagne', 'plaine'][i]; v.slots = E.Biomes.createSlots(v.biome); });
-      E.UI.render(s); E.Board3D.setMode(true); E.Board3D.update(s, true);
+      E.UI.render(s); E.Board3D.update(s, true);
     })()`);
     await page.waitFor('Eredita.Board3D.environment && Eredita.Board3D.strategyCamera', 20000);
     await delay(800);

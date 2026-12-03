@@ -21,7 +21,7 @@ et se choisissent par argument ou avec `EREDITA_ASSET_SOURCES`.
 
 ## Code actif conservé et simplifié
 
-- `mythology-effects.js` porte directement le terrain brûlé, la rivière et la
+- `mythology-effects.js` porte directement le terrain brûlé, le lac d’A Fata et la
   vision, sans passerelle vers le moteur supprimé.
 - `buildings.js` porte le bonus d’Artisanat : mêmes valeurs, aucun cumul,
   blessures conservées, compatibilité U Magu et snapshots réseau.

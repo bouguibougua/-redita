@@ -17,7 +17,7 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
     await p.waitFor("Eredita.Network.mode==='solo'");
     await p.evaluate(`(()=>{const E=Eredita,s=window.vState=E.GameView.getState();s.phase='running';s.paused=true;s.preparationRemaining=3600;s.units=[];s.unitDeathEffects=[];E.AI.update=()=>false;
       for(const player of Object.values(s.players))for(const v of player.villages){v.biome='plaine';v.slots=E.Biomes.createSlots('plaine');v.buildings=E.Config.building.types.map(type=>({type,level:1,hpBonus:75}));v.hp=375;v.maxHp=425;v.level=1;v.populationMax=15;v.residents=v.residents.slice(0,5);for(const r of v.residents)Object.assign(r,{mission:'disponible',profession:'habitant',unitId:null});}
-      s.selectedVillage={playerId:'red',lane:0};s.selectedResidentId=s.players.red.villages[0].residents[0].id;E.UI.render(s);E.Board3D.update(s,true);E.Board3D.setMode(true);document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+      s.selectedVillage={playerId:'red',lane:0};s.selectedResidentId=s.players.red.villages[0].residents[0].id;E.UI.render(s);E.Board3D.update(s,true);document.querySelectorAll('dialog[open]').forEach(d=>d.close());
       window.vRegions=()=>E.Board3D.getXRContext().terrainGroup.children;window.vRegion=(id,lane=0)=>vRegions().find(g=>g.userData.playerId===id&&g.userData.lane===lane);
       window.vFigures=()=>E.Board3D.getXRContext().world.children[1].children;window.vFigure=(id,r)=>vFigures().find(f=>f.userData.visualKey==='resident-'+id+'-'+r.id);
     })()`);
@@ -49,7 +49,6 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
       await p.waitFor(`vRegion('red').getObjectByName('batiment-${type}').userData.villageAsset==='${type}_t2'`);
       assert.ok((await assetKeys('red')).includes(type+'_t2'));
       assert.match(await p.evaluate(`getComputedStyle(document.querySelector('[data-building-row="${type}"] .building-thumbnail')).backgroundImage`),new RegExp(type+'_t2\\.png'));
-      assert.match(await p.evaluate(`getComputedStyle(document.querySelector('.region.red [data-terrain-building="${type}"]')).backgroundImage`),new RegExp(type+'_t2\\.png'));
     }
     await p.evaluate('vState.paused=true;Eredita.Board3D.update(vState,true)');
     assert.equal(await p.evaluate('vState.players.red.gold'),buildingGold-600);
@@ -104,7 +103,6 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
       await p.click('[data-building-row="'+type+'"] [data-upgrade]');
       await p.waitFor(`vRegion('red').getObjectByName('batiment-${type}').userData.villageAsset==='${type}_t3'`);
       assert.match(await p.evaluate(`getComputedStyle(document.querySelector('[data-building-row="${type}"] .building-thumbnail')).backgroundImage`),new RegExp(type+'_t3\\.png'));
-      assert.match(await p.evaluate(`getComputedStyle(document.querySelector('.region.red [data-terrain-building="${type}"]')).backgroundImage`),new RegExp(type+'_t3\\.png'));
       assert.equal(await p.evaluate(`document.querySelector('[data-building-row="${type}"] [data-upgrade]')`),null,'Le T3 reste le dernier niveau');
     }
     await p.evaluate('vState.paused=true;Eredita.Board3D.update(vState,true)');

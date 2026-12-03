@@ -13,7 +13,7 @@
     const tutorial = E.Network?.mode === "tutorial";
     $("#xr-start").disabled = starting || Boolean(current) || !supported || !ready || tutorial;
     $("#xr-status").textContent = tutorial ? "Le tutoriel guidé utilise l’interface classique. Terminez-le avant de passer en réalité mixte."
-      : E.Board3D?.error ? "Le rendu 3D est indisponible. La vue 2D reste accessible."
+      : E.Board3D?.error ? "Le plateau 3D est indisponible. Vérifiez que WebGL est activé dans votre navigateur."
       : supported && !ready ? "Chargement du plateau 3D…" : supportMessage;
   }
   async function checkSupport() {

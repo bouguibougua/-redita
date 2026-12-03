@@ -98,8 +98,6 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .board-clock { position: absolute; z-index: 15; top: 8px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; min-width: 108px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 9px; background: #171a16ed; box-shadow: 0 3px 10px #0008; pointer-events: none; }
 .board-clock span { color: var(--muted); font-size: max(.62rem, var(--ui-min-font, 12px)); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
 .board-clock strong { font-family: ui-monospace, monospace; font-size: 1.25rem; }
-.battlefield > .view-controls { position: absolute; z-index: 15; top: 8px; right: 8px; display: flex; gap: 5px; }
-.view-controls .button { min-height: 28px; padding: 4px 8px; font-size: max(.65rem, var(--ui-min-font, 12px)); }
 
 .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
 .board-panel { min-width: 0; }
@@ -122,13 +120,11 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .board-legend span:nth-child(2) { padding: 0 15px; }
 .board-legend span:last-child { text-align: right; }
 .battlefield { position: relative; height: min(72vh, 730px); min-height: 560px; border: 1px solid rgba(255,255,255,.18); border-radius: 18px; background: #30382d; box-shadow: 0 22px 70px rgba(0,0,0,.3); }
-.board-columns { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--region-count, 4), minmax(0, 1fr)); overflow: hidden; border-radius: inherit; }
 .battlefield-3d { position: absolute; z-index: 1; inset: 0; overflow: hidden; border-radius: inherit; background: #172019; touch-action: none; }
-.battlefield-3d[hidden] { display: none; }
 .battlefield-3d canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 .battlefield-3d canvas:active { cursor: grabbing; }
 .three-error { margin: 30px; color: #ffaaa2; text-align: center; }
-.battlefield.three-mode .board-columns, .battlefield.three-mode .units-layer { visibility: hidden; pointer-events: none; }
+#game-screen .three-error button { pointer-events: auto; opacity: 1; }
 .map-village-popups { position: absolute; z-index: 13; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
 #village-inspector { display: block; }
 .map-village-popup { position: absolute; width: calc(25% - 8px); padding: 5px; border: 1px solid #ffffff38; border-radius: 9px; background: #171a16e8; box-shadow: 0 5px 15px #0009; }
@@ -150,110 +146,29 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .map-village-popup.selected { border-color: #ffe36b; box-shadow: 0 0 0 2px #ffe36b55, 0 5px 15px #0009; }
 .map-village-popup.under-attack { border-color: #ff766c; box-shadow: 0 0 18px #e34f4688; }
 .map-village-popup.destroyed { filter: grayscale(1); opacity: .55; }
-.lane { position: relative; display: grid; grid-template-rows: 44px 1fr 24px 1fr 44px; min-width: 0; border-right: 1px solid rgba(255,255,255,.14); }
-.lane:last-child { border-right: 0; }
-.lane-label { position: absolute; z-index: 2; top: 50%; left: 8px; transform: translateY(-50%); color: rgba(255,255,255,.58); font-size: max(.65rem, var(--ui-min-font, 12px)); font-weight: 900; }
-.village-token { position: relative; z-index: 3; width: calc(100% - 14px); margin: 4px 7px; padding: 3px 7px; border: 1px solid rgba(255,255,255,.26); border-radius: 9px; color: white; cursor: default; pointer-events: none; }
-.village-token.red { background: linear-gradient(90deg, #6e2825dd, #a43d37dd), url("../assets/generated/buildings-atlas.webp") 0 0 / 200% 200%; }
-.village-token.blue { background: linear-gradient(90deg, #365d78dd, #274d70dd), url("../assets/generated/buildings-atlas.webp") 0 0 / 200% 200%; }
-.village-token.selected { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(223,184,94,.38), 0 0 18px rgba(223,184,94,.28); }
-.village-token.destroyed { filter: grayscale(1); opacity: .42; text-decoration: line-through; }
-.village-token.under-attack { border-color: #ff766c; animation: structure-hit .32s infinite alternate; }
-.village-meta { display: flex; justify-content: space-between; gap: 5px; font-size: clamp(.58rem, 1vw, .75rem); }
 .hp-track { height: 4px; margin-top: 3px; overflow: hidden; border-radius: 99px; background: rgba(0,0,0,.35); }
 .hp-track i { display: block; height: 100%; background: #e6d89a; }
-.region { position: relative; overflow: hidden; padding: 8px; }
-.region::before { content: ""; position: absolute; inset: 0; opacity: .82; background-position: center; background-size: cover; }
-.region.plaine::before { background-image: linear-gradient(#16201122, #16201144), url("../assets/generated/terrain-plaine-v1.webp"); }
-.region.montagne::before { background-image: linear-gradient(#1113, #1112), url("../assets/generated/terrain-montagne-v1.webp"); }
-.region.littoral.red::before { background-image: linear-gradient(#10202a22, #10202a44), url("../assets/generated/terrain-littoral_rouge-v1.webp"); }
-.region.littoral.blue::before { background-image: linear-gradient(#10202a22, #10202a44), url("../assets/generated/terrain-littoral_bleu-v1.webp"); }
-.region-name { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 5px; font-size: max(clamp(.58rem, 1vw, .72rem), var(--ui-min-font, 12px)); font-weight: 850; text-shadow: 0 1px 4px #000; }
-.terrain-building-layer { position: absolute; z-index: 2; left: 4px; right: 4px; display: flex; align-items: end; justify-content: center; gap: 1px; height: clamp(46px, 8vh, 70px); pointer-events: none; filter: drop-shadow(0 4px 4px #0009); }
-.region.red .terrain-building-layer { top: 18px; }
-.region.blue .terrain-building-layer { bottom: 5px; }
-.terrain-building-layer.destroyed { filter: grayscale(1) drop-shadow(0 4px 4px #0009); opacity: .42; }
-.terrain-building { position: relative; flex: 0 1 clamp(34px, 4.5vw, 54px); width: clamp(34px, 4.5vw, 54px); aspect-ratio: 1; overflow: visible; background-image: url("../assets/generated/buildings-tier-atlas.webp"); background-size: 400% 300%; background-repeat: no-repeat; }
-.terrain-building.terrain-village { flex-basis: clamp(44px, 5.5vw, 66px); width: clamp(44px, 5.5vw, 66px); }
-.terrain-building::after { content: "T" attr(data-building-tier); position: absolute; right: 0; bottom: 0; padding: 1px 3px; border: 1px solid #ffffff66; border-radius: 4px; background: #171914d9; color: #ffe7a0; font-size: max(.46rem, var(--ui-min-font, 12px)); font-weight: 900; line-height: 1.1; }
-.terrain-village { background-position-x: 0; }
-.terrain-bergerie { background-position-x: 33.333%; }
-.terrain-artisanat { background-position-x: 66.667%; }
-.terrain-boucherie { background-position-x: 100%; }
-.terrain-building.tier-1 { background-position-y: 0; }
-.terrain-building.tier-2 { background-position-y: 50%; }
-.terrain-building.tier-3 { background-position-y: 100%; }
-.maritime-layer { position: absolute; z-index: 4; left: 4px; right: 4px; height: 42px; pointer-events: none; }
-.region.red .maritime-layer { bottom: 3px; }
-.region.blue .maritime-layer { top: 19px; }
-.fleet-group { position: absolute; bottom: 1px; min-width: 28px; min-height: 30px; display: flex; align-items: end; justify-content: center; gap: 1px; filter: drop-shadow(0 2px 3px #001b); }
-.fleet-group b { position: absolute; right: -2px; bottom: -1px; padding: 1px 3px; border-radius: 5px; background: #0b293ad9; color: white; font-size: max(.46rem, var(--ui-min-font, 12px)); }
-.fleet-voilier { left: 3px; }
-.fleet-filet { left: 50%; transform: translateX(-50%); }
-.fleet-barque { right: 3px; }
-.terrain-vessel { font-size: clamp(.75rem, 1.3vw, 1rem); }
-.terrain-net { color: #e6f1e9; font-size: clamp(.75rem, 1.25vw, .95rem); }
-.slot-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(24px, 46px)); justify-content: center; gap: 8px; margin-top: clamp(64px, 10vh, 86px); }
-.region.blue .slot-grid { margin-top: clamp(12px, 3vh, 28px); margin-bottom: clamp(62px, 9vh, 80px); }
-.slot { aspect-ratio: 1; min-width: 0; padding: 3px; display: grid; place-items: center; border: 1px dashed rgba(255,255,255,.62); border-radius: 9px; background: rgba(18,21,17,.28); color: rgba(255,255,255,.76); font-size: .9rem; cursor: default; pointer-events: none; }
-.slot-number { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.32); font-size: max(.68rem, var(--ui-min-font, 12px)); font-weight: 900; }
-.slot.animal::after { content: "animal"; font-size: max(.48rem, var(--ui-min-font, 12px)); text-transform: uppercase; }
-.slot.animal.occupied::after { display: none; }
-.slot.placeable { border: 2px solid var(--gold); background: rgba(223,184,94,.24); color: white; cursor: pointer; animation: slot-glow .75s infinite alternate; }
-.slot.occupied { aspect-ratio: auto; min-height: 58px; border-style: solid; background: rgba(29,43,24,.82); color: white; }
-.slot.livestock { background: rgba(73,51,30,.88); }
-.slot.crop, .slot.livestock { grid-template-rows: auto auto auto; line-height: 1; }
-.content-icon { font-size: clamp(1rem, 2vw, 1.5rem); }
-.slot.crop .content-icon, .slot.livestock .content-icon { width: 32px; height: 32px; display: block; background-repeat: no-repeat; font-size: 0; filter: drop-shadow(0 2px 2px #0008); }
-.slot.crop .content-icon { background-image: url("../assets/generated/crops-atlas.webp"); background-size: 300% 100%; }
-.slot.crop-chataignier .content-icon, .crop-preview-chataignier { background-image: url("../assets/generated/crop-chataignier-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
-.slot.crop-chataignier.crop-size-moyen .content-icon, .crop-preview-chataignier.crop-size-moyen { background-image: url("../assets/generated/crop-chataignier-moyen-v1.webp"); }
-.slot.crop-chataignier.crop-size-grand .content-icon, .crop-preview-chataignier.crop-size-grand { background-image: url("../assets/generated/crop-chataignier-grand-v1.webp"); }
-.slot.crop-ble .content-icon, .crop-preview-ble { background-image: url("../assets/generated/crop-ble-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
-.slot.crop-ble.crop-size-moyen .content-icon, .crop-preview-ble.crop-size-moyen { background-image: url("../assets/generated/crop-ble-moyen-v1.webp"); }
-.slot.crop-ble.crop-size-grand .content-icon, .crop-preview-ble.crop-size-grand { background-image: url("../assets/generated/crop-ble-grand-v1.webp"); }
+.crop-preview-chataignier { background-image: url("../assets/generated/crop-chataignier-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
+.crop-preview-chataignier.crop-size-moyen { background-image: url("../assets/generated/crop-chataignier-moyen-v1.webp"); }
+.crop-preview-chataignier.crop-size-grand { background-image: url("../assets/generated/crop-chataignier-grand-v1.webp"); }
+.crop-preview-ble { background-image: url("../assets/generated/crop-ble-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
+.crop-preview-ble.crop-size-moyen { background-image: url("../assets/generated/crop-ble-moyen-v1.webp"); }
+.crop-preview-ble.crop-size-grand { background-image: url("../assets/generated/crop-ble-grand-v1.webp"); }
 .crop-preview-ble, .crop-preview-chataignier, .crop-preview-vignoble { display: inline-block; width: 30px; height: 30px; flex-shrink: 0; vertical-align: middle; }
-.slot.crop-vignoble .content-icon, .crop-preview-vignoble { background-image: url("../assets/generated/crop-vignoble-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
-.slot.crop-vignoble.crop-size-moyen .content-icon, .crop-preview-vignoble.crop-size-moyen { background-image: url("../assets/generated/crop-vignoble-moyen-v1.webp"); }
-.slot.crop-vignoble.crop-size-grand .content-icon, .crop-preview-vignoble.crop-size-grand { background-image: url("../assets/generated/crop-vignoble-grand-v1.webp"); }
-.slot.livestock .content-icon { background-image: url("../assets/generated/livestock-atlas.webp"); background-size: 300% 100%; }
-.slot.livestock-chevre .content-icon, .herd-preview-chevre { background-image: url("../assets/generated/herd-chevre-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
-.slot.livestock-chevre.herd-size-moyen .content-icon, .herd-preview-chevre.herd-size-moyen { background-image: url("../assets/generated/herd-chevre-moyen-v1.webp"); }
-.slot.livestock-chevre.herd-size-grand .content-icon, .herd-preview-chevre.herd-size-grand { background-image: url("../assets/generated/herd-chevre-grand-v1.webp"); }
+.crop-preview-vignoble { background-image: url("../assets/generated/crop-vignoble-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
+.crop-preview-vignoble.crop-size-moyen { background-image: url("../assets/generated/crop-vignoble-moyen-v1.webp"); }
+.crop-preview-vignoble.crop-size-grand { background-image: url("../assets/generated/crop-vignoble-grand-v1.webp"); }
+.herd-preview-chevre { background-image: url("../assets/generated/herd-chevre-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
+.herd-preview-chevre.herd-size-moyen { background-image: url("../assets/generated/herd-chevre-moyen-v1.webp"); }
+.herd-preview-chevre.herd-size-grand { background-image: url("../assets/generated/herd-chevre-grand-v1.webp"); }
 .herd-preview-chevre, .herd-preview-cochon, .herd-preview-vache { display: inline-block; width: 30px; height: 30px; flex-shrink: 0; vertical-align: middle; }
-.slot.livestock-cochon .content-icon, .herd-preview-cochon { background-image: url("../assets/generated/herd-cochon-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
-.slot.livestock-cochon.herd-size-moyen .content-icon, .herd-preview-cochon.herd-size-moyen { background-image: url("../assets/generated/herd-cochon-moyen-v1.webp"); }
-.slot.livestock-cochon.herd-size-grand .content-icon, .herd-preview-cochon.herd-size-grand { background-image: url("../assets/generated/herd-cochon-grand-v1.webp"); }
-.slot.livestock-vache .content-icon, .herd-preview-vache { background-image: url("../assets/generated/herd-vache-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
-.slot.livestock-vache.herd-size-moyen .content-icon, .herd-preview-vache.herd-size-moyen { background-image: url("../assets/generated/herd-vache-moyen-v1.webp"); }
-.slot.livestock-vache.herd-size-grand .content-icon, .herd-preview-vache.herd-size-grand { background-image: url("../assets/generated/herd-vache-grand-v1.webp"); }
-.content-name { max-width: 100%; overflow: hidden; font-size: max(clamp(.48rem, .8vw, .65rem), var(--ui-min-font, 12px)); font-weight: 850; text-overflow: ellipsis; }
-.content-detail { color: rgba(255,255,255,.67); font-size: max(.48rem, var(--ui-min-font, 12px)); }
-@keyframes slot-glow { to { box-shadow: 0 0 0 5px rgba(223,184,94,.18), inset 0 0 12px rgba(223,184,94,.2); } }
-.frontier { position: relative; background: repeating-linear-gradient(90deg, rgba(236,211,144,.22) 0 12px, rgba(0,0,0,.16) 12px 24px); border-block: 1px solid rgba(255,255,255,.15); }
-.units-layer { position: absolute; z-index: 5; inset: 22px 0; pointer-events: none; }
-.unit, .local-person { position: absolute; width: clamp(25px, 3vw, 36px); transform: translate(-50%, -50%); filter: drop-shadow(0 3px 5px rgba(0,0,0,.55)); transition: left .08s linear, top .08s linear; }
-.local-person { width: clamp(20px, 2.3vw, 28px); }
-.local-person.fishing { width: clamp(16px, 1.8vw, 23px); }
-.unit.selected-resident, .local-person.selected-resident { z-index: 12; filter: drop-shadow(0 0 7px #ffe34d) drop-shadow(0 0 11px #ffe34d); }
-.unit.selected-resident .unit-body, .local-person.selected-resident .unit-body { border-color: #ffe34d; box-shadow: 0 0 0 3px #ffe34d, 0 0 16px 7px #ffe34d99; }
-.local-person.red .unit-body { border-color: var(--red); }
-.local-person.blue .unit-body { border-color: var(--blue); }
-.unit-body { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.88); border-radius: 50%; color: white; font-size: clamp(.62rem, 1vw, .82rem); font-weight: 950; }
-.unit.red .unit-body { background: var(--red); }
-.unit.blue .unit-body { background: var(--blue); }
-.unit .hp-track { height: 3px; margin-top: 2px; background: #281d1c; }
-.unit .hp-track i { background: #91d06f; }
-.unit.waiting .unit-body { animation: pulse 1s infinite alternate; }
-.unit.worker { width: clamp(22px, 2.6vw, 32px); }
-.unit.worker .unit-body { border-color: #f3dc8c; background: #536d35; font-size: clamp(.68rem, 1.1vw, .9rem); }
-.unit.worker.blue .unit-body { background: #365d78; }
-.unit.worker.carrying .unit-body { border-color: var(--gold); }
-.unit.on-water { z-index: 7; }
-.unit-vessel { position: absolute; z-index: -1; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: clamp(1.45rem, 2.8vw, 2.1rem); filter: drop-shadow(0 3px 3px #001c); }
-.unit.on-water .unit-body { transform: scale(.72) translateY(-4px); border-color: #dff8ff; }
-.unit.selected-resident .unit-body { border-color: #ffe34d; }
-.unit-body, .resident-avatar { background-image: url("../assets/generated/characters-atlas.webp") !important; background-size: 400% 200% !important; background-repeat: no-repeat !important; font-size: 0 !important; }
+.herd-preview-cochon { background-image: url("../assets/generated/herd-cochon-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
+.herd-preview-cochon.herd-size-moyen { background-image: url("../assets/generated/herd-cochon-moyen-v1.webp"); }
+.herd-preview-cochon.herd-size-grand { background-image: url("../assets/generated/herd-cochon-grand-v1.webp"); }
+.herd-preview-vache { background-image: url("../assets/generated/herd-vache-petit-v1.webp"); background-size: contain; background-position: center; background-repeat: no-repeat; }
+.herd-preview-vache.herd-size-moyen { background-image: url("../assets/generated/herd-vache-moyen-v1.webp"); }
+.herd-preview-vache.herd-size-grand { background-image: url("../assets/generated/herd-vache-grand-v1.webp"); }
+.resident-avatar { background-image: url("../assets/generated/characters-atlas.webp") !important; background-size: 400% 200% !important; background-repeat: no-repeat !important; font-size: 0 !important; }
 .profession-habitant { background-image: url("../assets/generated/habitant-v1.webp") !important; background-size: contain !important; background-position: center !important; }
 .profession-guerrier { background-position: 0 100% !important; }
 .profession-ravageur {
@@ -277,8 +192,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
   background-size: contain !important;
   background-position: center !important;
 }
-.unit.worker[data-worker-mission="chasse"] .unit-body { animation: hunter-step .38s infinite alternate ease-in-out; }
-.unit-body, .resident-avatar { position: relative; }
+.resident-avatar { position: relative; }
 .gear-armor { position: absolute; inset: 49% 23% 8%; border: 1px solid #f0d8a3; clip-path: polygon(10% 0, 36% 8%, 64% 8%, 90% 0, 100% 26%, 83% 34%, 86% 100%, 14% 100%, 17% 34%, 0 26%); }
 .armor-cuir { background: linear-gradient(90deg, #5c321a, #b57843 48%, #513321 52%, #976037); }
 .armor-maille { background: repeating-linear-gradient(45deg, #6a8094 0 2px, #c0cbd2 2px 3px, #465363 3px 4px); }
@@ -288,7 +202,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .tool-bois { --tool-color: #aaa497; }
 .tool-bronze { --tool-color: #dc974c; }
 .tool-fer { --tool-color: #d5e6f4; }
-.animal-appearance.unit-body, .animal-appearance.resident-avatar { background-image: none !important; font-size: 1.35rem !important; background-color: #373927; border-radius: 10px; }
+.animal-appearance.resident-avatar { background-image: none !important; font-size: 1.35rem !important; background-color: #373927; border-radius: 10px; }
 .donkey-badge { position: absolute; left: -14%; bottom: -10%; font-size: 16px; font-style: normal; line-height: 1; text-shadow: 0 1px 3px #000; }
 .equipment-preview .donkey-badge { font-size: 24px; }
 .companion-roster { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 5px; }
@@ -303,8 +217,6 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 .companion-orders .slaughter-button { background: #61372d; }
 .harassment-warning { color: #ffc288 !important; }
 @keyframes pulse { to { box-shadow: 0 0 0 7px rgba(223,184,94,.3); } }
-@keyframes structure-hit { to { filter: brightness(1.28) saturate(1.25); } }
-@keyframes hunter-step { to { transform: translateY(-3px) rotate(4deg); } }
 
 .side-panel { display: grid; align-content: start; gap: 14px; }
 .panel-card { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: rgba(32,35,31,.95); }
@@ -574,7 +486,6 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
   .masthead { align-items: start; flex-direction: column; }
   .setup-players, .side-panel { grid-template-columns: 1fr; }
   .setup-footer { align-items: stretch; flex-direction: column; }
-  .battlefield > .view-controls { top: auto; bottom: 8px; }
   .village-select { padding-inline: 5px; }
   .village-select strong { font-size: max(.62rem, var(--ui-min-font, 12px)); }
   .map-village-popup { width: calc(25% - 5px); padding: 3px; }
@@ -588,7 +499,6 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
   .map-village-stats b { display: inline; }
   .battlefield { min-height: 540px; }
   .region { padding: 5px; }
-  .slot-grid { grid-template-columns: repeat(2, minmax(18px, 34px)); gap: 5px; }
   .region-name span:last-child { display: none; }
 }
 body:has(.connection-screen:not([hidden])) { overflow: hidden; }
@@ -661,9 +571,7 @@ body:has(.connection-screen:not([hidden])) { overflow: hidden; }
 .tutorial-narrator span { margin-top: 4px; color: var(--muted); font-size: max(.56rem, var(--ui-min-font, 12px)); text-transform: uppercase; }
 .tutorial-highlight { position: relative !important; z-index: 151 !important; pointer-events: auto !important; opacity: 1 !important; animation: tutorial-highlight 0.7s infinite alternate !important; }
 .tutorial-guided .app-shell button:not(.tutorial-highlight), .tutorial-guided .app-shell input:not(.tutorial-highlight), .tutorial-guided .app-shell select:not(.tutorial-highlight) { pointer-events: none; opacity: .32; }
-.tutorial-guided .slot[data-slot-visual]:not(.tutorial-highlight) { pointer-events: none; opacity: .5; }
 .tutorial-mode #result-dialog { display: none !important; }
-.tutorial-biome-focus { transform: scale(1.025); outline: 4px solid #ffe04f; filter: brightness(1.2); }
 @keyframes tutorial-highlight { from { box-shadow: 0 0 0 2px #ffe04f, 0 0 8px #ffe04f88; } to { box-shadow: 0 0 0 6px #ffe04f99, 0 0 28px #ffe04fcc; } }
 @keyframes tutorial-prompt { to { opacity: .45; } }
 @media (max-width: 620px) { .tutorial-dialog { grid-template-columns: 1fr 100px; min-height: 130px; } .tutorial-narrator::before { width: 65px; height: 65px; } .tutorial-dialog-copy { padding: 16px; } }
@@ -679,13 +587,3 @@ body:has(.connection-screen:not([hidden])) { overflow: hidden; }
 .match-formats .button { display: grid; gap: 6px; padding: 18px 12px; text-align: center; }
 .match-formats .button span { font-size: .9em; opacity: .8; }
 .match-formats .button.selected { border-color: var(--gold); background: #65522b; color: var(--ink); }
-
-/* Le sprite de la barque fournie accompagne aussi la vue 2D. */
-.terrain-vessel.vessel-barque {
-  display: inline-block; width: 31px; height: 27px; font-size: 0;
-  background: url("../assets/generated/barque-v1.png") center / contain no-repeat;
-}
-.unit.transport-barque .unit-vessel {
-  width: clamp(42px,4vw,57px); height: clamp(32px,3.2vw,44px); font-size: 0;
-  background: url("../assets/generated/barque-v1.png") center / contain no-repeat;
-}

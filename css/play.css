@@ -107,4 +107,3 @@
   border: 1px solid rgba(210, 176, 106, .35); border-radius: 6px; padding: 3px 6px; backdrop-filter: blur(3px); }
 .graphics-quality select { background: transparent; color: inherit; border: 0; font: inherit; text-transform: none; letter-spacing: 0; cursor: pointer; }
 .graphics-quality select option { color: #20180f; }
-.battlefield:not(.three-mode) .graphics-quality { display: none; }

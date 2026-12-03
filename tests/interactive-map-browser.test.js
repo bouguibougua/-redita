@@ -82,12 +82,12 @@ const {startStaticServer,startBrowser,delay}=require('../scripts/export-menu-gif
     E.Economy.assignResidentMission(s,'red',0,r.id,'attaque','guerrier');E.Board3D.update(s,true);
     const unit=s.units.find(u=>u.residentId===r.id);window.mUnit=unit;
     const figure=()=>E.Board3D.getXRContext().world.children[1].children.find(f=>f.userData.visualKey==='unit-'+unit.id);
-    const healthy=figure().userData.characterHud.health.visible,htmlHealthy=E.CharacterHUD.html(unit,true).includes('character-hp');
-    unit.hp-=.25;E.Board3D.update(s,true);const wounded=figure().userData.characterHud.health.visible,htmlWounded=E.CharacterHUD.html(unit,true).includes('character-hp');
+    const healthy=figure().userData.characterHud.health.visible;
+    unit.hp-=.25;E.Board3D.update(s,true);const wounded=figure().userData.characterHud.health.visible;
     unit.hp=unit.maxHp;E.Board3D.update(s,true);const healed=figure().userData.characterHud.health.visible;
-    return {healthy,htmlHealthy,wounded,htmlWounded,healed};
+    return {healthy,wounded,healed};
   })()`);
-  assert.deepEqual(health,{healthy:false,htmlHealthy:false,wounded:true,htmlWounded:true,healed:false});
+  assert.deepEqual(health,{healthy:false,wounded:true,healed:false});
   await clickTarget(target('resident',0,{residentId:resident}));
   await p.click('[data-map-action="close"]');
   // Toucher un champ ouvre la même fiche.
@@ -95,24 +95,21 @@ const {startStaticServer,startBrowser,delay}=require('../scripts/export-menu-gif
   assert.equal(await p.evaluate('Eredita.MapInteraction.selection.slotIndex'),0);
   await p.evaluate('mState.paused=true;Eredita.UI.render(mState)');
   assert.equal(await p.evaluate("document.querySelector('[data-map-action=\"upgrade-crop\"]').disabled"),true);
-  await p.evaluate('mState.paused=false;Eredita.UI.render(mState);Eredita.Board3D.setMode(false)');
+  await p.evaluate('mState.paused=false;Eredita.UI.render(mState)');
   await p.click('[data-map-action="close"]');
-  await p.click('.region.red[data-lane="1"] [data-slot-visual][data-slot-index="0"]');
+  await clickTarget(target('slot',1,{slotIndex:0}));
   assert.equal(await p.evaluate('Eredita.MapInteraction.selection.kind'),'slot');
   await p.click('[data-map-action="upgrade-crop"]');assert.equal(await p.evaluate('mState.players.red.villages[1].slots[0].content.level'),3);
   await p.click('[data-map-action="close"]');
-  await p.click('.region.red[data-lane="0"] [data-terrain-building="bergerie"]');
+  await clickTarget(target('building',0,{buildingType:'bergerie'}));
   assert.match(await p.evaluate("document.querySelector('#map-selection header').textContent"),/Chantier/);
   await p.click('[data-map-action="close"]');
-  const resident2D=await p.evaluate('mState.players.red.villages[0].residents[0].id');
-  await p.click(`[data-local-resident="${resident2D}"]`);
-  assert.equal(await p.evaluate('Eredita.MapInteraction.selection.residentId'),resident2D);
   await p.evaluate("Eredita.MapInteraction.select({kind:'building',playerId:'red',lane:0,buildingType:'bergerie'})");
   const folder=process.env.EREDITA_MAP_PREVIEW_DIR;
-  if(folder){fs.mkdirSync(folder,{recursive:true});await p.evaluate('Eredita.Board3D.setMode(true)');await delay(100);const shot=await p.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(folder,'interactive-map.png'),Buffer.from(shot.data,'base64'));}
-  await p.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await delay(150);
-  assert.ok(await p.evaluate('document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight'));
+  if(folder){fs.mkdirSync(folder,{recursive:true});await p.evaluate('');await delay(100);const shot=await p.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(folder,'interactive-map.png'),Buffer.from(shot.data,'base64'));}
+  await p.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+  await p.waitFor('innerWidth===390 && innerHeight===844 && document.documentElement.scrollWidth<=innerWidth && document.documentElement.scrollHeight<=innerHeight');
   assert.deepEqual(p.errors,[]);assert.deepEqual(p.consoleErrors,[]);assert.deepEqual(p.badResponses.filter(u=>/\/(js|assets|css)\//.test(u)),[]);
-  console.log('Carte : clics 3D/2D, toucher, rotation sans sélection, contours, chantiers, achats/améliorations, contrôle allié et PV conditionnels validés.');
+  console.log('Carte : clics 3D, toucher, rotation sans sélection, contours, chantiers, achats/améliorations, contrôle allié et PV conditionnels validés.');
  }finally{await browser?.close();await new Promise(r=>site.server.close(r));}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -350,8 +350,6 @@ async function run() {
   assert.equal(await evaluate("Eredita.Board3D.getXRContext().world.scale.x"), 1);
   assert.equal(await evaluate("Eredita.Board3D.getXRContext().scene.children.some(c=>c.name.startsWith('xr-'))"), false);
   assert.ok(await evaluate("xrFixture.cancelled >= 2 && xrFixture.anchorsDeleted >= 1"));
-  await click("#toggle-board-view"); assert.equal(await evaluate("Eredita.Board3D.enabled"), false);
-  await click("#toggle-board-view"); assert.equal(await evaluate("Eredita.Board3D.enabled"), true);
   // Simulation et synchronisation restent actives pendant AR.
   await click("#pause-game");
   await click("#game-screen [data-open-xr]"); await waitFor("!document.querySelector('#xr-start').disabled");
@@ -437,7 +435,6 @@ async function run() {
   await guest.waitFor("Eredita.GameView.getState().phase==='running'");
   assert.equal(await host.evaluate("document.querySelectorAll('[data-village-select]').length"), 4);
   assert.equal(await guest.evaluate("document.querySelectorAll('[data-village-select]').length"), 4);
-  assert.equal(await guest.evaluate("document.querySelectorAll('#board-columns .lane').length"), 2);
   assert.deepEqual(host.errors, []); assert.deepEqual(guest.errors, []);
   console.log("Navigateur : placement, manipulation, préparation solo et construction invitée en XR, plus synchronisation réseau validés. Périphérique XR simulé.");
 }

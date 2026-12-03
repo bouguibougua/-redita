@@ -37,11 +37,11 @@ async function run() {
     images.forEach(i=>assert.ok(i.width===768 && i.height===432));
     await shot('littoral_web_setup');
     await page.click('[data-setup-action="keep"][data-player="red"]');await page.click('#start-game');
-    await page.waitFor("cState.phase==='running'");await page.click('#pause-game');
+    await page.waitFor("cState.phase==='running'");await page.evaluate("Eredita.GameView.command('togglePause')");
     await page.evaluate(`(() => {
       cState.preparationRemaining=0;
       for(const p of Object.values(cState.players))for(const v of p.villages){v.maritime={voilier:1,barque:1,filet:1,filetTimer:0};}
-      Eredita.UI.render(cState);Eredita.Board3D.update(cState,true);Eredita.Board3D.setMode(true);
+      Eredita.UI.render(cState);Eredita.Board3D.update(cState,true);
       window.cTiles=()=>Eredita.Board3D.getXRContext().terrainGroup.children;
       window.cModel=i=>cTiles()[i].getObjectByName('terrain-littoral');
       window.cPart=(i,role)=>cModel(i).children.find(m=>m.userData.terrainRole===role);
@@ -80,17 +80,13 @@ async function run() {
     assert.equal(await page.evaluate('JSON.stringify(cState)'),initialState);
     assert.equal(await page.evaluate('cDisposed'),0);
     await shot('littoral_in_game');
-    await page.click('#toggle-board-view');
-    for(const [owner,name] of [['red','rouge'],['blue','bleu']])assert.match(await page.evaluate(`getComputedStyle(document.querySelector('.region.littoral.${owner}'),'::before').backgroundImage`),new RegExp(`littoral_${name}-v1`));
-    await page.click('#pause-game');await page.click('[data-select-slot="0"]');
-    await page.click('[data-place-crop="ble"][data-slot-index="0"]');await page.click('#pause-game');
+    await page.evaluate("Eredita.GameView.command('togglePause')");await page.click('[data-select-slot="0"]');
+    await page.click('[data-place-crop="ble"][data-slot-index="0"]');await page.evaluate("Eredita.GameView.command('togglePause')");
     assert.equal(await page.evaluate('cState.players.red.villages[0].slots[0].content.type'),'ble');
-    assert.equal(await page.evaluate("document.querySelectorAll('.region.littoral.red .slot').length"),4,'Deux slots par village, deux villages');
-    await shot('littoral_web_2d');
     await page.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
     await page.evaluate("document.querySelector('#battlefield').scrollIntoView({block:'start'})");await shot('littoral_web_mobile');
     assert.equal(await page.evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
-    await page.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});await page.click('#toggle-board-view');
+    await page.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
     const burn=await page.evaluate(`(() => {
       const before=cPart(0,'water').material.color.getHex();
       cState.players.red.villages[0].burnUntil=cState.elapsed+120;Eredita.Board3D.update(cState,true);

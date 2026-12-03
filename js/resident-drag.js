@@ -1,5 +1,5 @@
 // Glisser-déposer des habitants (ajout du concepteur du 30 novembre 2026) : on attrape la fiche d’un habitant dans
-// le panneau « Habitants », on la lâche sur le plateau (3D ou 2D) et l’endroit décide de l’ordre. Un popup suit le
+// le panneau « Habitants », on la lâche sur le plateau 3D et l’endroit décide de l’ordre. Un popup suit le
 // curseur et annonce l’action, ou la raison d’un refus. Les ordres passent par les commandes existantes
 // (assignResidentMission, releaseResident, transferResident) : mêmes règles, même autorité réseau que les boutons.
 //
@@ -147,55 +147,14 @@
   };
 
   // ── Ce qui se trouve sous le curseur ───────────────────────────────────────────────────────────────────────────
-  const contains = (element, x, y) => {
-    if (!element) return false;
-    const r = element.getBoundingClientRect();
-    return r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-  };
-  // Dans l'ovale dessiné (lac d'A Fata en 2D), pas seulement dans son rectangle.
-  const inEllipse = (element, x, y) => {
-    const r = element?.getBoundingClientRect();
-    return Boolean(r?.width && r.height) && ((x - (r.left + r.right) / 2) / (r.width / 2)) ** 2 + ((y - (r.top + r.bottom) / 2) / (r.height / 2)) ** 2 <= 1;
-  };
-  // Plateau 2D : région rouge en haut (village au bord haut), région bleue en bas (village au bord bas).
-  function hit2D(x, y) {
-    const stack = document.elementsFromPoint(x, y);
-    const region = stack.find(element => element.matches?.(".region[data-player][data-lane]"));
-    if (!region) return null;
-    const rect = region.getBoundingClientRect(), t = Math.max(0, Math.min(1, (y - rect.top) / rect.height));
-    const playerId = region.dataset.player, lane = Number(region.dataset.lane);
-    const slot = stack.find(element => element.matches?.("[data-slot-visual]") && region.contains(element));
-    const building = stack.some(element => element.matches?.("[data-terrain-building]") && region.contains(element)) ||
-      contains(region.querySelector("[data-terrain-ramparts]"), x, y);
-    return { playerId, lane, kind: slot ? "slot" : building ? "building" : "ground", slotIndex: slot ? Number(slot.dataset.slotIndex) : null,
-      position: playerId === "red" ? 50 * t : 50 + 50 * t, lake: inEllipse(region.querySelector("[data-fata-lake] .fata-lake-water"), x, y) };
-  }
-  // Serponchju sous le curseur : en 2D, son dessin (agrandi de quelques pixels) ; en 3D, voir Board3D.serponchjuAt.
-  function serponchju2D(x, y) {
-    let best = null, nearest = Infinity;
-    for (const element of document.querySelectorAll("#battlefield [data-serponchju]")) {
-      const r = element.getBoundingClientRect(), margin = 10;
-      if (!r.width || x < r.left - margin || x > r.right + margin || y < r.top - margin || y > r.bottom + margin) continue;
-      const distance = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
-      if (distance < nearest) { best = Number(element.dataset.serponchju); nearest = distance; }
-    }
-    return best;
-  }
   function serponchjuHit(id) {
     const animal = id != null && E.GameView.getState().serponchjus?.find(item => item.id === id && item.hp > 0);
     return animal ? { kind: "serponchju", serponchjuId: animal.id, playerId: E.Serponchju.regionOf(animal), lane: animal.lanePosition,
       slotIndex: null, position: animal.position, lake: false } : null;
   }
   function hitAt(x, y, animals = false) {
-    const battlefield = document.querySelector("#battlefield"), top = document.elementFromPoint(x, y);
-    if (!battlefield || !top || !battlefield.contains(top)) return null;
-    if (battlefield.classList.contains("three-mode")) {
-      if (top.tagName !== "CANVAS") return null;
-      return (animals && serponchjuHit(E.Board3D?.serponchjuAt?.(x, y))) || E.Board3D?.dropTargetAt?.(x, y) || null;
-    }
-    // Les fenêtres posées sur le plateau (objectifs, fiche de sélection, boutons) ne sont pas du terrain.
-    if (top.closest("button, a, input, select, #map-selection, #game-objectives, .map-village-popup")) return null;
-    return (animals && serponchjuHit(serponchju2D(x, y))) || hit2D(x, y);
+    if (!document.elementFromPoint(x, y)?.matches("#battlefield-3d canvas")) return null;
+    return (animals && serponchjuHit(E.Board3D?.serponchjuAt(x, y))) || E.Board3D?.dropTargetAt(x, y) || null;
   }
 
   // ── Popup qui suit le curseur ──────────────────────────────────────────────────────────────────────────────────

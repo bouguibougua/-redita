@@ -13,7 +13,6 @@
   let latestState;
   let structureSignature = "";
   let ready = false;
-  let enabled = true;
   let onSelectVillage = null;
   let onFrame = null;
   let xrPreview = false;
@@ -53,33 +52,53 @@
   };
 
   // Chargement des modèles de partie, une seule fois (js/board3d.js, décision du 29 novembre 2026).
-  let modelsRequested = false, preloadReason = null, pendingPreload = null, idleTimer = null;
+  // Groupes suivis par l’écran de chargement de partie (js/loading-screen.js, 2 décembre 2026) : les légendes
+  // continuent en arrière-plan, l’écran n’attend que ce qui est visible dès le début.
+  const MODEL_GROUPS = [
+    ["terrains", ["PlainTerrain", "MountainTerrain", "CoastTerrain"]],
+    ["villages", ["VillageModels", "ConstructionSites"]],
+    ["habitants", ["VillagerModel", "FarmerModel", "ShepherdModel", "HunterModel", "WarriorModel", "RavagerModel"]],
+    ["productions", ["CropModels", "LivestockModels", "RowboatModel"]],
+    ["legendes", ["MazzeruModel", "RoccapinaModel", "OrcuModel", "FullettuModel", "LupuModel", "SurpatoreModel"]]
+  ];
+  let modelsRequested = false, preloadReason = null, pendingPreload = null, idleTimer = null, environmentRequested = false, drawnFrames = 0;
+  const modelLoads = {};
+  function track(group, start, refresh = true) {
+    const entry = modelLoads[group] ||= { total: 0, done: 0 };
+    entry.total += 1;
+    let promise;
+    try { promise = start(); } catch (error) { promise = Promise.reject(error); }
+    Promise.resolve(promise).then((loaded) => {
+      entry.done += 1;
+      if (refresh && loaded && latestState) update(latestState, true);
+    }, (error) => { entry.done += 1; console.warn(`Modèles 3D (${group}) indisponibles`, error); });
+  }
   function preload(reason = 'demande') {
     if (modelsRequested) return true;
     if (!THREE) { pendingPreload ||= reason; return false; }
     modelsRequested = true; preloadReason = reason; clearTimeout(idleTimer);
     E.DiavuleEffects?.loadModel?.();
-    E.ConstructionSites?.init(THREE).then(loaded=>{if(loaded&&latestState)update(latestState,true);});
-    E.VillagerModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.FarmerModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.ShepherdModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.HunterModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.RavagerModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.WarriorModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.MazzeruModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.RoccapinaModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.OrcuModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.FullettuModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.LupuModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.SurpatoreModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.PlainTerrain?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.MountainTerrain?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.CoastTerrain?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.CropModels?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.LivestockModels?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.RowboatModel?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
-    E.VillageModels?.init(THREE).then(loaded => { if (loaded && latestState) update(latestState, true); });
+    for (const [group, names] of MODEL_GROUPS) {
+      modelLoads[group] ||= { total: 0, done: 0 };
+      for (const name of names) if (E[name]?.init) track(group, () => E[name].init(THREE));
+    }
     return true;
+  }
+  // Avant une partie sur PC : modèles de partie et décor du paysage (arbres, rochers), que le casque n’utilise pas.
+  function prepareMatch() {
+    const requested = preload("partie");
+    if (requested && !environmentRequested && !E.XR?.active && E.EnvironmentModels) {
+      environmentRequested = true;
+      track("terrains", () => E.EnvironmentModels.load(THREE), false);
+    }
+    return requested;
+  }
+  function loadProgress() {
+    // settled : le paysage du PC correspond à l’état affiché (aucune reconstruction en attente).
+    const settled = renderMode !== "strategy" || !E.Environment || !latestState ||
+      (!environmentTimer && Boolean(environment) && environmentSignature() === environmentKey);
+    return { ready, error: loadError, requested: modelsRequested, frames: drawnFrames, settled,
+      groups: Object.fromEntries(Object.entries(modelLoads).map(([group, entry]) => [group, { ...entry }])) };
   }
 
   function init(options = {}) {
@@ -97,16 +116,15 @@
       if (pendingPreload) preload(pendingPreload);
       else idleTimer = setTimeout(() => preload('attente au menu'), E.Config.loading?.idlePrefetchDelay ?? 4000);
       E.XR?.refreshAvailability();
-      setMode(enabled);
       if (latestState) update(latestState, true);
     }).catch((error) => {
       loadError = String(error?.stack || error);
-      enabled = false;
-      container.innerHTML = '<p class="three-error">La vue 3D n’a pas pu être chargée. La vue 2D reste disponible.</p>';
-      setMode(false);
+      container.innerHTML = '<div class="three-error" role="alert"><p>Le plateau 3D n’a pas pu être chargé. Vérifie que WebGL est disponible dans ton navigateur.</p><button class="button" type="button">Retour au menu</button></div>';
+      container.querySelector("button").addEventListener("click", () => {
+        if (E.Network.mode === "tutorial") location.reload();
+        else E.GameView.returnToLobby();
+      });
       E.XR?.refreshAvailability();
-      const button = document.querySelector("#toggle-board-view");
-      if (button) button.disabled = true;
     });
   }
 
@@ -150,7 +168,7 @@
     lighting = E.LightingManager?.create(THREE, { renderer, scene, sun, hemi });
     try { post = E.PostProcessing?.create(THREE, { renderer }) || null; } catch (error) { post = null; console.warn("Post-traitement indisponible", error); }
     strategyCamera = E.StrategyCamera?.create(THREE, {
-      camera, domElement: renderer.domElement, isActive: () => enabled && !E.XR?.active && renderMode === "strategy",
+      camera, domElement: renderer.domElement, isActive: () => !E.XR?.active && renderMode === "strategy",
       getBounds: playableBounds, getHeight: (x, z) => environment?.heightAt(x, z) });
     unsubscribeQuality = E.GraphicsSettings?.onChange(() => { applyQuality(); });
     bindControls();
@@ -521,6 +539,10 @@
       group.children.slice(first).forEach(object => { object.userData.mapTarget = target; });
       const highlight = selectionOutline(.80,.80);highlight.position.set(x,.16,z);
       highlight.name='map-object-highlight';highlight.userData.highlightTarget=target;group.add(highlight);
+      // Champs et élevages un peu plus petits à l'écran (Config.villagePresentation.slotScale) : chaque objet est
+      // centré sur son emplacement ; les distances de jeu ne changent pas.
+      const slotScale = cfg.slotScale ?? 1;
+      if (slotScale !== 1) group.children.slice(first).forEach(object => object.scale.multiplyScalar(slotScale));
     });
   }
 
@@ -827,6 +849,10 @@
         }
         const bodyPoint=E.CharacterAI.residentPoint(state,village,resident);
         figure.position.set(laneX(bodyPoint.lanePosition)+(bodyPoint.terrainOffset||0)*terrainWidthScale(),.18,E.Board.combatZ(bodyPoint.position));
+        // Pêcheur d'un lac d'A Fata : tourné vers l'eau, où qu'il soit sur la rive.
+        const lake=resident.mission==="peche"&&village.biome!=="littoral"?village.terrain?.lake:null;
+        if(lake)figure.rotation.y=Math.atan2(laneX(village.lane)+lake.x*terrainWidthScale()-figure.position.x,
+          facing*(lake.z-E.Config.villagePresentation.regionCenter)-figure.position.z);
         syncLocomotion(figure, isWorker, true);
         if (resident.mission === "chasse") syncUnitVisualState(figure, resident);
         figure.userData.mapTarget = {kind:'resident',playerId:player.id,lane:village.lane,residentId:resident.id};
@@ -1500,7 +1526,7 @@
     terrainGroup.children.forEach(region => {
       const selected = state.selectedVillage.playerId===region.userData.playerId && state.selectedVillage.lane===region.userData.lane;
       const outline=region.getObjectByName('village-selection-outline');
-      if(outline)outline.visible=selected;
+      if(outline)outline.visible=selected || Boolean(E.Tutorial?.highlightVillage(state.players[region.userData.playerId].villages[region.userData.lane]));
       const target=E.MapInteraction?.selection;
       region.traverse(object=>{
         const herdRing=object.userData.herdHealthSlot!==undefined;
@@ -1513,7 +1539,8 @@
           fill.material.color.setHex(ratio>.5?0x77d580:ratio>.25?0xeac15a:0xe86956);
         }
         const tag=object.userData.highlightTarget;
-        if(tag)object.visible=Boolean(target&&selected&&tag.kind===target.kind&&tag.slotIndex===target.slotIndex&&tag.buildingType===target.buildingType);
+        if(tag)object.visible=Boolean(E.Tutorial?.highlightField(tag) ||
+          (target&&selected&&tag.kind===target.kind&&tag.slotIndex===target.slotIndex&&tag.buildingType===target.buildingType));
       });
       const wall = region.getObjectByName('remparts');
       const village = state.players[region.userData.playerId]?.villages[region.userData.lane];
@@ -1593,8 +1620,10 @@
     });
     canvas.addEventListener('pointermove',event=>{
       if(!pointer){
-        if(E.MythologySession?.getTargeting()){
-          const region=regionAt(event.clientX,event.clientY);E.MythologySession.hoverRegion(region?.playerId,region?.lane);
+        const targeting = E.MythologySession?.getTargeting();
+        if(targeting){
+          const region=regionAt(event.clientX,event.clientY,Boolean(targeting.placementTotal));E.MythologySession.hoverRegion(region?.playerId,region?.lane);
+          if (targeting.placementTotal) { canvas.style.cursor = 'crosshair'; return; }
         }
         canvas.style.cursor=strategyCamera?.panning?'grabbing':E.MapInteraction?.selectable(targetAt(event.clientX,event.clientY),latestState)?'pointer':'default';return;
       }
@@ -1613,13 +1642,14 @@
     canvas.addEventListener('lostpointercapture',()=>{pointer=null;});
     canvas.addEventListener('pointerleave',()=>E.MythologySession?.hoverRegion(null));
     canvas.addEventListener('dblclick',event=>{
+      if (E.MythologySession?.getTargeting()?.placementTotal) return;
       const region=regionAt(event.clientX,event.clientY);
       if(region)focusVillage(region.playerId,region.lane);
     });
     // Double-clic sur un village de l'interface : centrage de la caméra (jamais dans un champ de saisie).
     document.addEventListener('dblclick',event=>{
       const button=event.target.closest?.('[data-village-select]');
-      if(button&&enabled&&!E.XR?.active)focusVillage(button.dataset.player,Number(button.dataset.lane));
+      if(button&&!E.XR?.active)focusVillage(button.dataset.player,Number(button.dataset.lane));
     });
   }
 
@@ -1686,12 +1716,16 @@
     return group;
   }
 
-  function regionAt(clientX, clientY) {
+  function regionAt(clientX, clientY, precise = false) {
     const rect = renderer.domElement.getBoundingClientRect();
     const mouse = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(mouse, camera);
-    const hit = raycaster.intersectObjects(terrainGroup.children, true).find((entry) => {
+    // Pour viser un point, utiliser le plan des régions surlignées. Les volumes
+    // du décor ou du relief peuvent intercepter le rayon à côté du point visé.
+    const surfaces = precise ? terrainGroup.children.map(group => group.getObjectByName('mythology-target-fill'))
+      .filter(fill => fill?.parent.visible) : terrainGroup.children;
+    const hit = raycaster.intersectObjects(surfaces, !precise).find((entry) => {
       let object = entry.object;
       while (object) {
         if (object.userData?.selectable || object.userData?.playerId) return true;
@@ -1702,13 +1736,23 @@
     if (!hit) return null;
     let object = hit.object.userData.selectionRoot || hit.object;
     while (object && object.userData?.playerId === undefined) object = object.parent;
-    return object?.userData?.playerId !== undefined ? { playerId: object.userData.playerId, lane: object.userData.lane } : null;
+    if (object?.userData?.playerId === undefined) return null;
+    const { playerId, lane } = object.userData;
+    if (!precise) return { playerId, lane };
+    const local = world.worldToLocal(hit.point.clone());
+    return { playerId, lane, position: E.Board.combatPosition(local.z),
+      terrainOffset: (local.x - laneX(lane)) / terrainWidthScale() };
   }
 
   function selectAt(clientX, clientY) {
-    if(E.MythologySession?.getTargeting()){
-      const region=regionAt(clientX,clientY);
-      if(region)E.MythologySession.targetRegion(region.playerId,region.lane);
+    if (E.Tutorial?.placingFields) {
+      E.Tutorial.placeField(dropTargetAt(clientX, clientY));
+      return;
+    }
+    const targeting = E.MythologySession?.getTargeting();
+    if(targeting){
+      const region=regionAt(clientX,clientY,Boolean(targeting.placementTotal));
+      if(region)E.MythologySession.targetRegion(region.playerId,region.lane,region);
       return;
     }
     const target=targetAt(clientX,clientY);
@@ -1744,7 +1788,7 @@
   function animate(timestamp, xrFrame) {
     onFrame?.(timestamp);
     E.XR?.update(timestamp, xrFrame);
-    if ((!enabled && !E.XR?.active) || !renderer) return;
+    if (!renderer) return;
     // L'horloge tourne toujours ; seul le dessin du plateau masqué est évité.
     if (!E.XR?.active && (E.MenuVR?.active || container.getClientRects().length === 0 || document.querySelector('#shop-modal')?.hidden === false)) {
       // Écran masqué depuis longtemps : le paysage est libéré puis reconstruit au retour.
@@ -1770,6 +1814,7 @@
       try {
         post.render(scene, camera, { profile: E.GraphicsSettings.profile, focusDistance: strategyCamera?.distance, sunDirection: lighting?.sunDirection,
           unitScale: 1 / presentationScale() });
+        drawnFrames += 1;
         flushRetiredEnvironment(); // le nouveau paysage a pris les programmes de l'ancien
         return;
       } catch (error) {
@@ -1778,24 +1823,8 @@
       }
     }
     renderer.render(scene, camera);
+    drawnFrames += 1;
     flushRetiredEnvironment();
-  }
-
-  function setMode(useThree) {
-    enabled = Boolean(useThree && ready);
-    const battlefield = document.querySelector("#battlefield");
-    battlefield?.classList.toggle("three-mode", enabled);
-    if (container) container.hidden = !enabled;
-    const button = document.querySelector("#toggle-board-view");
-    if (button) {
-      button.textContent = enabled ? "Vue 2D" : ready ? "Vue 3D" : "Chargement 3D…";
-      button.setAttribute("aria-pressed", String(enabled));
-    }
-    if (enabled) resize();
-  }
-
-  function toggle() {
-    if (ready) setMode(!enabled);
   }
 
   function setXRPreview(value, force = false) {
@@ -1821,7 +1850,8 @@
 
   E.Board3D = {
     createShopAnimal: type => ready ? animalModel('red', type) : null,
-    getBoardWidth: boardWidth, targetAt, dropTargetAt, serponchjuAt, init, update, toggle, setMode, setXRPreview, resize, preload,
+    getBoardWidth: boardWidth, targetAt, dropTargetAt, serponchjuAt, init, update, setXRPreview, resize, preload,
+    prepareMatch, loadProgress,
     get modelsRequested() { return modelsRequested; }, get preloadReason() { return preloadReason; },
     focusVillage, releaseEnvironment, playableBounds, regionLayout,
     get renderMode() { return renderMode; },
@@ -1829,5 +1859,5 @@
     get environment() { return environment; }, get postProcessing() { return Boolean(post); },
     getXRContext: () => ready ? { THREE, renderer, scene, camera, world, terrainGroup,
       getBoardDimensions: () => ({ width: boardWidth(), depth: 11.05 }) } : null,
-    get ready() { return ready; }, get enabled() { return enabled; }, get error() { return loadError; } };
+    get ready() { return ready; }, get error() { return loadError; } };
 }());

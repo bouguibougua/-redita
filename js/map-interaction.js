@@ -90,19 +90,5 @@
     if(html!==signature){signature=html;card.innerHTML=html;}
     card.hidden=false;card.dataset.kind=t.kind;
   }
-  function fromDOM(event) {
-    if(E.MythologySession?.getTargeting())return;
-    if(event.target.closest('#map-selection'))return;
-    let el=event.target.closest('[data-unit-id]');
-    if(el){const u=E.GameView.getState().units.find(u=>String(u.id)===el.dataset.unitId);if(u?.residentId)return select({kind:'resident',playerId:u.ownerId,lane:u.originLane,residentId:u.residentId});return;}
-    el=event.target.closest('[data-map-resident]');
-    if(el)return select({kind:'resident',playerId:el.dataset.player,lane:Number(el.dataset.lane),residentId:el.dataset.mapResident});
-    el=event.target.closest('[data-slot-visual]');
-    if(el)return select({kind:'slot',playerId:el.dataset.player,lane:Number(el.dataset.lane),slotIndex:Number(el.dataset.slotIndex)});
-    el=event.target.closest('[data-terrain-building]');
-    if(el){const r=el.closest('.region');const type=el.dataset.terrainBuilding;return select({kind:['village','campfire'].includes(type)?'village':'building',buildingType:type,playerId:r.dataset.player,lane:Number(r.dataset.lane)});}
-    el=event.target.closest('.region[data-player]');
-    if(el)return select({kind:'village',playerId:el.dataset.player,lane:Number(el.dataset.lane)});
-  }
-  E.MapInteraction={select,selectable,update,fromDOM,get selection(){return selection;}};
+  E.MapInteraction={select,selectable,update,get selection(){return selection;}};
 }());

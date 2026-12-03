@@ -120,7 +120,10 @@
     if (!request.accepted) { activationNotice.textContent = E.MythologyUI.activationMessage(request.reason); return false; }
     const result = E.MythologyEffects.activate(stateRef, request.execution);
     localAuthority.finishActivation(request.execution.activationId, result.accepted, result.reason);
-    activationNotice.textContent = result.accepted ? 'Renfort utilisé.' : E.MythologyUI.activationMessage(result.reason);
+    activationNotice.textContent = result.accepted
+      ? request.execution.legendId === 'u-fullettu' && target.step + 1 < E.MythologyEffects.fullettuCount(stateRef, current.playerId)
+        ? '' : 'Renfort utilisé.'
+      : E.MythologyUI.activationMessage(result.reason);
     render(stateRef); E.UI.render(stateRef);
     return result.accepted;
   }
@@ -132,6 +135,7 @@
     const legend = E.Mythology.get(selection.legendId);
     return { offerId: selection.offerId, legendId: legend.id, playerId: current.playerId,
       mode: legend.gameplay.targetMode, targets: E.MythologyEffects.targets(stateRef, current.playerId, legend.id),
+      placed: selection.placed, placementTotal: selection.placementTotal,
       hover: hoveredRegion, pending: Boolean(targetInFlight || selection.status === 'activation-pending') };
   }
   function regionTarget(targeting, playerId, lane) {
@@ -152,21 +156,16 @@
   function updateTargetHints() {
     const targeting = getTargeting(), enabled = Boolean(targeting && !stateRef.paused && !targeting.pending);
     document.querySelector('#battlefield')?.classList.toggle('mythology-is-targeting', enabled);
-    document.querySelectorAll('[data-mythology-region]').forEach(region => {
-      const valid = enabled && canTargetRegion(region.dataset.player, Number(region.dataset.lane));
-      region.classList.toggle('mythology-target-eligible', valid);
-      if (enabled) {
-        if (region.getAttribute('tabindex') !== '0') region.setAttribute('tabindex', '0');
-        if (region.getAttribute('role') !== 'button') region.setAttribute('role', 'button');
-        const label = `${region.dataset.player === 'red' ? 'Rouge' : 'Bleu'} · région ${Number(region.dataset.lane) + 1}${valid ? ' · cible possible' : ' · cible incompatible'}`;
-        if (region.getAttribute('aria-label') !== label) region.setAttribute('aria-label', label);
-      } else { region.removeAttribute('tabindex'); region.removeAttribute('role'); region.removeAttribute('aria-label'); }
-    });
     if (targetGuide) {
       targetGuide.hidden = !targeting;
       if (targeting) {
-        const text = `${E.Mythology.get(targeting.legendId).name} · ${stateRef.paused ? 'Partie en pause.' : targeting.pending ? 'Validation en cours…' : targetMessage || instruction(targeting.mode)}`;
+        const prompt = targeting.placementTotal
+          ? `Placez le follet ${targeting.placed + 1}/${targeting.placementTotal} sur vos terres.` : instruction(targeting.mode);
+        const text = `${E.Mythology.get(targeting.legendId).name} · ${stateRef.paused ? 'Partie en pause.' : targeting.pending ? 'Validation en cours…' : targetMessage || prompt}`;
         const copy = targetGuide.querySelector('span'); if (copy.textContent !== text) copy.textContent = text;
+        const cancel = targetGuide.querySelector('button');
+        const action = targeting.placementTotal ? 'Quitter le placement' : 'Annuler';
+        if (cancel.textContent !== action) cancel.textContent = action;
       }
     }
   }
@@ -187,7 +186,7 @@
     if (window.matchMedia('(max-width: 900px)').matches) document.querySelector('#battlefield').scrollIntoView({ block: 'center', behavior: 'instant' });
     return true;
   }
-  function targetRegion(playerId, lane) {
+  function targetRegion(playerId, lane, point) {
     const targeting = getTargeting();
     if (!targeting) return false;
     if (targeting.pending) return true;
@@ -197,10 +196,12 @@
       activationNotice.textContent = targetMessage;
       return true;
     }
-    const target = regionTarget(targeting, playerId, lane);
+    const region = regionTarget(targeting, playerId, lane);
+    const target = targeting.placementTotal ? { ...region, position: point?.position,
+      terrainOffset: point?.terrainOffset, step: targeting.placed } : region;
     const check = E.MythologyEffects.quote(stateRef, targeting.playerId, targeting.legendId, target);
     if (!check.allowed) { activationNotice.textContent = targetMessage = check.reason; return true; }
-    targetInFlight = targeting.offerId;
+    targetInFlight = { step: target.step };
     const accepted = activate(targeting.offerId, target);
     if (!accepted) { targetInFlight = null; if (online()) activationNotice.textContent = targetMessage = 'Connexion indisponible. Réessayez.'; }
     render(stateRef); return true;
@@ -268,6 +269,7 @@
     if (!widget || ownerId !== player(state)) makeWidget(state, current);
     const active = current?.selections.find(item => item.offerId === activeTargetId);
     if (!active || active.status === 'activated') activeTargetId = targetInFlight = hoveredRegion = null;
+    else if (active.placed > targetInFlight?.step) targetInFlight = null;
     const nextId = current?.pending?.id || null;
     const closing = component.crystal.diagnostics.closing;
     const closeAfterSelection = nextId !== offerId && submitted && widget.classList.contains('is-open');
@@ -309,21 +311,6 @@
     // est conservée jusqu’à la fin de l’animation.
     if (closeAfterSelection && !closing) retractOffer();
   }
-  const battlefield = document.querySelector('#battlefield');
-  battlefield.addEventListener('click', event => {
-    if (!getTargeting() || event.target.closest('#battlefield-3d, .mythology-target-guide, .view-controls, button, a')) return;
-    event.preventDefault(); event.stopImmediatePropagation();
-    const region = event.target.closest('[data-mythology-region], [data-village-visual], [data-map-village]');
-    const lane = event.target.closest('[data-mythology-lane]');
-    targetRegion(region?.dataset.player || player(stateRef), Number(region?.dataset.lane ?? lane?.dataset.mythologyLane ?? stateRef.selectedVillage.lane));
-  }, true);
-  battlefield.addEventListener('keydown', event => {
-    const region = event.target.closest('[data-mythology-region]');
-    if (getTargeting() && region && ['Enter', ' '].includes(event.key)) {
-      event.preventDefault(); event.stopImmediatePropagation();
-      if (!event.repeat) targetRegion(region.dataset.player, Number(region.dataset.lane));
-    }
-  }, true);
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && getTargeting()) { event.preventDefault(); cancelTargeting(); } });
   battlefield.addEventListener('contextmenu', event => { if (getTargeting()) { event.preventDefault(); cancelTargeting(); } });
   E.MythologySession = { start, update, render, receive, reset, canOffer, getObtainedLegends, getPublicSummary, activate, arm, cancelTargeting, getTargeting, canTargetRegion, targetRegion, hoverRegion,

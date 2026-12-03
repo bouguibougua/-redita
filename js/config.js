@@ -182,7 +182,11 @@
       idleScale: 0.58, crowdedIdleScale: 0.47, crowdedThreshold: 20,
       wallHalfWidth: 1.38, rampartModelDepth: 2.02, combatTransition: 30,
       slotsTwo: [[-0.55, 0.10], [0.55, 0.10]],
-      slotsFour: [[-0.60, 0.30], [0.60, 0.30], [-0.60, 1.42], [0.60, 1.42]]
+      slotsFour: [[-0.60, 0.30], [0.60, 0.30], [-0.60, 1.42], [0.60, 1.42]],
+      // Ajout du concepteur du 2 décembre 2026 : champs et élevages un peu plus petits à l'écran (parcelle, enclos,
+      // cultures, troupeau, jauge), pour désencombrer la région. Purement visuel : les distances de jeu
+      // (economicHitboxes) ne changent pas.
+      slotScale: 0.86
     },
     // TEMP_BALANCE_VALUE — hauteur visuelle sur le marqueur du slot ; aucune règle de récolte.
     cropModels: {
@@ -284,13 +288,13 @@
         restMin: 0.35, restMax: 1.2, hopLength: 0.12, waterMargin: 0.16, attempts: 14, region: { min: 2, max: 47 } },
       burstDuration: 1.5,
       visual: {
-        src: 'assets/models/serponchju.glb', sprite: 'assets/generated/serponchju.webp',
+        src: 'assets/models/serponchju.glb',
         length: 0.44, ground: 0.13, head: [-0.18, 0.23, 0],
         // sparkSize : taille moyenne d'une paillette (Three.js affiche un point à environ un tiers de cette taille).
         gold: 0xffdd59, white: 0xfff8ec, sparkCount: 14, sparkSize: 0.075,
         sparkRadius: 0.24, starRadius: 0.065,
-        // Bonds : hauteur, tangage (radians) et étirement ; 2D en pixels.
-        hopHeight: 0.085, hopPitch: 0.24, hopStretch: 0.08, hop2D: 7,
+        // Bonds : hauteur, tangage (radians) et étirement.
+        hopHeight: 0.085, hopPitch: 0.24, hopStretch: 0.08,
         // Particules : paillettes semées par l'assiette (traînée), poussière à chaque atterrissage,
         // éclats quand il est touché, gerbe et anneau au gain.
         glitterRate: 26, restGlitterRate: 8, dustCount: 6, hitCount: 10, burstCount: 70, coinCount: 14,
@@ -308,18 +312,20 @@
       color: 0xb7c2c7, height: [.1, .72], size: [1.1, 2.2], drift: .07 },
     signadoraCleanse: { duration: 1.8, color: 0xf0d9a2, ringRadius: 1.6, sparkCount: 26 },
     // TEMP_BALANCE_VALUE — lac d'A Fata (ajout du concepteur du 2 décembre 2026, js/fata-lake.js). Le joueur choisit
-    // la région, le lac se pose à l'endroit fixe de son biome (spots) : entre les champs et la frontière, et sur le
-    // Littoral (mer côté frontière) entre l'enceinte et les champs. Unités de la tuile 3D ; x latéral avant
-    // l'élargissement du format Simplifié, z depuis le centre de la région vers la frontière. Ellipses possibles
-    // (demi-axes [x, z]) : ovales, jamais une bande ; réduites selon scales s'il manque de place ; bord irrégulier
-    // (wobble). Le lac reste à wallClearance de l'enceinte, slotClearance du centre des parcelles (clôture des enclos :
-    // 0,43), edgeClearance du bord, et laisse corridor de passage entre sa rive et le bord de la colonne. Les
-    // pêcheurs se placent sur la rive.
-    fataLake: { spots: { plaine: [0, 2.1], montagne: [0, 2.1], littoral: [0, -0.4] },
-      shapes: [[0.62, 0.27], [0.6, 0.25], [0.5, 0.32], [0.27, 0.62], [0.32, 0.5]], scales: [1, 0.82, 0.66, 0.5], wobble: 0.16, step: 0.02, search: 0.8,
-      wallClearance: 0.12, slotClearance: 0.5, edgeClearance: 0.08, seaClearance: 0.06, corridor: 0.2, shoreGap: 0.05, fisherSpacing: 0.19,
+    // la région, le lac se pose dans un coin fixe selon le biome (spots, x côté droit du village, en miroir pour le
+    // Bleu) : coin côté frontière en Plaine et en Montagne ; sur le Littoral (mer côté frontière), sur le côté entre
+    // l'enceinte et la mer. Unités de la tuile 3D ; x latéral avant l'élargissement du format Simplifié, z depuis le
+    // centre de la région vers la frontière. Ellipses possibles (demi-axes [x, z]) : ovales, jamais une bande ;
+    // réduites selon scales s'il manque de place ; bord irrégulier (wobble). Le lac reste à wallClearance de
+    // l'enceinte, slotClearance du centre des parcelles (clôture des enclos réduite : 0,37), edgeClearance du bord de
+    // la région, et ne dépasse pas sideLimit sur le côté (au-delà du bord de la colonne : on le contourne par
+    // l'intérieur). Les pêcheurs se placent sur la rive.
+    fataLake: { spots: { plaine: [1, 2.05], montagne: [1, 2.05], littoral: [1, 0] },
+      shapes: [[0.62, 0.27], [0.27, 0.62], [0.5, 0.32], [0.32, 0.5], [0.6, 0.25]], scales: [1, 0.82, 0.66, 0.5], wobble: 0.16, step: 0.02, search: 0.8,
+      wallClearance: 0.12, slotClearance: 0.45, edgeClearance: 0.08, seaClearance: 0.06, sideLimit: 1.42, shoreGap: 0.05, fisherSpacing: 0.24,
       // Rendu : niveau de l'eau, couleurs (bord turquoise, fond bleu profond), rive, roseaux, apparition.
-      surface: 0.046, shallow: 0x4fb7b4, deep: 0x1d5f8f, bank: 0x9b8a62, reeds: 0x6f8a3c, reedCount: 14, appear: 1.6 },
+      surface: 0.046, shallow: 0x6cb8a6, middle: 0x3790a0, deep: 0x23688a, mud: 0x4a3f2b, bank: 0xa8956a, reeds: 0x7d9a42,
+      reedCount: 18, appear: 1.6 },
     reinforcementPowers: {
       mazzeruHp: 45, mazzeruDamage: 15,
       // TEMP_BALANCE_VALUE — vitesse de marche non précisée, cadence fixée à 9 s.
@@ -327,7 +333,7 @@
       stregaDuration: 120, stregaMultiplier: .5,
       fataFishingSpeed: 1.25,
       orcuHp: 200, orcuDamage: 30,
-      roccapinaHp: 145, roccapinaDamage: 25,
+      roccapinaHp: 145, roccapinaDamage: 20,
       // TEMP_BALANCE_VALUE — vitesse du Lion non précisée par le concepteur.
       roccapinaSpeed: 5,
       maguStatMultiplier: 2, maguScale: 1.5, maguResidentsPerVillage: 1,
@@ -385,7 +391,26 @@
     },
     // Chargement (29 novembre 2026) : les modèles de partie ne se chargent plus avec le menu. Ils partent au clic
     // sur JOUER, au lancement d’un mode ou à l’entrée dans le casque, sinon après ce délai d’attente au menu (ms).
-    loading: { idlePrefetchDelay: 4000 },
+    // Écrans de chargement (ajout du concepteur du 2 décembre 2026, js/loading-screen.js) : au lancement du jeu,
+    // avant le menu, puis entre « Lancer la partie » et le plateau (la partie reste figée tant qu’il est affiché).
+    // TEMP_BALANCE_VALUE — durées en ms à confirmer en jeu : minimumMs évite un éclair, timeoutMs ne bloque jamais
+    // le joueur (les modèles manquants finissent en arrière-plan), peerTimeoutMs borne l’attente de l’adversaire en ligne,
+    // settleFrames = images du plateau dessinées sous l’écran avant de le lever (compilation des shaders), au plus
+    // settleTimeoutMs après le chargement des modèles.
+    // ?intro=0 saute l’intro ET les écrans de chargement (essais, tests navigateur).
+    loading: { idlePrefetchDelay: 4000,
+      boot: { minimumMs: 900, timeoutMs: 15000 },
+      match: { minimumMs: 1800, timeoutMs: 30000, peerTimeoutMs: 20000, settleFrames: 6, settleTimeoutMs: 5000 },
+      fadeMs: 450, tipIntervalMs: 7000,
+      // Conseils affichés pendant les chargements, en alternance avec l’histoire des légendes (MYTHOLOGY.md).
+      tips: [
+        "Pendant la préparation, les unités restent immobiles : organisez vos villages et attribuez les tâches.",
+        "Glissez la fiche d’un habitant sur le plateau pour lui confier une tâche.",
+        "Un habitant glissé sur le lac d’A Fata devient pêcheur, si son village a une Boucherie.",
+        "Le Littoral n’a que deux emplacements ; la Montagne réserve deux des siens aux animaux.",
+        "Détruisez tous les villages adverses pour remporter la partie.",
+        "Échap ouvre le menu de la partie."
+      ] },
     // Glisser-déposer d’un habitant sur le plateau (ajout du concepteur du 30 novembre 2026). Positions sur l’échelle
     // de la colonne, comptées depuis la porte de son propre village (0) jusqu’à la frontière (50).
     // TEMP_BALANCE_VALUE — limites des zones à confirmer en jeu : enclos du village jusqu’à villageZone,

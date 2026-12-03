@@ -30,7 +30,7 @@ async function run() {
   async function nextOffer(page, elapsed, random) {
     await page.evaluate(`reinforcementRandom=${random};${state}.preparationRemaining=0;${state}.elapsed=${elapsed};Eredita.MythologySession.render(${state})`);
   }
-  async function region3d(page, playerId, lane) {
+  async function region3d(page, playerId, lane, touch = false) {
     const point = await page.evaluate(`(() => {
       const {THREE,camera,terrainGroup,renderer}=Eredita.Board3D.getXRContext();
       const group=terrainGroup.children.find(g=>g.userData.playerId===${JSON.stringify(playerId)}&&g.userData.lane===${lane});
@@ -38,11 +38,16 @@ async function run() {
       const p=group.localToWorld(new THREE.Vector3(-.35,.2,.45)).project(camera);
       const r=renderer.domElement.getBoundingClientRect();return {x:r.left+(p.x+1)*r.width/2,y:r.top+(1-p.y)*r.height/2};
     })()`);
+    if (touch) {
+      await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+      await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      return;
+    }
     await page.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
     await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...point });
     await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...point });
   }
-  const region = (owner, lane) => `[data-mythology-region][data-player="${owner}"][data-lane="${lane}"]`;
+  const highlighted = page => page.evaluate("Eredita.Board3D.getXRContext().terrainGroup.children.filter(region=>region.getObjectByName('mythology-target')?.visible).length");
   const thumb = id => `${stock} .mythology-stock-legend[data-legend-id="${id}"]`;
   try {
     for (let i = 0; i < 60; i++) { try { if ((await fetch(url)).ok) break; } catch {} await new Promise(r => setTimeout(r, 50)); }
@@ -100,15 +105,14 @@ async function run() {
 
     await nextOffer(page, 120.01, 0); await choose(page, 'a-stregha');
     assert.equal(await page.evaluate(`document.querySelector('${stock} .is-mirrored')`), null, 'Right choice becomes a normal illustration in stock');
-    await page.click('#toggle-board-view'); await page.waitFor('!Eredita.Board3D.enabled');
     await page.click(thumb('a-stregha'));
-    assert.equal(await page.evaluate("document.querySelectorAll('.mythology-target-eligible').length"), 2);
-    await page.click(region('red', 0));
+    assert.equal(await highlighted(page), 2);
+    await region3d(page, 'red', 0);
     assert.equal(await page.evaluate(`${d}.privateView.selections.at(-1).status`), 'awaiting-activation');
     assert.equal(await page.evaluate(`${d}.ownerId`), 'red');
-    await page.click('#pause-game'); await page.click(region('blue', 0));
+    await page.evaluate("Eredita.GameView.command('togglePause')"); await region3d(page, 'blue', 0);
     assert.equal(await page.evaluate(`${d}.privateView.selections.at(-1).status`), 'awaiting-activation', 'Paused terrain clicks cannot spend reinforcements');
-    await page.click('#pause-game'); await page.click(region('blue', 0));
+    await page.evaluate("Eredita.GameView.command('togglePause')"); await region3d(page, 'blue', 0);
     assert.equal(await page.evaluate(`${d}.privateView.selections.at(-1).status`), 'activated');
     assert.ok(await page.evaluate(`${state}.players.blue.villages[0].curseUntil>${state}.elapsed`));
 
@@ -122,9 +126,9 @@ async function run() {
     await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [tapped] });
     await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitFor(`${d}.targeting?.mode==='column'`);
-    assert.equal(await page.evaluate("document.querySelectorAll('.mythology-target-eligible').length"), 4);
+    assert.equal(await highlighted(page), 4);
     await capture(page, '04-ciblage-colonne-mobile');
-    await page.click(region('blue', 0));
+    await region3d(page, 'blue', 0, true);
     assert.equal(await page.evaluate(`${d}.privateView.selections.at(-1).status`), 'activated');
     assert.ok(await page.evaluate(`Eredita.MythologyEffects.isBurned(${state}, ${state}.players.blue.villages[0])`), 'U Diavule embrase la colonne choisie');
     assert.equal(await page.evaluate(`${d}.ownerId`), 'red');
@@ -156,11 +160,9 @@ async function run() {
     await host.evaluate(`Eredita.Network.activateReinforcement(${JSON.stringify(epoch)},${JSON.stringify(picked.offerId)},{})`);
     await host.waitFor(`document.querySelector('${stock} [role=status]').textContent.length>0`);
     assert.equal(await host.evaluate(`${d}.privateView.selections.length`), 0);
-    await guest.click('#toggle-board-view');
     await guest.click(thumb(id));
     const target = await guest.evaluate(`${d}.targeting.targets[0]`);
-    const tile = region(target.playerId || 'blue', target.lane || 0);
-    await guest.evaluate(`document.querySelector(${JSON.stringify(tile)}).click();document.querySelector(${JSON.stringify(tile)}).click()`);
+    await region3d(guest, target.playerId || 'blue', target.lane || 0);
     await guest.waitFor(`${d}.privateView.selections[0].status==='activated'`);
     await guest.waitFor(`Object.keys(${state}.mythology.executions).length===1`);
     assert.equal(await host.evaluate(`Object.keys(${state}.mythology.executions).length`), 1);
@@ -170,7 +172,7 @@ async function run() {
     await capture(guest, '05-ciblage-valide-reseau-bleu');
     await host.evaluate('Eredita.GameView.returnToLobby()');
     for (const client of clients) { assert.deepEqual(client.errors, []); assert.deepEqual(client.consoleErrors, []); assert.deepEqual(client.badResponses, []); }
-    console.log('Stock latéral sans banque/barques, images en parallélogramme, collecte immédiate, clic 3D global, régions 2D, colonne tactile mobile, annulation, pause et activation réseau unique validés.');
+    console.log('Stock latéral sans banque/barques, images en parallélogramme, collecte immédiate, clic 3D global, régions 3D, colonne tactile mobile, annulation, pause et activation réseau unique validés.');
   } catch (error) {
     for (const client of clients) { console.error(await client.evaluate('Eredita?.MythologySession?.diagnostics')); await capture(client, 'failure'); }
     throw error;

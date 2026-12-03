@@ -15,7 +15,7 @@ déblocages mythologiques à 5/10 minutes sont supprimés du dépôt.
 4. Le choix obtenu apparaît immédiatement dans le panneau latéral **LÉGENDES**,
    en image normale au format parallélogramme. Ce panneau remplace les blocs
    **Banque locale** et **Réserve de barques**. Cliquer sur l’image puis sur
-   une région ou une colonne compatible du plateau 2D/3D. Pour un pouvoir
+   une région ou une colonne compatible du plateau 3D. Pour un pouvoir
    global, cliquer sur n’importe quelle région du terrain. Ni liste de cible
    ni bouton « Utiliser ». La surbrillance dorée indique les cibles possibles.
    Échap, Annuler ou un second clic sur l’image annulent la préparation.
@@ -139,10 +139,10 @@ achats de la boutique restent disponibles.
 | --- | --- |
 | U Mazzeru | Archer invoqué de 45 PV. Tire toutes les 9 s et inflige 15 dégâts. Vise globalement le plus proche ennemi non marqué sur le terrain. Mauvais Présage exécute à 15 % des PV max. La mort d’une cible marquée donne +15 PV maximum et rend 15 PV à l’auteur de la marque encore vivant. |
 | A Strega | Rendement d’une région ennemie ×0,5 pendant 120 s. |
-| A Fata | Rivière et vitesse de pêche +25 % dans la région choisie. |
+| A Fata | Lac dans un coin d’une de vos régions (côté frontière ; sur le côté sur le Littoral) : pêche possible, vitesse de pêche +25 %. Glisser un habitant sur le lac en fait un pêcheur. |
 | Anima in Pena | Une âme par mort allié de la colonne, 1 PV / 1 DPS, tâches possibles mais métiers interdits. |
 | L’Orcu | Invocation de 200 PV / 30 dégâts, très lente, uniquement dans une de vos régions. |
-| Le Lion de Roccapina | Invocation de 145 PV / 25 dégâts par coup, uniquement dans une de vos régions ; regroupement des troupes militaires alliées à avancement identique. |
+| Le Lion de Roccapina | Invocation de 145 PV / 20 dégâts par coup, uniquement dans une de vos régions ; regroupement des troupes militaires alliées à avancement identique. |
 | U Magu | Uniquement le prochain habitant de chaque village allié : statistiques ×2, taille ×1,5, aura violette et dorée. |
 | U Surpatore | Sanglier puis vampire : 40 PV / 11 dégâts. Le vampire marque et conserve sa victime jusqu’à sa mort ; le sanglier ne marque pas. |
 | U Lupu Mannaru | Transforme un humain libre sans métier, sinon le prochain nouveau-né : 60 PV / 20 dégâts de base. Champs et élevages au contact en priorité, puis village ; aucune attaque contre les troupes. |
@@ -150,7 +150,7 @@ achats de la boutique restent disponibles.
 | A Squadra d’Arozza | Ressuscite les humains morts durant les dernières 60 s, sans double résurrection. |
 | A Mumma | Fait repartir les intrus ennemis des territoires alliés. |
 | I Lacramanti | Brouillard sur tout le camp pendant 60 s : l’adversaire ne voit plus vos habitants, troupes, animaux ni statistiques dans vos territoires (même avec l’Œil de Sainte-Lucie). Votre camp voit une brume légère. |
-| U Fullettu | Cinq follets, 20 PV / 0 dégât, très rapides ; vol de ressources ennemies directement vers la banque locale alliée. |
+| U Fullettu | Placez les follets un par un sur vos terres. Cinq follets au niveau de base, 20 PV et 0 dégât. Ils transfèrent les ressources volées dans la banque locale alliée. |
 | Œil de Sainte-Lucie | Révèle les statistiques des villages ennemis jusqu’à la fin de la partie (sauf sous le brouillard d’I Lacramanti). |
 | A Signadora | Éteint le feu d’U Diavule dans votre camp, quel que soit le lanceur. Dissipe aussi le brouillard adverse, la malédiction d’A Strega, le regard de l’Œil de Sainte-Lucie adverse et les marques ennemies de Mauvais Présage. |
 
@@ -247,7 +247,7 @@ les images normales/inversées, le délai de 500 ms, la symétrie, le FIFO
 3 → 2 → 1 → 0, le réarmement manuel, la pause et la remise à zéro.
 Le parcours de pouvoirs vérifie l’ajout immédiat de l’image au panneau, le
 parallélogramme, U Magu par clic 3D sur un terrain, A Strega sur une région
-ennemie en 2D et U Diavule sur une colonne en mode tactile. Il couvre
+ennemie sur le plateau et U Diavule sur une colonne en mode tactile. Il couvre
 l’annulation, la pause et la conservation des cibles refusées, puis utilise
 deux clients du relais : activation invitée unique et stock adverse inaccessible.
 Le mobile est simulé à 390 × 844 ; les erreurs JS/console/HTTP sont contrôlées.
@@ -269,7 +269,7 @@ Captures facultatives :
 
 ## Lion de Roccapina — ajout du 12 novembre 2026
 
-Dix-septième renfort demandé par le concepteur : invocation de **145 PV et 25 dégâts par coup**. À son placement, seuls les guerriers, ravageurs et archers alliés déjà déployés rejoignent sa colonne ; leur avancement longitudinal, leurs blessures, leur équipement et leur village d’origine sont conservés. Les troupes adverses, travailleurs en défense automatique, animaux et autres légendes restent en place. La redirection courante est annulée ; les règles existantes de rappel, bateau et noyade s’appliquent ensuite. La vitesse 5 reste provisoire dans `Config.reinforcementPowers.roccapinaSpeed`.
+Dix-septième renfort demandé par le concepteur : invocation de **145 PV et 20 dégâts par coup**. À son placement, seuls les guerriers, ravageurs et archers alliés déjà déployés rejoignent sa colonne ; leur avancement longitudinal, leurs blessures, leur équipement et leur village d’origine sont conservés. Les troupes adverses, travailleurs en défense automatique, animaux et autres légendes restent en place. La redirection courante est annulée ; les règles existantes de rappel, bateau et noyade s’appliquent ensuite. La vitesse 5 reste provisoire dans `Config.reinforcementPowers.roccapinaSpeed`.
 
 Le récit fourni évoque le guerrier transformé en lion de granit après un amour impossible (source transmise : Pozzo di Borgo). Le GLB fourni est copié dans `assets/models/lion-roccapina.glb` ; aucun clip n’y est présent. `roccapina-model.js` normalise sa hauteur, partage ses géométries/textures et donne à chaque instance ses matériaux et son squelette. La version armée utilise cinq clips ajoutés au squelette fourni : Repos, Marche, Frappe_Droite, Frappe_Revers et Mort. Son épée fournie est attachée à la paume droite ; les vraies frappes du moteur déclenchent les deux attaques en alternance. Sa hauteur visuelle est réduite à 0,60 unité, proche du Guerrier. Toutes ces animations respectent la pause.
 
@@ -282,7 +282,7 @@ Le test `mythology-browser.test.js` vérifie le MP4 d’U Diavule et les filtres
 
 ### Préparation du Lion armé
 
-`eredita3D/scripts/prepare_roccapina.py` importe les deux sources locales intactes, ignore la forme de contrôle Icosphere, conserve la pose de base, allège l’épée à 6 000 triangles, limite les textures à 1 024 pixels et crée les cinq clips avec Blender. Le GLB web complet fait environ 7 Mo, contre 67 Mo pour la seule épée originale. Les dimensions et durées visuelles restent dans `characterModels.roccapina`, sans changement des 145 PV, 25 dégâts ou du regroupement allié. Empreintes et mesures dans `eredita3D/logs/roccapina-animation-validation.json` ; aperçu comparatif Guerrier/Lion/repos/frappe dans `eredita3D/previews/roccapina-armed-comparison.png`.
+`eredita3D/scripts/prepare_roccapina.py` importe les deux sources locales intactes, ignore la forme de contrôle Icosphere, conserve la pose de base, allège l’épée à 6 000 triangles, limite les textures à 1 024 pixels et crée les cinq clips avec Blender. Le GLB web complet fait environ 7 Mo, contre 67 Mo pour la seule épée originale. Les dimensions et durées visuelles sont réglées dans `characterModels.roccapina`. Empreintes et mesures dans `eredita3D/logs/roccapina-animation-validation.json` ; aperçu comparatif Guerrier/Lion/repos/frappe dans `eredita3D/previews/roccapina-armed-comparison.png`.
 
 
 ## Champs et enclos au contact — 12 novembre 2026

@@ -247,7 +247,9 @@
     while (budget > 1e-8) {
       const from = world(state, body.point), to = world(state, target), dist = Math.hypot(to.x - from.x, to.z - from.z);
       if (dist < cfg().arrivalEpsilon) { write(body, { ...target }); return true; }
-      const step = Math.min(budget, cfg().moveStep, dist), angle = Math.atan2(to.z - from.z, to.x - from.x);
+      // Lac d'A Fata sur le trajet : viser d'abord son côté ouvert (js/fata-lake.js).
+      const via = E.FataLake?.detour(state, body.point, from, to, r) || to;
+      const step = Math.min(budget, cfg().moveStep, dist), angle = Math.atan2(via.z - from.z, via.x - from.x);
       const preferred = String(body.entity.id).split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 2 ? 1 : -1;
       let next = null;
       for (const turn of cfg().steeringAngles) {
@@ -258,7 +260,8 @@
         if (shore) {
           p = bounded(state, body, shore);
           const q = world(state, p);
-          if (E.FataLake.wet(state, p, r - 1e-6) || Math.hypot(q.x - from.x, q.z - from.z) < step * .3) continue;
+          const moved = Math.hypot(q.x - from.x, q.z - from.z);
+          if (E.FataLake.wet(state, p, r - 1e-6) || moved < step * .3 || moved > step * 3) continue;
         }
         const w = world(state, p);
         // Test du segment entier : aucun passage à travers un corps, même avec un grand delta.

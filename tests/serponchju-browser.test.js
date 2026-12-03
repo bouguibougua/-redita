@@ -33,7 +33,7 @@ async function run() {
       const rare = window.whiteSerp = E.Serponchju.spawn(s, 'destiny', () => 0.35);
       s.paused = true;
       E.UI.render(s);
-      E.Board3D.setMode(true); E.Board3D.update(s, true);
+      E.Board3D.update(s, true);
       return { normal: normal.id, rare: rare.id, stars: E.StarProfile.snapshot().count, gold: s.players.red.gold };
     })()`);
     await p.waitFor("Eredita.SerponchjuModel.ready || Eredita.SerponchjuModel.error", 20000);
@@ -68,16 +68,12 @@ async function run() {
       const glitter = world.getObjectByName('serponchju-glitter');
       return { moved: Math.hypot(actor.position.x - motion.start.x, actor.position.z - motion.start.z), hops: goldSerp.hops - motion.start.hops,
         highest: motion.highest, pitch: motion.pitch, glitter: glitter?.geometry.drawRange.count || 0,
-        dry: E.Serponchju.dry(s, E.Serponchju.regionOf(goldSerp), goldSerp.lanePosition, goldSerp.position, goldSerp.terrainOffset),
-        hop2D: !!document.querySelector('[data-serponchju="' + goldSerp.id + '"] .serponchju-body[style*="translateY"]') };
+        dry: E.Serponchju.dry(s, E.Serponchju.regionOf(goldSerp), goldSerp.lanePosition, goldSerp.position, goldSerp.terrainOffset) };
     })()`);
     assert.ok(motion.moved > 0.05 && motion.hops > 2, `Le Serponchju avance par bonds (${JSON.stringify(motion)})`);
     assert.ok(motion.highest > 0.02 && motion.pitch > 0.05, "Bond visible : hauteur et tangage");
     assert.ok(motion.glitter > 10, "Paillettes semées derrière lui");
     assert.equal(motion.dry, true);
-    assert.equal(motion.hop2D, true);
-    assert.equal(await p.evaluate(`!!document.querySelector('[data-serponchju="${initial.rare}"].serponchju-white .serponchju-map-star')`), true);
-    await p.waitFor("document.querySelector('[data-serponchju] img').naturalWidth > 0");
     await p.waitFor("Eredita.HunterModel.ready");
 
     if (process.env.EREDITA_SERPONCHJU_SCREENSHOT) {

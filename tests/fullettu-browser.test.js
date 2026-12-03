@@ -15,16 +15,19 @@ async function run() {
     await page.click('[data-menu-screen="play"]'); await page.click('#training-button');
     await page.waitFor("Eredita.Network.mode==='solo'");
     await page.click('[data-setup-action="keep"][data-player="red"]'); await page.click('#start-game');
-    await page.waitFor("Eredita.GameView.getState().phase==='running'"); await page.click('#pause-game');
+    await page.waitFor("Eredita.GameView.getState().phase==='running'"); await page.evaluate("Eredita.GameView.command('togglePause')");
     const summoned = await page.evaluate(`(() => {
       const E=Eredita,s=window.fState=E.GameView.getState();s.phase='running';s.paused=false;s.preparationRemaining=0;s.elapsed=0;s.units=[];s.unitDeathEffects=[];
       s.reinforcementEpoch='fullettu-model';E.MythologyEffects.init(s);
       for(const p of Object.values(s.players))for(const v of p.villages){v.biome='plaine';v.slots=E.Biomes.createSlots('plaine');v.terrain={};v.burnUntil=0;}
-      const accepted=['red','blue'].map(owner=>E.MythologyEffects.activate(s,{epoch:s.reinforcementEpoch,playerId:owner,legendId:'u-fullettu',target:{},activationId:'fullettu-'+owner}).accepted);
+      const accepted=['red','blue'].flatMap(owner=>Array.from({length:5},(_,step)=>E.MythologyEffects.activate(s,{
+        epoch:s.reinforcementEpoch,playerId:owner,legendId:'u-fullettu',activationId:'fullettu-'+owner+'-'+step,
+        target:{playerId:owner,lane:step%2,position:(owner==='red'?17:66)+step*4,terrainOffset:.8,step}
+      }).accepted));
       const count=s.units.length,stats=s.units.map(u=>({hp:u.hp,damage:u.damage,speed:u.speed}));
       s.units=[s.units.find(u=>u.ownerId==='red'),s.units.find(u=>u.ownerId==='blue')];
       for(const u of s.units){u.lane=u.originLane=u.lanePosition=0;u.position=u.ownerId==='red'?35:49.5;}
-      s.paused=true;E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+      s.paused=true;E.UI.render(s);E.Board3D.update(s,true);
       document.querySelectorAll('dialog[open]').forEach(d=>d.close());
       window.fFigures=()=>E.Board3D.getXRContext().world.children[1].children;
       window.fFind=owner=>fFigures().find(f=>f.userData.fullettu&&f.userData.visualSignature.startsWith(owner+':'));
@@ -37,7 +40,7 @@ async function run() {
       window.fDisposed=0;fMesh(fRed).geometry.addEventListener('dispose',()=>fDisposed++);
       return {accepted,count,stats,speed:E.Config.reinforcementPowers.fullettuSpeed};
     })()`);
-    assert.deepEqual(summoned.accepted, [true, true]); assert.equal(summoned.count, 10);
+    assert.equal(summoned.accepted.length, 10); assert.ok(summoned.accepted.every(Boolean)); assert.equal(summoned.count, 10);
     assert.ok(summoned.stats.every(u => u.hp === 20 && u.damage === 0 && u.speed === summoned.speed));
     const imported = await page.evaluate(`(() => {
       const E=Eredita,T=E.Board3D.getXRContext().THREE,a=fMesh(fRed),b=fMesh(fBlue),lamp=fLamp(fRed);
@@ -61,7 +64,7 @@ async function run() {
     const before = await page.evaluate('JSON.stringify(fState)');
     await page.evaluate('Eredita.Board3D.update(fState,true);Eredita.Board3D.setXRPreview(true);Eredita.Board3D.setXRPreview(false)');
     assert.equal(await page.evaluate('JSON.stringify(fState)'), before);
-    const folder = path.join(__dirname, '../eredita3D/previews'); fs.mkdirSync(folder, { recursive: true });
+    const folder = process.env.EREDITA_FULLETTU_PREVIEW_DIR || path.join(__dirname, '../eredita3D/previews'); fs.mkdirSync(folder, { recursive: true });
     async function screenshot(name) { const r = await page.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }); fs.writeFileSync(path.join(folder, name + '.png'), Buffer.from(r.data, 'base64')); }
     await screenshot('fullettu_in_game');
     const hopping = await page.evaluate(`(() => {

@@ -30,18 +30,19 @@ test('A Strega halves the yield of an enemy region for two minutes on the match 
   s.elapsed=120;assert.equal(E.MythologyEffects.productionMultiplier(s,v),1);
   assert.equal(cast('a-stregha',{playerId:'red',lane:0}).accepted,false,'Cannot curse own region');
 });
-// Ajout du concepteur du 2 décembre 2026 : un vrai lac, à l'endroit cliqué, dans une de ses régions seulement.
-test('A Fata places a lake where the player clicked in one of their own regions and speeds fishing by exactly 25 percent',()=>{
-  const {E,s,cast}=fixture(),v=s.players.red.villages[0],r=v.residents[0];
+// Ajout du concepteur du 2 décembre 2026 : un vrai lac dans une de ses régions, à un endroit fixe selon le biome.
+test('A Fata places a lake in one of the caster’s own regions and speeds fishing by exactly 25 percent',()=>{
+  const {E,s,cast}=fixture(),v=s.players.red.villages[0],r=v.residents[0],[spotX,spotZ]=E.Config.fataLake.spots.plaine;
   assert.equal(E.Mythology.get('a-fata').gameplay.targetMode,'allied-region');
   assert.deepEqual([...E.MythologyEffects.targets(s,'red','a-fata')].map(t=>t.playerId),['red','red','red','red']);
-  assert.equal(cast('a-fata',{playerId:'blue',lane:0,x:0,z:2.1}).accepted,false,'Jamais chez l’adversaire');
-  assert.equal(cast('a-fata',{playerId:'red',lane:0,x:'0',z:2.1}).accepted,false,'Point visé numérique');
-  assert.equal(cast('a-fata',{playerId:'red',lane:0,x:0,z:2.1}).accepted,true);
+  assert.equal(cast('a-fata',{playerId:'blue',lane:0}).accepted,false,'Jamais chez l’adversaire');
+  assert.equal(cast('a-fata',{playerId:'red',lane:0,x:1,z:0}).accepted,false,'Le joueur ne choisit pas l’endroit');
+  assert.equal(cast('a-fata',{playerId:'red',lane:0}).accepted,true);
   const lake=v.terrain.lake;
-  assert.ok(Math.abs(lake.x)<.06&&Math.abs(lake.z-2.1)<.11,`Posé à l’endroit cliqué (${lake.x}, ${lake.z})`);
-  assert.ok(lake.rx>=.4&&lake.rz>=.18&&Math.max(lake.rx/lake.rz,lake.rz/lake.rx)<2.4,'Un lac ovale, pas une bande');
-  assert.equal(E.MythologyEffects.quote(s,'red','a-fata',{playerId:'red',lane:0,x:0,z:-.3}).reason,'Cette région a déjà un lac.');
+  assert.ok(lake.x>0&&Math.abs(lake.x+lake.rx-E.Config.fataLake.sideLimit)<1e-3&&Math.abs(lake.z-spotZ)<.1,`Dans le coin prévu du biome (${lake.x}, ${lake.z})`);
+  assert.ok(spotX>0);
+  assert.ok(lake.rx>=.5&&lake.rz>=.2&&Math.max(lake.rx/lake.rz,lake.rz/lake.rx)<=2.4,'Un lac ovale, pas une bande');
+  assert.equal(E.MythologyEffects.quote(s,'red','a-fata',{playerId:'red',lane:0}).reason,'Cette région a déjà un lac.');
   assert.equal(E.MythologyEffects.targets(s,'red','a-fata').some(t=>t.lane===0),false);
   E.Buildings.buildT1(s,'red',0,'boucherie');assert.equal(E.Economy.assignResidentJob(s,'red',0,r.id,'peche'),true);
   E.Economy.updateProduction(s,E.Config.temporaryProduction.fishingInterval/1.25);
@@ -50,37 +51,42 @@ test('A Fata places a lake where the player clicked in one of their own regions 
   const spot=E.CharacterAI.residentPoint(s,v,r),body=E.Config.characterAI.bodyRadius;
   assert.equal(E.FataLake.wet(s,spot,body),false);assert.equal(E.FataLake.wet(s,spot,body+.15),true);
 });
-test('A Fata’s lake moves next to the clicked point instead of covering the village, a field, the sea or the column edge',()=>{
-  const {E,s,cast}=fixture(),width=E.Board.widthScale(s),p=E.Config.villagePresentation,env=E.Config.environment3d;
-  for(const biome of ['plaine','montagne','littoral']){
-    const v=s.players.red.villages[1];v.biome=biome;v.slots=E.Biomes.createSlots(biome);v.terrain={};
-    for(const [x,z] of [[0,0],[.6,.3],[0,-1.5],[-1.2,2.3],[1.3,1.4],[0,.9],[undefined,undefined]]){
-      const lake=E.FataLake.place(s,v,x,z);
-      assert.equal(E.FataLake.fits(v,width,lake.x*width,lake.z,lake.rx*width,lake.rz),true,`${biome} (${x}, ${z})`);
-      assert.ok(lake.z-lake.rz>p.front&&lake.z+lake.rz<(biome==='littoral'?env.waterStart:env.tileHalfDepth),`${biome} : dans la région, hors de l’enceinte et de la mer`);
+test('A Fata’s lake always sits in the same corner of a biome and never covers the village, a field or the sea',()=>{
+  const {E,s}=fixture(),p=E.Config.villagePresentation,env=E.Config.environment3d;
+  for(const format of ['classic','simplified']){
+    const state=E.Board.createState(format),width=E.Board.widthScale(state);
+    for(const biome of ['plaine','montagne','littoral']){
+      const v=state.players.blue.villages[1];v.biome=biome;v.slots=E.Biomes.createSlots(biome);
+      const lake=E.FataLake.place(state,v);
+      assert.deepEqual(E.FataLake.place(state,v),lake,`${format} ${biome} : toujours le même lac`);
+      assert.equal(E.FataLake.fits(v,width,lake.x*width,lake.z,lake.rx*width,lake.rz),true,`${format} ${biome}`);
+      assert.ok(lake.z-lake.rz>p.front&&lake.z+lake.rz<(biome==='littoral'?env.waterStart:env.tileHalfDepth),`${format} ${biome} : dans la région, hors de l’enceinte et de la mer`);
+      const mirror=state.players.red.villages[1];mirror.biome=biome;mirror.slots=E.Biomes.createSlots(biome);
+      assert.equal(E.FataLake.place(state,mirror).x,-lake.x,`${format} ${biome} : coin en miroir pour le Rouge et le Bleu`);
     }
   }
-  // Sans point visé (clavier) : le lac est posé quand même.
-  const v=s.players.red.villages[2];
-  assert.equal(cast('a-fata',{playerId:'red',lane:2}).accepted,true);assert.ok(v.terrain.lake.rx>0);
+  assert.ok(s);
 });
-test('people walk around A Fata’s lake and anybody standing where it appears steps onto the shore',()=>{
+test('people walk around A Fata’s corner lake by its open side and anybody standing where it appears steps onto the shore',()=>{
   const {E,s,cast,deploy}=fixture(),v=s.players.red.villages[0],body=E.Config.characterAI.bodyRadius;
   const at=(z,x=0)=>({position:E.Board.combatPosition(z-E.Config.villagePresentation.regionCenter),lanePosition:0,terrainOffset:x});
-  const wader=deploy(),walker=deploy();
-  Object.assign(wader,at(2.1));
-  assert.equal(cast('a-fata',{playerId:'red',lane:0,x:0,z:2.1}).accepted,true);
+  const [spotX,spotZ]=E.Config.fataLake.spots.plaine;
+  const wader=deploy(),walkers=[deploy(),deploy()];
+  Object.assign(wader,at(spotZ,spotX));
+  assert.equal(cast('a-fata',{playerId:'red',lane:0}).accepted,true);
   const lake=v.terrain.lake;
   assert.equal(E.FataLake.wet(s,wader,body),false,'Sorti de l’eau dès l’apparition du lac');
-  Object.assign(walker,at(lake.z-lake.rz-.4));
-  const target=at(2.4);
-  let passed=false;
-  for(let i=0;i<600&&!passed;i++){
-    E.CharacterAI.moveUnit(s,walker,{...target,terrainOffset:walker.terrainOffset},walker.speed,.05);
-    assert.equal(E.FataLake.wet(s,walker,body-1e-6),false,'Jamais dans l’eau');
-    passed=E.Board.combatZ(walker.position)+E.Config.villagePresentation.regionCenter>lake.z+lake.rz;
+  // Derrière le lac, dans l'axe, puis entre son centre et le bord de la colonne : chacun fait le tour par l'intérieur.
+  walkers.forEach((walker,i)=>Object.assign(walker,at(lake.z-lake.rz-.4-i*.2,i?lake.x+.25:lake.x)));
+  for(const walker of walkers){
+    let passed=false;const goal=walker.terrainOffset;
+    for(let i=0;i<900&&!passed;i++){
+      E.CharacterAI.moveUnit(s,walker,at(2.4,goal),walker.speed,.05);
+      assert.equal(E.FataLake.wet(s,walker,body-1e-6),false,'Jamais dans l’eau');
+      passed=E.Board.combatZ(walker.position)+E.Config.villagePresentation.regionCenter>lake.z+lake.rz;
+    }
+    assert.ok(passed,`Il fait le tour du lac au lieu de rester bloqué (départ ${goal})`);
   }
-  assert.ok(passed,'Il fait le tour du lac au lieu de rester bloqué');
 });
 test('L’Orcu and U Surpatore have the specified stats; the boar becomes one vampire on death',()=>{
   const {E,s,cast}=fixture();cast('l-orcu',{playerId:'red',lane:0});
@@ -190,21 +196,34 @@ test('both camps stay fully visible before and after the legacy vision powers',(
   assert.equal(E.MythologyEffects.residentVisible(s,'red',s.players.blue.villages[0],civilian),true);
   assert.equal(E.MythologyEffects.vision(s,'red',s.players.blue.villages[1]).all,true);
 });
-test('U Fullettu summons five fast units; enemy bank transfers conserve resources and stop on pause',()=>{
+test('U Fullettu places five fast units one at a time; resource transfers conserve resources and stop on pause',()=>{
   const {E,s,cast}=fixture();for(const v of s.players.blue.villages)v.resources.ble=20;
-  assert.equal(cast('u-fullettu').accepted,true);const units=s.units.filter(u=>u.mythologyLegendId==='u-fullettu');assert.equal(units.length,5);
+  for(let step=0;step<5;step++){
+    const target={playerId:'red',lane:step%2,position:23+step*4,terrainOffset:-1+step*.4,step};
+    assert.equal(cast('u-fullettu',target).accepted,true);
+    assert.equal(s.units.length,step+1);
+    const unit=s.units.at(-1);
+    assert.deepEqual([unit.lane,unit.position,unit.terrainOffset],[target.lane,target.position,target.terrainOffset]);
+  }
+  const units=s.units.filter(u=>u.mythologyLegendId==='u-fullettu');assert.equal(units.length,5);
+  assert.equal(s.matchStats.red.legends,1);
   for(const u of units){assert.equal(u.hp,20);assert.equal(u.damage,0);assert.ok(u.position>=0&&u.position<50);u.position=100;}
   const total=()=>Object.values(s.players).flatMap(p=>p.villages).reduce((sum,v)=>sum+v.resources.ble,0);
   const before=total();E.MythologyEffects.update(s,E.Config.reinforcementPowers.fullettuGatherInterval);
   assert.equal(s.players.red.villages.reduce((n,v)=>n+v.resources.ble,0),5);assert.equal(total(),before);
   s.paused=true;E.MythologyEffects.update(s,100);assert.equal(s.players.red.villages.reduce((n,v)=>n+v.resources.ble,0),5);
 });
-test('follets appear on dry allied ground even at a coastal random boundary',()=>{
-  const {E,s,cast,setRandom}=fixture();
+test('follets require a free precise point on dry allied land',()=>{
+  const {E,s,cast}=fixture();
   for(const player of Object.values(s.players))for(const village of player.villages)village.biome='littoral';
-  setRandom(0);
-  cast('u-fullettu');cast('u-fullettu',{},'blue');
-  assert.equal(s.units.length,10);
+  const point={playerId:'red',lane:0,position:22,terrainOffset:.8,step:0};
+  assert.equal(cast('u-fullettu',{}).accepted,false);
+  assert.equal(cast('u-fullettu',{...point,position:44}).accepted,false);
+  assert.equal(cast('u-fullettu',{...point,playerId:'blue',position:78}).accepted,false);
+  assert.equal(cast('u-fullettu',point).accepted,true);
+  assert.equal(cast('u-fullettu',{...point,step:1}).accepted,false);
+  assert.equal(cast('u-fullettu',{...point,playerId:'blue',position:78},'blue').accepted,true);
+  assert.equal(s.units.length,2);
   for(const unit of s.units){assert.equal(E.Transport.waterOwnerAt(s,unit.lane,unit.position),null);
     assert.ok(unit.ownerId==='red'?unit.position<50:unit.position>50);}
 });
@@ -249,7 +268,7 @@ test('Roccapina regroups only allied deployed military, preserving longitudinal 
     assert.equal(E.MythologyEffects.activate(s,request).accepted,true);
     troops.forEach((u,i)=>{assert.equal(u.lane,targetLane);assert.equal(u.lanePosition,targetLane);for(const key of ['position','originLane','residentId','hp','maxHp','damage','stance','profession','tool','armor'])assert.equal(u[key],before[i][key],key);assert.equal(u.redirectTarget,null);assert.equal(u.waitingForRedirect,false);});
     assert.equal(JSON.stringify(s.players),villages);assert.equal(JSON.stringify(unaffected),others);assert.equal(s.pendingRedirects.length,0);
-    const lion=s.units.find(u=>u.mythologyLegendId==='lion-roccapina');assert.equal(lion.hp,145);assert.equal(lion.damage,25);assert.equal(lion.ownerId,owner);
+    const lion=s.units.find(u=>u.mythologyLegendId==='lion-roccapina');assert.equal(lion.hp,145);assert.equal(lion.damage,20);assert.equal(lion.ownerId,owner);
     const after=JSON.stringify(s.units);assert.equal(E.MythologyEffects.activate(s,request).accepted,true);assert.equal(JSON.stringify(s.units),after,'replay never invokes/regroups twice');
   }
 });
@@ -260,13 +279,14 @@ test('Roccapina rejects pause, bad targets and stale matches without moving unit
   for(const target of [{playerId:'red',lane:-1},{playerId:'red',lane:.5},{lane:0},{playerId:'red',lane:0,extra:true}])assert.equal(E.MythologyEffects.activate(s,{...request,target}).accepted,false);
   assert.equal(E.MythologyEffects.activate(s,{...request,epoch:'old'}).accepted,false);assert.equal(JSON.stringify(s.units),before);
 });
-test('Roccapina deals 25 per hit using the existing combat cadence, and only appears in its own territory',()=>{
+test('Roccapina deals 20 per hit using the existing combat cadence, and only appears in its own territory',()=>{
   const {E,s,cast}=fixture();
   assert.equal(cast('lion-roccapina',{playerId:'blue',lane:0}).accepted,false,'Jamais invoqué chez l’adversaire');
   assert.equal(cast('lion-roccapina',{playerId:'red',lane:0}).accepted,true);const lion=s.units[0];
   const enemy=E.Units.create('blue',0,'habitant');enemy.position=lion.position+.5;s.units.push(enemy);
-  E.Combat.update(s,.01);assert.equal(enemy.hp,25);assert.equal(lion.damage,25);
-  E.Combat.update(s,.01);assert.equal(enemy.hp,25,'no second hit before cooldown');
+  const startingHp=enemy.hp;
+  E.Combat.update(s,.01);assert.equal(enemy.hp,startingHp-20);assert.equal(lion.damage,20);
+  E.Combat.update(s,.01);assert.equal(enemy.hp,startingHp-20,'no second hit before cooldown');
 });
 
 test('Roccapina re-evaluates coastal transport and preserves resident origin on death',()=>{
@@ -285,7 +305,7 @@ test('legend levels strengthen the numbers of the caster only (designer decision
   const [red,blue]=['red','blue'].map(id=>s.units.find(u=>u.isLegend&&u.ownerId===id&&u.mythologyLegendId==='l-orcu'));
   assert.deepEqual([red.maxHp,red.damage,red.speed],[260,39,E.Config.reinforcementPowers.orcuSpeed],'Niveau 4 : +30 % de PV et de dégâts, vitesse inchangée');
   assert.deepEqual([blue.maxHp,blue.damage],[200,30],'Sans collection : valeurs de base');
-  cast('u-fullettu',{},'red');
+  for(let step=0;step<6;step++) assert.equal(cast('u-fullettu',{playerId:'red',lane:1,position:12+step*5,terrainOffset:.76,step}).accepted,true);
   assert.equal(s.units.filter(u=>u.mythologyLegendId==='u-fullettu'&&u.ownerId==='red').length,6,'Niveau 2 : 5 follets +10 % → 6');
   cast('u-diavulu',{lane:2},'red');
   assert.equal(s.players.blue.villages[2].burn.casterId,'red');
@@ -380,7 +400,7 @@ test('each camp can extinguish U Diavule independently, including the caster’s
 });
 test('summoning legends only appear in the caster territory (designer decision of 2 December 2026)',()=>{
   const {E,s,cast,kill}=fixture();kill();
-  for(const id of ['l-orcu','lion-roccapina','u-mazzeru','u-surpatore','u-lupu-mannaru','anima-in-pena']){
+  for(const id of ['l-orcu','lion-roccapina','u-mazzeru','u-surpatore','u-lupu-mannaru','anima-in-pena','u-fullettu']){
     const legend=E.Mythology.get(id);
     assert.equal(legend.gameplay.targetMode,'allied-region',id);
     assert.ok(E.MythologyEffects.targets(s,'red',id).every(target=>target.playerId==='red'),id);
@@ -389,6 +409,4 @@ test('summoning legends only appear in the caster territory (designer decision o
   assert.equal(cast('l-orcu',{playerId:'blue',lane:0}).accepted,false);
   assert.equal(cast('l-orcu',{playerId:'red',lane:2}).accepted,true);
   const orcu=s.units.find(u=>u.mythologyLegendId==='l-orcu');assert.ok(orcu.position<50,'L’Orcu apparaît dans son territoire');
-  assert.equal(E.Mythology.get('u-fullettu').gameplay.targetMode,'none');cast('u-fullettu',{});
-  assert.ok(s.units.filter(u=>u.mythologyLegendId==='u-fullettu').every(u=>u.position<50),'Les follets naissent chez leur camp');
 });

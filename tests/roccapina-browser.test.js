@@ -20,12 +20,12 @@ const {startStaticServer,startBrowser}=require('../scripts/export-menu-gif');
    for(const p of Object.values(s.players))for(const v of p.villages){v.biome='plaine';v.slots=E.Biomes.createSlots('plaine');v.terrain={};}
    ['guerrier','ravageur','chasseur'].forEach((profession,i)=>{const v=s.players.red.villages[0];E.Economy.deployResident(s,'red',0,v.residents[i].id,'attaque',profession);s.units.at(-1).position=30+i*7;});
    const request={epoch:s.reinforcementEpoch,playerId:'red',legendId:'lion-roccapina',target:{playerId:'red',lane:1},activationId:'lion-1'};
-   const activated=E.MythologyEffects.activate(s,request);s.paused=true;E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+   const activated=E.MythologyEffects.activate(s,request);s.paused=true;E.UI.render(s);E.Board3D.update(s,true);
    window.lionState=s;window.lionFigure=()=>E.Board3D.getXRContext().world.children[1].children.find(f=>f.userData.roccapina);
    return {activated,units:s.units.map(u=>({legend:u.mythologyLegendId,hp:u.hp,damage:u.damage,lane:u.lane,position:u.position,origin:u.originLane}))};
   })()`);
   assert.equal(result.activated.accepted,true);assert.deepEqual(result.units.slice(0,3).map(u=>[u.lane,u.position,u.origin]),[[1,30,0],[1,37,0],[1,44,0]]);
-  assert.equal(result.units[3].hp,145);assert.equal(result.units[3].damage,25);
+  assert.equal(result.units[3].hp,145);assert.equal(result.units[3].damage,20);
   const model=await page.evaluate(`(()=>{const E=Eredita,T=E.Board3D.getXRContext().THREE,f=lionFigure(),m=f.getObjectByName('lion-roccapina-modele');return {name:m.name,bottom:new T.Box3().setFromObject(m).min.y,height:new T.Box3().setFromObject(m).getSize(new T.Vector3()).y,meshes:(()=>{let n=0;m.traverse(p=>{if(p.isMesh)n++});return n})(),team:!!f.getObjectByName('equipe-roccapina')};})()`);
 
   const movement=await page.evaluate(`(()=>{
@@ -44,8 +44,8 @@ const {startStaticServer,startBrowser}=require('../scripts/export-menu-gif');
    const enemy=E.Units.create('blue',u.lane,'habitant');enemy.position=u.position+.5;s.units.push(enemy);
    u.visualAttackSequence=1;u.attackCooldown=0;s.paused=false;E.Combat.update(s,.01);s.paused=true;E.Board3D.update(s,true);
    const a=lionFigure().userData.roccapina;return {damage:enemy.maxHp-enemy.hp,action:a.action,sequence:a.sequence};
-  })()`);assert.equal(realAttack.damage,25);assert.equal(realAttack.action,'Frappe_Revers');assert.equal(realAttack.sequence,2);
-  const folder=path.join(__dirname,'../eredita3D/previews');fs.mkdirSync(folder,{recursive:true});
+  })()`);assert.equal(realAttack.damage,20);assert.equal(realAttack.action,'Frappe_Revers');assert.equal(realAttack.sequence,2);
+  const folder=process.env.EREDITA_ROCCAPINA_PREVIEW_DIR||path.join(__dirname,'../eredita3D/previews');fs.mkdirSync(folder,{recursive:true});
   const preview=await page.evaluate(`(()=>{
    const E=Eredita,T=E.Board3D.getXRContext().THREE,scene=new T.Scene();scene.background=new T.Color('#d9d3c3');
    scene.add(new T.HemisphereLight(0xffffff,0x777777,3));const key=new T.DirectionalLight(0xffffff,3);key.position.set(2,4,3);scene.add(key);
@@ -58,21 +58,21 @@ const {startStaticServer,startBrowser}=require('../scripts/export-menu-gif');
   assert.ok(model.height>.55&&model.height<.68);assert.ok(Math.abs(model.bottom-.2)<.02,`Pieds au sol : ${model.bottom}`);
   const capture=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(folder,'roccapina-in-game.png'),Buffer.from(capture.data,'base64'));
   const lore=await page.evaluate(`(()=>{const d=document.createElement('dialog');d.style.cssText='width:900px;max-height:90vh;overflow:auto;background:#15140f;color:#eee';d.append(Eredita.MythologyUI.createPair('lion-roccapina'));document.body.append(d);d.showModal();return d.textContent;})()`);
-  assert.ok(lore.includes('145')&&lore.includes('25'));
+  assert.ok(lore.includes('145')&&lore.includes('20 dégâts par coup'));
   await page.waitFor("[...document.querySelectorAll('dialog img')].every(i=>i.complete&&i.naturalWidth>0)");
   const card=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(folder,'roccapina-card.png'),Buffer.from(card.data,'base64'));
   await page.send('Page.navigate',{url:site.url+'?intro=0'});
   await page.waitFor("document.readyState==='complete' && Eredita.MenuScene?.diagnostics.ready");
   await page.click('[data-menu-screen="legends"]');
   await page.click('.legend-book[data-legend-id="lion-roccapina"]');
-  await page.waitFor("document.querySelector('.legend-reader').dataset.state==='open' && document.querySelector('.mythology-codex-feature').textContent.includes('145')");
+  await page.waitFor("document.querySelector('.legend-reader').dataset.state==='open' && document.querySelector('.mythology-codex-feature').textContent.includes('20 dégâts par coup')");
   await page.click('.mythology-codex-crystal');
   await page.waitFor("document.querySelector('.mythology-codex-feature').textContent.includes('amours impossibles')");
   await page.waitFor("document.querySelector('.mythology-codex-feature video')?.readyState>=2");
   await page.waitFor("document.querySelector('.mythology-codex-crystal').getAttribute('aria-disabled')==='false'");
-  assert.ok(await page.evaluate("document.querySelector('.mythology-codex-index').textContent.endsWith('/ 17')"));
+  assert.ok(await page.evaluate("document.querySelector('.mythology-codex-index').textContent.endsWith('/ ' + Eredita.Mythology.all.length)"));
   const story=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(folder,'roccapina-story.png'),Buffer.from(story.data,'base64'));
   assert.equal(page.errors.length,0,JSON.stringify(page.errors));assert.equal(page.badResponses.length,0,JSON.stringify(page.badResponses));
-  console.log('Roccapina : GLB, illustration, fiche, invocation 145/25, regroupement, taille cohérente, épée fournie liée à la main, marche, frappe droite/revers sur coup réel et pause validés.');
+  console.log('Roccapina : GLB, illustration, fiche, invocation 145/20, regroupement, taille cohérente, épée fournie liée à la main, marche, frappe droite/revers sur coup réel et pause validés.');
  }finally{if(browser)await browser.close();await new Promise(r=>site.server.close(r));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

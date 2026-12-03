@@ -18,7 +18,7 @@ try{
   const wolf=s.units.find(u=>u.mythologyLegendId==='u-lupu-mannaru');if(!wolf)throw Error('Lupu absent');
   const units=[ravager,wolf];units.forEach(u=>{const v=s.players.blue.villages[u.lane];u.position=E.Board.slotHitbox(s,v,0).position-12;});
   for(let n=0;n<1000 && units.some(u=>!u.visualAttackSequence);n++)E.Combat.update(s,.05);
-  s.paused=true;E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+  s.paused=true;E.UI.render(s);E.Board3D.update(s,true);
   const world=E.Board3D.getXRContext().world,T=E.Board3D.getXRContext().THREE;
   return units.map(u=>{
    const f=world.children[1].children.find(f=>f.userData.visualKey==='unit-'+u.id);

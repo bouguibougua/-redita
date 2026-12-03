@@ -1,6 +1,6 @@
 // Lac d'A Fata (ajout du concepteur du 2 décembre 2026) : rendu 3D (eau animée, rive, roseaux, pierres, nénuphars,
-// apparition dorée), aperçu sous le curseur pendant le ciblage, et dessin du plateau 2D. La géométrie (place,
-// contour irrégulier) vient de js/fata-lake.js ; ce fichier ne décide d'aucune règle.
+// apparition dorée). La géométrie (place, contour irrégulier) vient de js/fata-lake.js ;
+// ce fichier ne décide d'aucune règle.
 (function () {
   "use strict";
   const E = window.Eredita = window.Eredita || {};
@@ -43,8 +43,8 @@
   // Eau : couleurs de profondeur par sommet, rides animées dans le shader (reflets du soleil qui bougent).
   function waterMaterial(THREE) {
     const c = cfg();
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: .1, metalness: .05,
-      emissive: new THREE.Color(c.deep).multiplyScalar(.22), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const material = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: .14, metalness: .1,
+      emissive: new THREE.Color(c.deep).multiplyScalar(.12), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     material.onBeforeCompile = shader => {
       shader.uniforms.uLakeTime = clock;
       shader.vertexShader = "varying vec3 vLakePosition;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vLakePosition = position;");
@@ -85,34 +85,45 @@
     group.userData.lake = lake;
     const ground = c.surface - .006;
 
-    // Rive : terre mouillée sous le bord de l'eau, sable, puis fondu dans l'herbe.
+    // Rive : vase sous le bord de l'eau, terre mouillée, sable, puis fondu dans l'herbe.
     const bank = new THREE.Mesh(discGeometry(THREE, lake, width, s, [
-      [.86, ground + .002, 0x5d5236, 1], [1.02, ground + .001, 0x7d6c48, 1], [1.12, ground, c.bank, .95], [1.3, ground - .004, c.bank, 0]
+      [.82, ground + .002, c.mud, 1], [1.0, ground + .002, c.mud, 1], [1.07, ground + .001, 0x6e5f40, 1], [1.16, ground, c.bank, 1],
+      [1.26, ground, c.bank, .8], [1.42, ground - .004, c.bank, 0]
     ]), new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: .95, metalness: 0,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
     bank.name = "fata-lake-bank"; bank.receiveShadow = true; bank.renderOrder = 2;
-    // Eau : bleu profond au centre, turquoise sur les bords, bord presque transparent sur la rive.
+    // Eau : profonde et sombre au centre, vert d'eau près de la rive, bord translucide sur la vase.
     const water = new THREE.Mesh(discGeometry(THREE, lake, width, s, [
-      [0, c.surface, c.deep, .94], [.35, c.surface, c.deep, .93], [.68, c.surface, 0x2f80a3, .9], [.9, c.surface, c.shallow, .84], [1, c.surface, c.shallow, .55]
+      [0, c.surface, c.deep, .95], [.4, c.surface, c.deep, .94], [.72, c.surface, c.middle, .92], [.9, c.surface, c.shallow, .86], [1, c.surface, c.shallow, .6]
     ]), waterMaterial(THREE));
     water.name = "fata-lake-water"; water.receiveShadow = true; water.renderOrder = 3;
 
-    // Roseaux en touffes sur la rive, pierres plates, nénuphars sur l'eau.
-    const reedBlade = new THREE.ConeGeometry(.0085, 1, 4); reedBlade.translate(0, .5, 0);
-    const reedCount = c.reedCount * 4, reeds = new THREE.InstancedMesh(reedBlade, reedMaterial(THREE), reedCount);
-    reeds.name = "fata-lake-reeds"; reeds.castShadow = true;
-    const dummy = new THREE.Object3D(), tint = new THREE.Color(), reedTones = [c.reeds, 0x8a9a46, 0x5e7a35, 0xa08f52];
-    const outer = ring(lake, width, s, 1.04, 96);
+    // Roseaux en touffes sur la rive (quelques massettes brunes), pierres plates, nénuphars sur l'eau.
+    const reedBlade = new THREE.ConeGeometry(.011, 1, 4); reedBlade.translate(0, .5, 0);
+    const perTuft = 5, reedCount = c.reedCount * perTuft, reeds = new THREE.InstancedMesh(reedBlade, reedMaterial(THREE), reedCount);
+    const headShape = new THREE.CylinderGeometry(.011, .011, .045, 6); headShape.translate(0, -.03, 0);
+    const heads = new THREE.InstancedMesh(headShape, new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: .9, metalness: 0 }), c.reedCount);
+    reeds.name = "fata-lake-reeds"; heads.name = "fata-lake-cattails"; reeds.castShadow = heads.castShadow = true;
+    const dummy = new THREE.Object3D(), tint = new THREE.Color(), reedTones = [c.reeds, 0x8a9a46, 0x5e7a35, 0x9c8c4e];
+    const outer = ring(lake, width, s, 1.03, 96);
+    let headCount = 0;
     for (let tuft = 0, n = 0; tuft < c.reedCount; tuft++) {
       const [x, z] = outer[Math.floor(rand() * outer.length)];
-      for (let blade = 0; blade < 4; blade++, n++) {
-        dummy.position.set(x + (rand() - .5) * .05, ground, z + (rand() - .5) * .05);
-        dummy.rotation.set((rand() - .5) * .35, rand() * TAU, (rand() - .5) * .35);
-        dummy.scale.set(1, .09 + rand() * .1, 1); dummy.updateMatrix(); reeds.setMatrixAt(n, dummy.matrix);
+      for (let blade = 0; blade < perTuft; blade++, n++) {
+        const height = .14 + rand() * .16;
+        dummy.position.set(x + (rand() - .5) * .06, ground, z + (rand() - .5) * .06);
+        dummy.rotation.set((rand() - .5) * .3, rand() * TAU, (rand() - .5) * .3);
+        dummy.scale.set(1, height, 1); dummy.updateMatrix(); reeds.setMatrixAt(n, dummy.matrix);
         reeds.setColorAt(n, tint.set(reedTones[Math.floor(rand() * reedTones.length)]));
+        if (blade === 0 && rand() < .7) {
+          // Massette au bout de la tige, même inclinaison.
+          const tip = new THREE.Vector3(0, .98, 0).applyMatrix4(dummy.matrix);
+          dummy.scale.set(1, 1, 1); dummy.position.copy(tip); dummy.updateMatrix(); heads.setMatrixAt(headCount++, dummy.matrix);
+        }
       }
     }
-    const stoneShape = new THREE.DodecahedronGeometry(.028, 0), stones = new THREE.InstancedMesh(stoneShape,
+    heads.count = headCount;
+    const stoneShape = new THREE.DodecahedronGeometry(.04, 0), stones = new THREE.InstancedMesh(stoneShape,
       new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .9, metalness: 0 }), 9);
     stones.name = "fata-lake-stones"; stones.castShadow = true; stones.receiveShadow = true;
     const stoneRing = ring(lake, width, s, 1.07, 64);
@@ -122,10 +133,10 @@
       const size = .7 + rand() * .9; dummy.scale.set(size, size * .45, size); dummy.updateMatrix(); stones.setMatrixAt(i, dummy.matrix);
       stones.setColorAt(i, tint.setRGB(.62 + rand() * .15, .6 + rand() * .12, .55 + rand() * .1));
     }
-    const padShape = new THREE.CircleGeometry(.032, 12, .35, TAU - .7); padShape.rotateX(-Math.PI / 2);
-    const pads = new THREE.InstancedMesh(padShape, new THREE.MeshStandardMaterial({ color: 0x4d7a33, roughness: .7, metalness: 0, side: THREE.DoubleSide }), 5);
+    const padShape = new THREE.CircleGeometry(.045, 12, .35, TAU - .7); padShape.rotateX(-Math.PI / 2);
+    const pads = new THREE.InstancedMesh(padShape, new THREE.MeshStandardMaterial({ color: 0x4d7a33, roughness: .7, metalness: 0, side: THREE.DoubleSide }), 6);
     pads.name = "fata-lake-lilies";
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       const angle = rand() * TAU, r = .35 + rand() * .4, f = E.FataLake.shoreFactor(lake, angle) * r;
       dummy.position.set(lake.rx * width * f * Math.cos(angle), c.surface + .002, s * lake.rz * f * Math.sin(angle));
       dummy.rotation.set(0, rand() * TAU, 0); const size = .7 + rand() * .6; dummy.scale.set(size, 1, size); dummy.updateMatrix();
@@ -135,9 +146,9 @@
     const sparkles = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.016), new THREE.MeshBasicMaterial({ color: 0xffe08a,
       transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }), 26);
     sparkles.name = "fata-lake-sparkles"; sparkles.frustumCulled = false; sparkles.visible = false;
-    for (const mesh of [reeds, stones, pads]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.raycast = () => {}; }
+    for (const mesh of [reeds, heads, stones, pads]) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; mesh.raycast = () => {}; }
     sparkles.raycast = () => {};
-    group.add(bank, water, reeds, stones, pads, sparkles);
+    group.add(bank, water, reeds, heads, stones, pads, sparkles);
     group.userData.parts = { bank, water, sparkles, width, s };
     live.add(group);
     animateGroup(group, state);
@@ -180,41 +191,5 @@
     }
   }
 
-  // Aperçu pendant le ciblage : contour doré et eau translucide là où le lac se posera.
-  function preview(THREE, tile, village, width, lake) {
-    let shown = tile.getObjectByName("fata-lake-preview");
-    const key = lake ? `${lake.x}:${lake.z}:${lake.rx}:${lake.rz}:${lake.seed}` : "";
-    if (shown && shown.userData.key === key) return;
-    if (shown) { shown.removeFromParent(); shown.traverse(item => { item.geometry?.dispose(); item.material?.dispose(); }); }
-    if (!lake) return;
-    const s = village.ownerId === "red" ? 1 : -1;
-    shown = new THREE.Group(); shown.name = "fata-lake-preview"; shown.userData.key = key;
-    // Position déjà élargie : l'aperçu est ajouté après l'élargissement des enfants de la tuile.
-    shown.position.set(lake.x * width, .12, s * lake.z);
-    const fill = new THREE.Mesh(discGeometry(THREE, lake, width, s, [[0, 0, cfg().shallow, .38], [1, 0, cfg().shallow, .28]]),
-      new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false }));
-    const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ring(lake, width, s, 1, 64).map(([x, z]) => new THREE.Vector3(x, .002, z))),
-      new THREE.LineBasicMaterial({ color: 0xffdd88, transparent: true, depthTest: false, depthWrite: false }));
-    fill.renderOrder = 32; line.renderOrder = 33; fill.raycast = () => {}; line.raycast = () => {};
-    shown.add(fill, line); tile.add(shown);
-  }
-
-  // ── Plateau 2D ─────────────────────────────────────────────────────────────────────────────────────────────────
-  function html(state, village) {
-    const lake = village.terrain?.lake;
-    if (!lake || !E.FataLake) return "";
-    const s = village.ownerId === "red" ? 1 : -1, margin = 1.25, center = E.FataLake.region2D(village, lake.x, lake.z);
-    const width = 2 * lake.rx * margin / E.Config.board.laneSpacing * 100;
-    const height = 2 * lake.rz * margin / E.Config.boardProjection.positionScale * 2;
-    const path = r => E.FataLake.outline({ ...lake, x: 0, z: 0 }, 1, 48, r).map(([x, z], i) =>
-      `${i ? "L" : "M"}${(x / lake.rx / margin).toFixed(3)} ${(s * z / lake.rz / margin).toFixed(3)}`).join("") + "Z";
-    const id = `fata-lake-${village.ownerId}-${village.lane}`;
-    const age = Number.isFinite(lake.at) ? Math.max(0, state.elapsed - lake.at) : 99;
-    return `<div class="fata-lake-2d" data-fata-lake title="Lac d’A Fata" aria-hidden="true" style="left:${(center.left - width / 2).toFixed(2)}%;top:${(center.top - height / 2).toFixed(2)}%;width:${width.toFixed(2)}%;height:${height.toFixed(2)}%;--lake-age:-${age.toFixed(2)}s">
-      <svg viewBox="-1 -1 2 2" preserveAspectRatio="none"><defs><radialGradient id="${id}"><stop offset="0" stop-color="#1d5f8f"/><stop offset=".55" stop-color="#2f80a3"/><stop offset="1" stop-color="#4fb7b4"/></radialGradient></defs>
-      <path class="fata-lake-bank" d="${path(1.18)}"/><path class="fata-lake-water" d="${path(1)}" fill="url(#${id})"/>
-      <path class="fata-lake-shine" d="${path(.55)}"/></svg></div>`;
-  }
-
-  E.FataLakeModel = { create, tick, preview, html, get count() { return live.size; } };
+  E.FataLakeModel = { create, tick, get count() { return live.size; } };
 }());

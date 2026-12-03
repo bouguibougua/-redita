@@ -151,9 +151,9 @@ test("the Serponchju bounds along circular arcs, lands between arcs and never st
     const state = make(`walk-${biome}`);
     const home = state.players.red.villages[0];
     home.biome = biome;
-    // Lac d'A Fata posé par la règle au milieu des champs, en travers de sa promenade : il en fait le tour (sa bande,
-    // rétrécie par l'eau, ne le retient plus 90 % du temps : ce seuil ne vaut que sans lac).
-    if (lake) home.terrain = { lake: E.FataLake.place(state, home, 0, 0.9) };
+    // Lac au milieu des champs, en travers de sa promenade (plus grand que celui d'A Fata, posé devant les champs) :
+    // il en fait le tour ; sa bande, rétrécie par l'eau, ne le retient plus 90 % du temps (seuil réservé au cas sans lac).
+    if (lake) home.terrain = { lake: { x: 0, z: 0.9, rx: 0.221, rz: 0.508, seed: 1 } };
     const animal = E.Serponchju.spawn(state, "fortune", randomSequence(0.1, 0, 0.2));
     assert.ok(animal && dryHere(state, animal), `${biome} : apparition sur la terre`);
     const width = (biome === "littoral" ? config.coastPath : config.path).width;

@@ -28,7 +28,7 @@ async function run() {
       const accepted=['red','blue'].map(owner=>E.MythologyEffects.activate(s,{epoch:s.reinforcementEpoch,playerId:owner,legendId:'u-lupu-mannaru',target:{playerId:owner,lane:0},activationId:'lupu-'+owner}).accepted);
       const after=['red','blue'].map(owner=>s.players[owner].villages[0].residents.length);
       for(const u of s.units){u.lane=u.originLane=u.lanePosition=0;u.position=u.ownerId==='red'?35:49.5;}
-      s.paused=true;E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+      s.paused=true;E.UI.render(s);E.Board3D.update(s,true);
       document.querySelectorAll('dialog[open]').forEach(d=>d.close());
       window.lFigures=()=>E.Board3D.getXRContext().world.children[1].children;
       window.lFind=owner=>lFigures().find(f=>f.userData.lupu&&f.userData.visualSignature.startsWith(owner+':'));

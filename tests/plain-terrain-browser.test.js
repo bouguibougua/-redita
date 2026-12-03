@@ -41,14 +41,14 @@ async function run() {
     await page.click('[data-setup-action="keep"][data-player="red"]');
     await page.click('#start-game');
     await page.waitFor("Eredita.GameView.getState().phase==='running'");
-    await page.click('#pause-game');
+    await page.evaluate("Eredita.GameView.command('togglePause')");
     await page.evaluate(`(() => {
       const E=Eredita,s=window.pState=E.GameView.getState();
       s.phase='running';s.paused=true;s.preparationRemaining=0;
       for(const p of Object.values(s.players)) for(const v of p.villages) {
         v.biome='plaine';v.slots=E.Biomes.createSlots('plaine');v.terrain={};v.burnUntil=0;v.curseUntil=0;
       }
-      E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+      E.UI.render(s);E.Board3D.update(s,true);
       document.querySelectorAll('dialog[open]').forEach(d=>d.close());
       window.pTiles=()=>E.Board3D.getXRContext().terrainGroup.children;
       window.pModel=i=>pTiles()[i].getObjectByName('terrain-plaine');
@@ -93,25 +93,18 @@ async function run() {
     })()`), true);
     // Aperçu réel du plateau, avant effets, avec les quatre slots créés par le jeu.
     await screenshot('plaine_in_game');
-    await page.click('#toggle-board-view');
-    assert.equal(await page.evaluate('Eredita.Board3D.enabled'),false);
-    assert.match(await page.evaluate("getComputedStyle(document.querySelector('.region.plaine'),'::before').backgroundImage"),/terrain-plaine-v1.webp/);
-    assert.equal(await page.evaluate("getComputedStyle(document.querySelector('#board-columns')).visibility"),'visible');
     // Développer la région par les contrôles web conserve les couches dynamiques.
-    await page.click('#pause-game');
+    await page.evaluate("Eredita.GameView.command('togglePause')");
     await page.click('[data-select-slot="0"]');
     await page.click('[data-place-crop="ble"][data-slot-index="0"]');
-    await page.click('#pause-game');
+    await page.evaluate("Eredita.GameView.command('togglePause')");
     assert.equal(await page.evaluate('pState.players.red.villages[0].slots[0].content.type'),'ble');
-    assert.equal(await page.evaluate("!!document.querySelector('.region.plaine.red .crop-ble')"),true);
-    await screenshot('plaine_web_2d');
     await page.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
     await page.evaluate("document.querySelector('#battlefield').scrollIntoView({block:'start'})");
     await screenshot('plaine_web_mobile');
     assert.equal(await page.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),true);
     await page.send('Emulation.setDeviceMetricsOverride',{width:1440,height:1100,deviceScaleFactor:1,mobile:false});
-    await page.click('#toggle-board-view');
-    assert.equal(await page.evaluate('Eredita.Board3D.enabled && !!pModel(0)'),true);
+    assert.equal(await page.evaluate('Eredita.Board3D.ready && !!pModel(0)'),true);
     await page.evaluate(`(() => {
       const v=pState.players.red.villages[0];v.burnUntil=pState.elapsed+120;v.terrain={lake:{x:.55,z:2.05,rx:.5,rz:.22,seed:1}};
       Eredita.Board3D.update(pState,true);

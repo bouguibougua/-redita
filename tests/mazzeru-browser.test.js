@@ -13,7 +13,7 @@ try{
   const soldier=window.omenSoldier=E.Units.create('blue',0,'guerrier',{stance:'defense'});soldier.position=80;s.units.push(soldier);
   E.MythologyEffects.activate(s,{epoch:s.reinforcementEpoch,playerId:'red',legendId:'u-mazzeru',target:{playerId:'red',lane:0},activationId:'omen-model'});
   const m=window.omenMazzeru=s.units.find(u=>u.mythologyLegendId==='u-mazzeru');
-  for(let n=0;n<20;n++)E.Combat.update(s,.05);s.paused=true;E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+  for(let n=0;n<20;n++)E.Combat.update(s,.05);s.paused=true;E.UI.render(s);E.Board3D.update(s,true);
   window.omenFigures=()=>E.Board3D.getXRContext().world.children[1].children;window.omenFigure=()=>omenFigures().find(f=>f.userData.mazzeru);const f=omenFigure(),a=f.userData.mazzeru;a.attack(m.visualAttackSequence);for(let i=0;i<12;i++)a.tick(.05,false);
   const T=E.Board3D.getXRContext().THREE,model=f.getObjectByName('mazzeru-modele');
   return {hp:m.hp,damage:m.damage,position:m.position,arrow:omenFigures().some(f=>f.name==='fleche-mauvais-presage'),height:new T.Box3().setFromObject(model,true).getSize(new T.Vector3()).y,bow:!!f.getObjectByName('Arc_Mazzeru_Fourni'),action:a.action};
@@ -23,10 +23,9 @@ try{
  const marked=await p.evaluate(`(()=>{
   const E=Eredita,s=omenState;s.paused=false;for(let n=0;n<400&&!omenFarmer.badOmen;n++)E.Combat.update(s,.05);s.paused=true;E.UI.render(s);E.Board3D.update(s,true);
   const f=omenFigures().find(f=>f.userData.visualKey==='resident-blue-'+omenFarmer.id),hud=f.userData.characterHud,px=hud.canvas.getContext('2d').getImageData(20,52,1,1).data;
-  const html=E.CharacterHUD.html(E.Economy.residentStats(s,s.players.blue.villages[1],omenFarmer),false);
-  return {both:!!omenFarmer.badOmen&&!!omenSoldier.badOmen,logo:hud.omen.visible,health:hud.health.visible,size:hud.omen.scale.x,ring:hud.floor.scale.x,threshold:hud.group.userData.omenThreshold,pixel:Array.from(px),html};
+  return {both:!!omenFarmer.badOmen&&!!omenSoldier.badOmen,logo:hud.omen.visible,health:hud.health.visible,size:hud.omen.scale.x,ring:hud.floor.scale.x,threshold:hud.group.userData.omenThreshold,pixel:Array.from(px)};
  })()`);
- assert.ok(marked.both&&marked.logo&&marked.health);assert.equal(marked.threshold,7.5);assert.ok(marked.size<marked.ring*.6);assert.deepEqual(marked.pixel.slice(0,3),[229,35,47]);assert.ok(marked.html.includes('omen-threshold')&&marked.html.includes('width:15%'));
+ assert.ok(marked.both&&marked.logo&&marked.health);assert.equal(marked.threshold,7.5);assert.ok(marked.size<marked.ring*.6);assert.deepEqual(marked.pixel.slice(0,3),[229,35,47]);
  shot=await p.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(folder,'mazzeru-mark.png'),Buffer.from(shot.data,'base64'));
  const gain=await p.evaluate(`(()=>{const E=Eredita,s=omenState;omenMazzeru.hp=39;omenSoldier.hp=omenSoldier.maxHp*.15;E.Combat.settleDeaths(s);E.UI.render(s);E.Board3D.update(s,true);const hud=omenFigure().userData.characterHud;return {hp:omenMazzeru.hp,maxHp:omenMazzeru.maxHp,timer:omenMazzeru.omenGrowthTimer,visible:hud.health.visible};})()`);assert.equal(gain.hp,54);assert.equal(gain.maxHp,60);assert.ok(gain.timer>0&&gain.visible);
  const frozen=await p.evaluate('JSON.stringify(omenState)');await p.evaluate('Eredita.Combat.update(omenState,1)');assert.equal(await p.evaluate('JSON.stringify(omenState)'),frozen);
@@ -39,7 +38,7 @@ try{
   s.paused=false;E.Combat.update(s,.05);s.paused=true;const key=victim.badOmen?.sourceKey;
   victim.hp=0;E.Combat.settleDeaths(s);E.UI.render(s);E.Board3D.update(s,true);
   const f=omenFigures().find(f=>f.userData.visualKey==='unit-'+vampire.id);
-  return {maxHp:vampire.maxHp,hp:vampire.hp,mazzeru:omenMazzeru.maxHp,visible:f.userData.characterHud.health.visible,timer:vampire.omenGrowthTimer,key,html:E.CharacterHUD.html(vampire,true)};
+  return {maxHp:vampire.maxHp,hp:vampire.hp,mazzeru:omenMazzeru.maxHp,visible:f.userData.characterHud.health.visible,timer:vampire.omenGrowthTimer,key};
  })()`);
  assert.equal(vampireGain.maxHp,55);assert.equal(vampireGain.hp,46);assert.equal(vampireGain.mazzeru,60);assert.ok(vampireGain.visible&&vampireGain.timer>0);assert.ok(vampireGain.html.includes('omen-growth')&&vampireGain.html.includes('+15 PV max et +15 PV'));
  const pose=await p.evaluate(`(()=>{

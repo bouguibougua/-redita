@@ -15,7 +15,6 @@
   let currentState = null;
   let selectedSlot = null;
   const viewerId = state => E.Network.mode === "local" ? state.selectedVillage.playerId : E.Network.playerId || "red";
-  const vision = (state, village) => E.MythologyEffects?.vision(state, viewerId(state), village) || { fraction: 1, all: true, people: true };
 
   function init(gameController) {
     controller = gameController;
@@ -25,10 +24,7 @@
       setupHint: document.querySelector("#setup-hint"),
       startButton: document.querySelector("#start-game"),
       gameScreen: document.querySelector("#game-screen"),
-      battlefield: document.querySelector("#battlefield"),
       villageSelector: document.querySelector("#village-selector"),
-      columns: document.querySelector("#board-columns"),
-      units: document.querySelector("#units-layer"),
       mapVillagePopups: document.querySelector("#map-village-popups"),
       inspector: document.querySelector("#village-inspector"),
       residents: document.querySelector("#residents-panel"),
@@ -60,12 +56,6 @@
       const setupAction = event.target.closest("[data-setup-action]");
       if (setupAction) controller.confirmBiomes(setupAction.dataset.player, setupAction.dataset.setupAction);
     });
-    elements.battlefield.addEventListener('click',event=>E.MapInteraction?.fromDOM(event));
-    elements.battlefield.addEventListener('keydown',event=>{
-      if(!event.target.closest('#map-selection')&&['Enter',' '].includes(event.key)){
-        event.preventDefault();E.MapInteraction?.fromDOM(event);
-      }
-    });
     elements.startButton.addEventListener("click", launchFromSetup);
     document.querySelector("#setup-back")?.addEventListener("click", () => E.Network.backToModes?.());
     document.querySelector("#open-shop-modal").addEventListener("click", () => openShopModal());
@@ -80,7 +70,6 @@
       controller.selectVillage(button.dataset.player, Number(button.dataset.shopVillage));
     });
     elements.pause?.addEventListener("click", () => controller.togglePause());
-    document.querySelector("#toggle-board-view")?.addEventListener("click", () => E.Board3D?.toggle());
     elements.villageSelector.addEventListener("click", (event) => {
       const village = event.target.closest("[data-village-select]");
       if (village) controller.selectVillage(village.dataset.player, Number(village.dataset.lane));
@@ -211,8 +200,7 @@
     if (setup) E.GameFeed?.reset();
   }
 
-  // Mise à jour légère de la simulation. Les boutons et les régions ne sont
-  // pas recréés ici : ils doivent rester dans le DOM pendant un clic complet.
+  // Mise à jour des compteurs et des informations de partie.
   function renderFrame(state) {
     currentState = state;
     if (state.phase === "setup") return;
@@ -220,8 +208,6 @@
     renderStatus(state);
     updateVillageSelector(state);
     updateMapVillagePopups(state);
-    renderUnits(state);
-    updateBoardState(state);
     updateInspectorState(state);
     updateShopState(state);
     syncShopModal(state);
@@ -334,10 +320,8 @@
   function renderGame(state) {
     renderStatus(state);
     renderVillageSelector(state);
-    renderBoard(state);
     renderMapVillagePopups(state);
     updateMapVillagePopups(state);
-    renderUnits(state);
     renderInspector(state);
     renderShop(state);
     syncShopModal(state);
@@ -384,7 +368,6 @@
 
 
   function renderStatus(state) {
-    elements.battlefield.dataset.effectsPaused = String(state.paused || state.phase !== 'running');
     if (state.tutorial?.noTimer) {
       elements.clock.textContent = "∞";
       elements.phase.textContent = "Tutoriel libre";
@@ -508,177 +491,6 @@
         });
       }
     }
-  }
-
-  function renderBoard(state) {
-    elements.columns.dataset.signature = terrainSignature(state);
-    elements.columns.style.setProperty("--region-count", state.players.red.villages.length);
-    elements.columns.innerHTML = state.players.red.villages.map((_, lane) => {
-      const redVillage = state.players.red.villages[lane];
-      const blueVillage = state.players.blue.villages[lane];
-      return `<article class="lane" data-mythology-lane="${lane}">
-        <span class="lane-label">${lane + 1}</span>
-        ${villageButton(redVillage, state.selectedVillage)}
-        ${regionMarkup(state, redVillage, "red")}
-        <div class="frontier"></div>
-        ${regionMarkup(state, blueVillage, "blue")}
-        ${villageButton(blueVillage, state.selectedVillage)}
-      </article>`;
-    }).join("");
-  }
-
-  function villageButton(village, selection) {
-    const ratio = Math.max(0, village.hp / village.maxHp) * 100;
-    const selected = selection.playerId === village.ownerId && selection.lane === village.lane;
-    return `<div class="village-token ${village.ownerId} ${selected ? "selected" : ""} ${village.destroyed ? "destroyed" : ""}"
-      data-village-visual data-player="${village.ownerId}" data-lane="${village.lane}" aria-hidden="true">
-      <span class="village-meta"><strong>Village T${village.level}</strong><span data-village-hp>${Math.ceil(village.hp)}/${village.maxHp}</span></span>
-      <span class="hp-track"><i style="width:${ratio}%"></i></span>
-    </div>`;
-  }
-
-  // Brouillard d'I Lacramanti (2 décembre 2026) : « enemy » pour l'adversaire (région cachée), « own » pour le camp
-  // qui l'a lancé (brume légère), vide sinon. Purification de A Signadora : quelques instants après son activation.
-  function fogView(state, village) {
-    if (!E.MythologyEffects?.fogActive?.(state, village.ownerId)) return "";
-    return E.MythologyEffects.hiddenByFog(state, viewerId(state), village.ownerId) ? "enemy" : "own";
-  }
-  function cleansing(state, ownerId) {
-    return (state.mythology?.cleanses || []).some(record => record.playerId === ownerId &&
-      state.elapsed >= record.at && state.elapsed - record.at < E.Config.signadoraCleanse.duration);
-  }
-  function fogLabel(state, ownerId, view) {
-    const seconds = Math.max(0, Math.ceil((state.players[ownerId]?.fogUntil ?? 0) - state.elapsed));
-    return view === "enemy" ? `Brouillard d’I Lacramanti · ${seconds} s` : `Votre brouillard · ${seconds} s`;
-  }
-  function updateFogCountdowns(state) {
-    for (const label of elements.columns.querySelectorAll("[data-fog-remaining]")) {
-      const text = fogLabel(state, label.dataset.fogRemaining, label.dataset.fogView);
-      if (label.textContent !== text) label.textContent = text;
-    }
-  }
-
-  function regionMarkup(state, village, playerId) {
-    // Lac d'A Fata : sous les remparts, les bâtiments et les emplacements (js/fata-lake-model.js).
-    const overlays = E.FataLakeModel?.html(state, village) || "";
-    const slots = village.slots.map((slot, index) => {
-      const crop = slot.content && slot.content.category === "crop" ? E.Crops.get(slot.content.type) : null;
-      const herd = slot.content && slot.content.category === "livestock" ? E.Livestock.get(slot.content.type) : null;
-      let title = slot.type === "animal" ? "Réservé aux animaux" : "Emplacement libre";
-      let content = `<span class="slot-number">${index + 1}</span>`;
-      let contentClass = "";
-      if (crop) {
-        title = `${crop.label} · Niveau ${E.Crops.levelOf(slot.content)} · ${Math.ceil(slot.content.hp)}/${slot.content.maxHp} PV`;
-        content = `<span class="content-icon">${crop.icon}</span><span class="content-name">${crop.shortLabel} · N${E.Crops.levelOf(slot.content)}</span><span class="content-detail"><b data-crop-yield>${E.Economy.cropYield(village, slot.content.type)}</b> / retour · <span data-crop-hp>${Math.ceil(slot.content.hp)}</span> PV</span>`;
-        contentClass = `occupied crop crop-${slot.content.type}`;
-        const variant = E.CropModels?.variantFor(slot.content.type, slot.content);
-        if (variant) contentClass += ` crop-size-${variant.id}`;
-      } else if (herd) {
-        title = `${herd.label} · ${slot.content.count} animaux · ${Math.ceil(slot.content.hp)} PV`;
-        content = `<span class="content-icon">${herd.icon}</span><span class="content-name">${herd.shortLabel}</span><span class="content-detail"><b data-herd-count>${slot.content.count}</b> animaux · <span data-herd-hp>${Math.ceil(slot.content.hp)}</span> PV</span>`;
-        contentClass = `occupied livestock livestock-${slot.content.type}`;
-        const variant = E.LivestockModels?.variantFor(slot.content.type, slot.content.count);
-        if (variant) contentClass += ` herd-size-${variant.id}`;
-      }
-      return `<div class="slot ${slot.type} ${contentClass}" data-slot-visual role="button" tabindex="0" aria-label="Slot ${index+1}" data-player="${playerId}" data-lane="${village.lane}" data-slot-index="${index}" title="${title}">${content}</div>`;
-    }).join("");
-    const terrainBuildings = [
-      `<span class="terrain-building terrain-campfire tier-${village.level}" role="button" tabindex="0" aria-label="Feu de camp" data-terrain-building="campfire" data-building-tier="${village.level}" title="Feu de camp T${village.level}"></span>`,
-      `<span class="terrain-building terrain-village tier-${village.level}" role="button" tabindex="0" aria-label="Hôtel du village" data-terrain-building="village" data-building-tier="${village.level}" title="Village T${village.level}"></span>`,
-      ...E.Config.building.types.map(type => {
-        const building=village.buildings.find(b=>b.type===type),level=building?.level||0;
-        return `<span class="terrain-building terrain-${type} tier-${level} ${building?'':'construction-site'}" role="button" tabindex="0" aria-label="${buildingLabels[type]} ${building?'T'+level:'à construire'}" data-terrain-building="${type}" data-building-tier="${level}" title="${buildingLabels[type]} ${building?'T'+level:'à construire'}">${building?'':`<i class="site-sign">${{bergerie:'🌾',artisanat:'⚒',boucherie:'🧱'}[type]}</i>`}</span>`;
-      })
-    ].join("");
-    const maritime = E.Transport.maritimeState(village);
-    const boatIcons = (type) => Array.from({ length: maritime[type] }, (_, index) => `<span class="terrain-vessel vessel-${type}" title="${E.Config.maritime.shop[type].label} ${index + 1}">${E.Config.maritime.shop[type].icon}</span>`).join("");
-    const maritimeLayer = village.biome === "littoral" ? `<div class="maritime-layer" aria-label="Flotte du littoral">
-      <span class="fleet-group fleet-voilier" data-terrain-fleet="voilier">${boatIcons("voilier")}<b>${maritime.voilier}/2</b></span>
-      <span class="fleet-group fleet-filet" data-terrain-fleet="filet"><span class="terrain-net">🕸</span><b>${maritime.filet}</b></span>
-      <span class="fleet-group fleet-barque" data-terrain-fleet="barque" title="${maritime.barque > 0 ? 'Barque acquise · traversées sans limite' : 'Barque non acquise'}">${boatIcons("barque")}<b>${maritime.barque > 0 ? '∞' : '0'}</b></span>
-    </div>` : "";
-    return `<div class="region ${village.biome} ${playerId} ${village.burnUntil > state.elapsed ? "mythology-burned" : ""} ${village.curseUntil > state.elapsed ? "mythology-cursed" : ""} ${fogView(state, village) ? `mythology-fogged fog-${fogView(state, village)}` : ""}" tabindex="0" role="group" aria-label="Village ${village.lane+1}" data-mythology-region data-player="${playerId}" data-lane="${village.lane}">
-      <div class="region-name"><span>${E.Biomes.labels[village.biome]}</span><span data-region-population>${fogView(state, village) === "enemy" ? "?" : `${village.population}/${village.populationMax}`} hab.</span></div>
-      ${overlays}
-      <div class="terrain-ramparts tier-${village.level} ${village.destroyed ? 'destroyed' : ''}" data-terrain-ramparts title="Remparts · ${Math.ceil(village.hp)} PV"></div>
-      <div class="terrain-building-layer ${village.destroyed ? "destroyed" : ""} ${village.damageSmoke > 0 ? "under-attack" : ""}" aria-label="Village et bâtiments visibles sur le terrain">${terrainBuildings}</div>
-      ${village.burnUntil > state.elapsed ? '<div class="terrain-fire-2d" aria-hidden="true">'+Array.from({length:12},(_,i)=>`<i style="--flame:${i}"></i>`).join('')+'</div>' : ''}
-      ${maritimeLayer}
-      <div class="slot-grid">${slots}</div>
-      ${fogView(state, village) ? `<div class="lacramanti-fog-2d" data-fog-view="${fogView(state, village)}" aria-hidden="${fogView(state, village) === "own"}"><i></i><i></i><i></i><span data-fog-remaining="${playerId}" data-fog-view="${fogView(state, village)}">${fogLabel(state, playerId, fogView(state, village))}</span></div>` : ""}
-      ${cleansing(state, playerId) ? '<div class="signadora-2d" aria-hidden="true">' + Array.from({ length: 10 }, (_, i) => `<i style="--spark:${i}"></i>`).join("") + '</div>' : ""}
-    </div>`;
-  }
-
-  function renderUnits(state) {
-    const regionCount = state.players.red.villages.length;
-    const combatUnits = state.units.filter(unit => !E.MythologyEffects || E.MythologyEffects.unitVisible(state, viewerId(state), unit)).map((unit) => {
-      const stats = E.Config.units[unit.role];
-      const left = ((unit.lanePosition + 0.5 + (unit.terrainOffset||0)/E.Config.board.laneSpacing) / regionCount) * 100;
-      const top = Math.max(1.2, Math.min(98.8,(E.Board.combatZ(unit.position)-E.Config.boardProjection.originZ)/E.Config.boardProjection.positionScale));
-      const vessel = unit.waterTransport ? `<span class="unit-vessel" title="Transporté par ${E.Config.maritime.shop[unit.waterTransport].label.toLowerCase()}">${E.Config.maritime.shop[unit.waterTransport].icon}</span>` : "";
-      const selected = unit.residentId === state.selectedResidentId && unit.ownerId === state.selectedVillage.playerId && unit.originLane === state.selectedVillage.lane;
-      const label = E.Mythology?.get(unit.mythologyLegendId)?.name || stats.label;
-      return `<div class="unit ${unit.ownerId} role-${unit.role} ${selected ? "selected-resident" : ""} ${unit.waitingForRedirect ? "waiting" : ""} ${unit.waterTransport ? `on-water transport-${unit.waterTransport}` : ""}" data-unit-id="${unit.id}" style="left:${left}%;top:${top}%" title="${label} · ${Math.ceil(unit.hp)} PV${unit.returningToVillage ? " · Retour au village" : ""}${unit.waterTransport ? ` · ${E.Config.maritime.shop[unit.waterTransport].label}` : ""}">
-        ${unit.animalType ? animalAppearance(unit.animalType, "unit-body") : residentAppearance(unit, "unit-body")}
-        ${unit.returningToVillage ? '<span class="unit-recall-indicator" aria-hidden="true">↩</span>' : ''}
-        ${vessel}
-        ${E.CharacterHUD?.html(unit,unit.ownerId === viewerId(state)) || ''}
-      </div>`;
-    }).join("");
-    const workers = Object.values(state.players).flatMap((player) => player.villages.flatMap((village) =>
-      village.residents
-        .filter((resident) => (E.MythologyEffects ? E.MythologyEffects.residentVisible(state, viewerId(state), village, resident) : vision(state, village).people)
-          && !resident.unitId && ["agriculture", "elevage", "chasse"].includes(resident.mission) && resident.workPosition !== null)
-        .map((resident) => {
-          const point=E.CharacterAI.residentPoint(state,village,resident);
-          const laneOffset = .5 + (point.terrainOffset||0)/E.Config.board.laneSpacing;
-          const left = ((village.lane + laneOffset) / regionCount) * 100;
-          const top = Math.max(1.2, Math.min(98.8,(E.Board.combatZ(point.position)-E.Config.boardProjection.originZ)/E.Config.boardProjection.positionScale));
-          const carrying = resident.carrying ? " carrying" : "";
-          const selected = resident.id === state.selectedResidentId && player.id === state.selectedVillage.playerId && village.lane === state.selectedVillage.lane;
-          return `<div class="unit worker ${player.id}${carrying} ${selected ? "selected-resident" : ""}" data-worker-mission="${resident.mission}" data-map-resident="${resident.id}" data-player="${player.id}" data-lane="${village.lane}" style="left:${left}%;top:${top}%" title="${resident.name} · ${farmerPhaseLabel(resident)}${resident.carrying ? ` · ${formatNumber(resident.carrying.amount)} ${resourceLabels[resident.carrying.resource]}` : ""}">
-            ${residentAppearance(resident, "unit-body")}${E.CharacterHUD?.html(E.CharacterHUD.getStats(state,village,resident),player.id === viewerId(state)) || ''}
-          </div>`;
-        })
-    )).join("");
-    const locals = Object.values(state.players).flatMap((player) => player.villages.flatMap((village) =>
-      village.destroyed || !vision(state, village).people && !vision(state, village).offensive ? [] : (() => {
-        const visible = village.residents.filter((resident) => !resident.unitId && !E.Economy.isCombatMission(resident.mission)
-          && !(["agriculture", "elevage", "chasse"].includes(resident.mission) && resident.workPosition !== null));
-        let fisherIndex = 0, idleIndex = 0;
-        const idleCount = visible.filter(r => r.mission !== "peche").length;
-        return visible.filter(resident => !E.MythologyEffects || E.MythologyEffects.residentVisible(state, viewerId(state), village, resident)).map((resident, index) => {
-          const fishing = resident.mission === "peche";
-          const point=E.CharacterAI.residentPoint(state,village,resident);
-          const left=((village.lane+.5+(point.terrainOffset||0)/E.Config.board.laneSpacing)/regionCount)*100;
-          const top=Math.max(1.2,Math.min(98.8,(E.Board.combatZ(point.position)-E.Config.boardProjection.originZ)/E.Config.boardProjection.positionScale));
-          const selected = resident.id === state.selectedResidentId && player.id === state.selectedVillage.playerId && village.lane === state.selectedVillage.lane;
-          return `<div class="local-person ${player.id} ${fishing ? "fishing" : ""} ${selected ? "selected-resident" : ""}" data-local-resident="${resident.id}" data-map-resident="${resident.id}" data-player="${player.id}" data-lane="${village.lane}" style="left:${left}%;top:${top}%" title="${resident.name} · ${E.Config.professions[resident.profession || "habitant"].label}">${residentAppearance(resident, "unit-body")}${E.CharacterHUD?.html(E.CharacterHUD.getStats(state,village,resident),player.id === viewerId(state)) || ''}</div>`;
-        });
-      })()
-    )).join("");
-    const localAnimals = Object.values(state.players).flatMap((player) => player.villages.flatMap((village) =>
-      village.destroyed || !vision(state, village).all ? [] : (village.animals || []).filter((animal) => !animal.unitId).map((animal, index) => {
-        const point=E.CharacterAI.animalPoint(state,village,animal);
-        const left=((village.lane+.5+point.terrainOffset/E.Config.board.laneSpacing)/regionCount)*100;
-        const top=(E.Board.combatZ(point.position)-E.Config.boardProjection.originZ)/E.Config.boardProjection.positionScale;
-        return `<div class="local-person ${player.id}" data-local-animal="${animal.id}" style="left:${left}%;top:${top}%" title="${E.Config.specialAnimals[animal.type].label}">${animalAppearance(animal.type, "unit-body")}</div>`;
-      })
-    )).join("");
-    const waitingDonkeys = Object.values(state.players).flatMap((player) => player.villages.flatMap((village) =>
-      village.destroyed || !vision(state, village).all ? [] : E.Board.waitingDonkeyPoints(village).map((point) => {
-        const left = ((point.lanePosition + .5 + point.terrainOffset / E.Config.board.laneSpacing) / regionCount) * 100;
-        const top = (E.Board.combatZ(point.position) - E.Config.boardProjection.originZ) / E.Config.boardProjection.positionScale;
-        return `<div class="local-person ${player.id}" data-waiting-donkey style="left:${left}%;top:${top}%" title="Âne en attente à la base">${animalAppearance("ane", "unit-body")}</div>`;
-      })
-    )).join("");
-    elements.units.innerHTML = combatUnits + workers + locals + localAnimals + waitingDonkeys + (E.SerponchjuModel?.html(state, regionCount, viewerId(state)) || "");
-    updateFogCountdowns(state);
-  }
-
-  function terrainSignature(state) {
-    return Object.values(state.players).flatMap((player) => player.villages.map((village) => `${village.id}:${village.destroyed}:${village.level}:${E.MythologyEffects?.terrainVisualKey(village) || ""}:${village.burnUntil > state.elapsed}:${village.curseUntil > state.elapsed}:${fogView(state, village)}:${cleansing(state, player.id)}:${vision(state, village).fraction}:${village.buildings.map((building) => `${building.type}:${building.level}`).join(",")}:${village.slots.map((slot) => slot.content ? `${slot.content.category}:${slot.content.type}:${slot.content.level || 1}:${slot.content.hp > 0}:${slot.content.category === 'livestock' ? E.LivestockModels?.variantFor(slot.content.type, slot.content.count)?.id || '' : ''}` : "-").join(",")}`)).join("|");
   }
 
   function livestockPreview(type) {
@@ -893,59 +705,6 @@
     });
     const buyResident = elements.residents.querySelector("[data-buy-resident]");
     if (buyResident) buyResident.disabled = !E.Economy.canBuyResident(state, player.id, village.lane, purchaseResource);
-  }
-
-  function updateBoardState(state) {
-    if (elements.columns.dataset.signature !== terrainSignature(state)) renderBoard(state);
-    Object.values(state.players).forEach((player) => {
-      player.villages.forEach((village) => {
-        const region=elements.columns.querySelector(`.region[data-player="${player.id}"][data-lane="${village.lane}"]`);
-        region?.classList.toggle('map-village-selected',state.selectedVillage.playerId===player.id&&state.selectedVillage.lane===village.lane);
-        const button = elements.columns.querySelector(`[data-village-visual][data-player="${player.id}"][data-lane="${village.lane}"]`);
-        if (button) {
-          button.classList.toggle("destroyed", village.destroyed);
-          button.classList.toggle("under-attack", village.damageSmoke > 0);
-          const hpText = button.querySelector("[data-village-hp]");
-          const hpBar = button.querySelector(".hp-track i");
-          if (hpText) hpText.textContent = `${Math.ceil(village.hp)}/${village.maxHp}`;
-          if (hpBar) hpBar.style.width = `${Math.max(0, village.hp / village.maxHp) * 100}%`;
-        }
-
-        const laneElement = button && button.closest(".lane");
-        const structureLayer = laneElement && laneElement.querySelector(`.region.${player.id} .terrain-building-layer`);
-        if (structureLayer) structureLayer.classList.toggle("under-attack", village.damageSmoke > 0);
-        const population = laneElement && laneElement.querySelector(`.region.${player.id} [data-region-population]`);
-        if (population) population.textContent = fogView(state, village) === "enemy" ? "? hab." : `${village.population}/${village.populationMax} hab.`;
-        village.slots.forEach((slot, index) => {
-          if (slot.content?.category === "crop") {
-            const visual = elements.columns.querySelector(`[data-slot-visual][data-player="${player.id}"][data-lane="${village.lane}"][data-slot-index="${index}"]`);
-            const yieldLabel = visual?.querySelector("[data-crop-yield]");
-            if (yieldLabel) yieldLabel.textContent = E.Economy.cropYield(village, slot.content.type);
-            const hp = visual?.querySelector("[data-crop-hp]");
-            if (hp) hp.textContent = Math.ceil(slot.content.hp);
-            if (visual) {
-              const ratio=Math.max(0,Math.min(1,slot.content.hp/slot.content.maxHp));
-              visual.style.setProperty('--crop-health',`${ratio*100}%`);
-              visual.style.setProperty('--crop-health-color',ratio>.5?'#77d580':ratio>.25?'#eac15a':'#e86956');
-            }
-            if (visual) visual.title = `${E.Crops.get(slot.content.type).label} · Niveau ${E.Crops.levelOf(slot.content)} · ${Math.ceil(slot.content.hp)}/${slot.content.maxHp} PV`;
-            return;
-          }
-          if (!slot.content || slot.content.category !== "livestock") return;
-          const slotButton = elements.columns.querySelector(`[data-slot-visual][data-player="${player.id}"][data-lane="${village.lane}"][data-slot-index="${index}"]`);
-          if (!slotButton) return;
-          const count = slotButton.querySelector("[data-herd-count]");
-          const hp = slotButton.querySelector("[data-herd-hp]");
-          if (count) count.textContent = slot.content.count;
-          if (hp) hp.textContent = Math.ceil(slot.content.hp);
-          // Même jauge circulaire que les cultures (variables CSS partagées --crop-health*).
-          const ratio = slot.content.maxHp > 0 ? Math.max(0, Math.min(1, slot.content.hp / slot.content.maxHp)) : 0;
-          slotButton.style.setProperty('--crop-health', `${ratio * 100}%`);
-          slotButton.style.setProperty('--crop-health-color', ratio > .5 ? '#77d580' : ratio > .25 ? '#eac15a' : '#e86956');
-          slotButton.title = `${E.Livestock.get(slot.content.type).label} · ${slot.content.count} animaux · ${Math.ceil(slot.content.hp)} PV`;
-        });
-      });
-    });
   }
 
   function updateInspectorState(state) {
@@ -1248,15 +1007,6 @@
 
   function herdSignature(village) {
     return village.slots.map((slot) => slot.content ? `${slot.content.category}:${slot.content.type}:${slot.content.count || 0}:${slot.content.level || 1}:${slot.content.investedGold || 0}` : "-").join("|");
-  }
-
-  function farmerPhaseLabel(resident) {
-    if (resident.mission === "chasse") return resident.workPhase === "huntingSerponchju" ? "chasse le Serponchju" : "chasse dans la région";
-    if (resident.workPhase === "toField") return resident.mission === "elevage" ? "se rend à l’élevage" : "se rend au champ";
-    if (resident.workPhase === "harvesting") return resident.mission === "elevage" ? "trait les animaux" : "récolte";
-    if (resident.workPhase === "toVillage") return "rapporte sa récolte";
-    if (resident.workPhase === "villageStop") return "dépose et fait une pause au village";
-    return resident.mission === "elevage" ? "surveille le troupeau, attend des animaux laitiers" : "attend une culture";
   }
 
   function setText(selector, value) {

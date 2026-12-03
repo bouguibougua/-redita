@@ -73,12 +73,5 @@
     Object.assign(hud.group.userData,{allied,badOmen:Boolean(person.badOmen),omenThreshold:person.badOmen?maxHp*E.Config.badOmen.thresholdRatio:0,profession:person.profession||'habitant',hp,maxHp,toolTier:person.isLegend?0:tierOf(person.tool),armorTier:person.isLegend?0:tierOf(person.armor,true)});
   }
   function dispose(figure) { figure.userData.characterHud?.health.material.map.dispose(); }
-  function svg(shield,color) {
-    return `<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="${color}" stroke="#172032" stroke-width="2" d="${shield?'M5 4h22l-1 14q-3 8-10 11Q8 24 6 18Z':'M13 19V7l3-5 4 5v12h7v4h-9v7h-4v-7H5v-4Z'}"/></svg>`;
-  }
-  function html(person,allied) {
-    const cfg=E.Config.characterHud,maxHp=Math.max(1,Number(person.maxHp)||1),hp=Math.max(0,Number(person.hp)||0),tool=person.isLegend?0:tierOf(person.tool),armor=person.isLegend?0:tierOf(person.armor,true);
-    return `<span class="character-floor ${allied?'allied':'enemy'} ${person.badOmen?'has-omen':''}" aria-hidden="true"><b>${person.badOmen?`<img class="omen-logo" src="${E.Config.badOmen.icon}" alt="Mauvais Présage">`:iconOf(person)}</b><i class="character-gear">${svg(false,cfg.tiers[tool])}${svg(true,cfg.tiers[armor])}</i></span>${hp>0&&(person.badOmen||hp<maxHp-.0001||person.omenGrowthTimer>0)?`<span class="character-hp ${allied?'allied':'enemy'} ${person.omenGrowthTimer>0?'omen-growth':''}" data-gain="${omenGainLabel()}" role="meter" aria-label="Points de vie" aria-valuenow="${Math.ceil(hp)}" aria-valuemax="${Math.ceil(maxHp)}"><b>${Math.ceil(hp)}/${Math.ceil(maxHp)}</b><i style="width:${Math.min(1,hp/maxHp)*100}%"></i>${person.badOmen?`<em class="omen-threshold" style="width:${E.Config.badOmen.thresholdRatio*100}%"></em>`:""}</span>`:''}`;
-  }
-  E.CharacterHUD={init,getStats,sync,dispose,html,tierOf};
+  E.CharacterHUD={init,getStats,sync,dispose,tierOf};
 }());

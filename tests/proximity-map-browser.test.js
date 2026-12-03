@@ -24,8 +24,7 @@ const {startStaticServer,startBrowser,delay}=require('../scripts/export-menu-gif
   await p.evaluate('pState.players.red.villages[0].slots[0].content.hp=40;Eredita.Board3D.update(pState);Eredita.UI.renderFrame(pState)');
   assert.equal(await p.evaluate('pRing.userData.healthRatio'),.2);
   assert.equal(await p.evaluate("pRing.getObjectByName('crop-health-fill').material.color.getHex()"),0xe86956);
-  assert.equal(await p.evaluate("document.querySelector('.region.red[data-lane=\"0\"] .slot.crop').style.getPropertyValue('--crop-health')"),'20%');
-  // Les élevages ont la même jauge circulaire de PV, en 3D et en 2D.
+  // Les élevages ont la même jauge circulaire de PV, en 3D.
   await p.evaluate(`(()=>{const E=Eredita,v=pState.players.red.villages[0],hp=4*E.Livestock.get('chevre').hpPerAnimal;
     v.slots[2].content={category:'livestock',type:'chevre',count:4,hp,maxHp:hp,reproductionProgress:0,source:'test'};E.UI.render(pState);E.Board3D.update(pState,true);
     let ring;pTile().traverse(o=>{if(o.userData.herdHealthSlot===2)ring=o;});window.pHerdRing=ring;})()`);
@@ -33,8 +32,6 @@ const {startStaticServer,startBrowser,delay}=require('../scripts/export-menu-gif
   await p.evaluate('pState.players.red.villages[0].slots[2].content.hp/=4;Eredita.Board3D.update(pState);Eredita.UI.renderFrame(pState)');
   assert.equal(await p.evaluate('pHerdRing.userData.healthRatio'),.25);
   assert.equal(await p.evaluate("pHerdRing.getObjectByName('herd-health-fill').material.color.getHex()"),0xe86956);
-  assert.equal(await p.evaluate("document.querySelector('.region.red[data-lane=\"0\"] .slot.livestock').style.getPropertyValue('--crop-health')"),'25%');
-  assert.equal(await p.evaluate("getComputedStyle(document.querySelector('.region.red[data-lane=\"0\"] .slot.livestock'),'::after').display"),'block');
   for(const owner of ['red','blue']){
     const summary=await p.evaluate(`Eredita.MythologySession.getPublicSummary(pState,'${owner}')`);assert.ok(summary.pendingColors.length>0);
     const colors=await p.evaluate(`Array.from(document.querySelectorAll('[data-map-camp="${owner}"] .pending-crystal')).map(el=>Array.from(el.querySelectorAll('path')).slice(0,2).map(p=>p.style.fill))`);
@@ -46,7 +43,6 @@ const {startStaticServer,startBrowser,delay}=require('../scripts/export-menu-gif
   await p.evaluate(`(()=>{const E=Eredita,s=pState,v=s.players.red.villages[0],r=window.pFarmer=v.residents[0];E.Economy.assignResidentMission(s,'red',0,r.id,'agriculture');r.workPosition=2;r.workPhase='toVillage';r.carrying={resource:'ble',amount:3};s.preparationRemaining=0;
     const foe=E.Units.create('blue',0,'habitant',{stance:'defense'});foe.position=3;s.units=[foe];E.Combat.update(s,.1);s.preparationRemaining=3600;E.UI.render(s);E.Board3D.update(s,true);})()`);
   assert.equal(await p.evaluate("Eredita.Board3D.getXRContext().world.children[1].children.find(f=>f.userData.visualKey==='unit-'+pFarmer.unitId).userData.characterHud.health.visible"),true);
-  assert.equal(await p.evaluate("!!document.querySelector('.units-layer [data-unit-id=\"'+pFarmer.unitId+'\"]')"),true);
   const folder=process.env.EREDITA_PROXIMITY_PREVIEW_DIR;
   if(folder){fs.mkdirSync(folder,{recursive:true});await p.evaluate('pState.selectedResidentId=pFarmer.id;Eredita.UI.render(pState);Eredita.Board3D.update(pState)');await delay(150);
     const shot=await p.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(folder,'proximity-map.png'),Buffer.from(shot.data,'base64'));

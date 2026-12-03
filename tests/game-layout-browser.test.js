@@ -18,10 +18,12 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
       s.phase='running';s.paused=false;s.preparationRemaining=45;s.selectedVillage={playerId:'red',lane:0};
       p.gold=5000;v.biome='plaine';v.buildings=[];v.slots=E.Biomes.createSlots('plaine');v.slots[0].content={category:'crop',type:'ble',hp:200,maxHp:200,level:1};
       for(const key of E.Config.resources)v.resources[key]=2000;
-      E.UI.render(s);E.Board3D.update(s,true);E.Board3D.setMode(true);
+      E.UI.render(s);E.Board3D.update(s,true);
     })()`);
     assert.equal(await page.evaluate("document.querySelector('#building-panel').parentElement.className"),'game-layout');
     assert.equal(await page.evaluate("document.querySelector('#pause-game')===null&&document.querySelector('#toggle-board-view')===null&&document.querySelectorAll('#game-screen [data-open-xr]').length===0"),true,'Les anciens boutons sont retirés');
+    assert.equal(await page.evaluate("document.querySelector('#board-columns, #units-layer')"),null);
+    assert.ok(await page.evaluate("document.querySelector('#battlefield-3d canvas').getBoundingClientRect().width > 0"));
     assert.equal(await page.evaluate("document.querySelectorAll('#map-village-popups [data-map-village]').length"),4);
     assert.equal(await page.evaluate("document.querySelectorAll('[data-village-select][data-player=blue]').length"),0,'Pas de gestion adverse');
     assert.equal(await page.evaluate("document.querySelector('#map-village-popups').closest('#battlefield')===null"),true,'Les fiches sont sorties du terrain');
@@ -68,20 +70,17 @@ const { startStaticServer, startBrowser, delay } = require('../scripts/export-me
         assert.ok(people.right<=map.x+1&&tools.x>=map.right-1&&jobs.y>=map.bottom-1&&village.x>=jobs.right-1);
         assert.ok(Math.abs(map.x+map.width/2-width/2)<2,'Carte centrée dans le viewport');
       }
-      assert.equal(await page.evaluate(`(() => {
-        const c=Eredita.Board3D.getXRContext(),half=Eredita.Board3D.getBoardWidth()/2;
+      await page.waitFor(`(() => {
+        const c=Eredita.Board3D.getXRContext(), bounds=Eredita.Board3D.playableBounds();
         c.camera.updateMatrixWorld();c.world.updateMatrixWorld(true);
-        for(const x of [-half,half])for(const z of [-5.5,5.5]){
+        for(const x of [bounds.minX,bounds.maxX])for(const z of [bounds.minZ,bounds.maxZ]){
           const p=c.world.localToWorld(new c.THREE.Vector3(x,.1,z)).project(c.camera);
           if(Math.abs(p.x)>1||Math.abs(p.y)>1)return false;
         }return true;
-      })()`),true,`${width}×${height} : le plateau 3D tient dans son cadre`);
+      })()`);
       const folder=process.env.EREDITA_LAYOUT_PREVIEW_DIR;
       if(folder){fs.mkdirSync(folder,{recursive:true});const capture=await page.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(folder,`${width}x${height}.png`),Buffer.from(capture.data,'base64'));}
     }
-    await page.evaluate('Eredita.Board3D.setMode(false)');
-    assert.equal(await page.evaluate("document.querySelector('#battlefield-3d').hidden"),true);
-    await page.evaluate('Eredita.Board3D.setMode(true)');
     await page.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
     await page.evaluate("(()=>{const c=Eredita.Board.createState('classic');layoutState.players=c.players;layoutState.format='classic';Eredita.UI.render(layoutState);Eredita.Board3D.update(layoutState,true);})()");
     await delay(250);

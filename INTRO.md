@@ -5,6 +5,14 @@ Au chargement, le logo du menu principal apparaît de gauche à droite pendant
 et animé ; les boutons sont immédiatement utilisables. Il n’y a plus d’écran
 d’introduction séparé, de bouton de passage ou d’effets colorés avant le logo.
 
+**Écran de chargement (2 décembre 2026).** Avant le menu, un écran de chargement
+(`#boot-screen` dans `index.html`, piloté par `js/loading-screen.js`) couvre la page
+tant que les règles du jeu, le moteur 3D, le décor du menu et le logo ne sont pas
+prêts : blason « E » dans un anneau de progression, étape en cours, pourcentage et
+une anecdote sur une légende. Ce n’est pas un écran d’introduction : il ne dure que
+le temps du chargement (au moins 0,9 s, au plus 15 s, `Config.loading.boot`) et ne
+se passe pas. La révélation du logo commence quand il se retire, pendant son fondu.
+
 Le logo reste **`assets/eredita-logo.webp`**, 2172 × 724, avec son ratio et son
 alpha d’origine. Il n’est ni réécrit ni remplacé par du texte.
 
@@ -35,8 +43,8 @@ sert de repli. Le chargement du logo ne bloque jamais la navigation.
 
 - **F9** au menu principal : rejouer la révélation.
 - **Échap** : afficher immédiatement le logo complet.
-- `/-redita/?intro=0` : logo statique dès l’ouverture.
-- `/-redita/?intro=preview&intro-time=0.75` : figer la révélation à mi-parcours.
+- `/-redita/?intro=0` : logo statique dès l’ouverture, sans écran de chargement (ni avant le menu ni avant la partie).
+- `/-redita/?intro=preview&intro-time=0.75` : figer la révélation à mi-parcours (sans écran de chargement).
 - Console : `Eredita.Intro.replay()`, `Eredita.Intro.seek(0.75)`,
   `Eredita.Intro.resume()`, `Eredita.Intro.skip()`.
 - Diagnostic : `Eredita.Intro.diagnostics`.
@@ -49,6 +57,7 @@ Aucun framework ou étape de compilation n’est ajouté.
 ```sh
 npm run test:intro
 npm run test:menu
+npm run test:chargement
 ```
 
 Le test d’introduction vérifie la révélation transparente dans le menu, le PNG

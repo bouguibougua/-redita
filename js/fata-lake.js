@@ -1,6 +1,6 @@
 // Lac d'A Fata (ajout du concepteur du 2 décembre 2026) : la fée fait apparaître un vrai lac dans une de ses propres
-// régions, à un endroit fixe selon le biome (Config.fataLake.spots). Géométrie commune à la simulation (placement,
-// obstacle, rive des pêcheurs) et aux plateaux 2D/3D ; aucune dépendance à Three.js.
+// régions, dans un coin fixe selon le biome (Config.fataLake.spots). Géométrie commune à la simulation (placement,
+// obstacle, rive des pêcheurs) et au plateau 3D ; aucune dépendance à Three.js.
 //
 // Repère de la tuile : x latéral en unités de terrainOffset (avant l'élargissement du format Simplifié, comme les
 // emplacements de Config.villagePresentation), z depuis le centre de la région vers la frontière (comme slotsFour).
@@ -36,10 +36,10 @@
     return village.slots.length === 2 ? presentation.slotsTwo : presentation.slotsFour;
   }
   // Ellipse de centre (X, Z) et demi-axes (RX, RZ), coordonnées élargies : dans la région, hors de l'enceinte, de la mer
-  // du Littoral et des parcelles, avec un passage libre le long du bord de la colonne.
+  // du Littoral et des parcelles.
   function fits(village, width, X, Z, RX, RZ) {
     const c = cfg(), presentation = E.Config.villagePresentation, env = E.Config.environment3d;
-    if (Math.abs(X) + RX > E.Config.characterAI.columnHalfWidth * width - c.corridor) return false;
+    if (Math.abs(X) + RX > c.sideLimit * width + 2e-3) return false; // collé au bord : tolérance de l'arrondi
     if (Z - RZ < presentation.front + c.wallClearance) return false;
     const far = village.biome === "littoral" ? env.waterStart - c.seaClearance : env.tileHalfDepth - c.edgeClearance;
     if (Z + RZ > far) return false;
@@ -53,24 +53,23 @@
     }
     return true;
   }
-  // Lac posé à l'endroit de son biome : la plus grande taille (toutes formes confondues) qui tient, au plus près de
-  // cet endroit. Toujours le même lac pour une même région.
+  // Lac posé dans le coin de son biome, collé au bord de la région (sideLimit) : la plus grande taille (toutes formes
+  // confondues) qui y tient, à la profondeur la plus proche de l'endroit prévu. Toujours le même lac pour une même
+  // région ; côté miroir pour le Bleu, comme son village.
   function place(state, village) {
     const c = cfg(), width = widthOf(state), [x0, z0] = c.spots[village.biome] || c.spots.plaine;
-    const X0 = x0 * width, Z0 = z0;
+    const side = Math.sign(x0 * sign(village.ownerId)) || 1, X0 = x0 * sign(village.ownerId) * width, Z0 = z0;
     let chosen = null;
-    for (const scale of c.scales) {
+    // Formes de la plus grande à la plus petite (Config.fataLake.shapes), à chaque taille.
+    search: for (const scale of c.scales) for (const [ax, az] of c.shapes) {
+      const RX = ax * width * scale, RZ = az * scale, X = side * (c.sideLimit * width - RX);
       let best = null;
-      for (const [ax, az] of c.shapes) {
-        const RX = ax * width * scale, RZ = az * scale;
-        // Autour de l'endroit prévu (search), au pas fin step.
-        for (let Z = Z0 - c.search; Z <= Z0 + c.search + 1e-9; Z += c.step) for (let X = X0 - c.search; X <= X0 + c.search + 1e-9; X += c.step) {
-          const distance = (X - X0) ** 2 + (Z - Z0) ** 2;
-          if (best && distance >= best.distance - 1e-12) continue;
-          if (fits(village, width, X, Z, RX, RZ)) best = { X, Z, RX, RZ, distance };
-        }
+      for (let Z = Z0 - c.search; Z <= Z0 + c.search + 1e-9; Z += c.step) {
+        const distance = (Z - Z0) ** 2;
+        if (best && distance >= best.distance - 1e-12) continue;
+        if (fits(village, width, X, Z, RX, RZ)) best = { X, Z, RX, RZ, distance };
       }
-      if (best) { chosen = best; break; }
+      if (best) { chosen = best; break search; }
     }
     if (!chosen) {
       // Aucune place libre (ne devrait pas arriver) : plus petit lac, à l'endroit prévu et gardé dans la région.
@@ -102,7 +101,10 @@
     const { lake, width, X, Z } = at;
     return ((X - lake.x * width) / (lake.rx * width + radius)) ** 2 + ((Z - lake.z) / (lake.rz + radius)) ** 2 < 1;
   }
-  // Point ramené sur la rive (corps de rayon radius) s'il est dans l'eau ; null s'il est déjà au sec.
+  // Côté ouvert d'un lac de coin (vers le centre de la colonne), en x de la tuile ; 0 pour un lac central.
+  const openSide = lake => lake.x > .05 ? -1 : lake.x < -.05 ? 1 : 0;
+  // Point ramené sur la rive (corps de rayon radius) s'il est dans l'eau ; null s'il est déjà au sec. Un lac de coin
+  // rend la rive de son côté ouvert, à la même profondeur : jamais coincé contre le bord de la colonne.
   function ashore(state, point, radius = 0) {
     const at = locate(state, point);
     if (!at) return null;
@@ -110,11 +112,37 @@
     let dx = X - lake.x * width, dz = Z - lake.z;
     const f = (dx / RX) ** 2 + (dz / RZ) ** 2;
     if (f >= 1) return null;
-    if (f < 1e-9) { dx = 0; dz = -RZ; }
-    const k = (f < 1e-9 ? 1 : 1 / Math.sqrt(f)) * (1 + 1e-4);
-    const X2 = lake.x * width + dx * k, Z2 = lake.z + dz * k;
+    let X2, Z2;
+    const side = openSide(lake);
+    if (side) { X2 = lake.x * width + side * (RX * Math.sqrt(Math.max(0, 1 - (dz / RZ) ** 2)) + 1e-4); Z2 = Z; }
+    else {
+      if (f < 1e-9) { dx = 0; dz = -RZ; }
+      const k = (f < 1e-9 ? 1 : 1 / Math.sqrt(f)) * (1 + 1e-4);
+      X2 = lake.x * width + dx * k; Z2 = lake.z + dz * k;
+    }
     return { ...point, terrainOffset: (point.terrainOffset || 0) + (X2 - X) / width,
       position: E.Board.combatPosition(s * (Z2 - E.Config.villagePresentation.regionCenter)) };
+  }
+  // Contournement (coordonnées du plateau, comme CharacterAI.world) : si le trajet droit de from vers to traverse le
+  // lac de la région du corps, point de passage sur le côté ouvert du lac, d'abord à sa hauteur s'il en est encore
+  // loin, puis au-delà de sa pointe. null si la voie est libre.
+  function detour(state, point, from, to, radius = 0) {
+    const at = locate(state, point);
+    if (!at) return null;
+    const { lake, width, s, lane } = at, pad = .03;
+    const cx = (lane * E.Config.board.laneSpacing + lake.x) * width, cz = s * (lake.z - E.Config.villagePresentation.regionCenter);
+    const A = lake.rx * width + radius + pad, B = lake.rz + radius + pad;
+    const ox = (from.x - cx) / A, oz = (from.z - cz) / B, vx = (to.x - from.x) / A, vz = (to.z - from.z) / B;
+    const a = vx * vx + vz * vz, b = 2 * (ox * vx + oz * vz), c = ox * ox + oz * oz - 1, disc = b * b - 4 * a * c;
+    if (a < 1e-12 || disc <= 0) return null;
+    const t1 = (-b - Math.sqrt(disc)) / (2 * a), t2 = (-b + Math.sqrt(disc)) / (2 * a);
+    if (t2 <= 0 || t1 >= 1) return null;
+    const side = openSide(lake) || (from.x >= cx ? 1 : -1), openX = cx + side * (A + .02), ahead = Math.sign(to.z - from.z) || 1;
+    if (side * (from.x - openX) < -1e-3) {
+      // Encore du côté du bord : s'écarter d'abord à hauteur constante (ou reculer si l'on est à côté de sa pointe).
+      return Math.abs(from.z - cz) >= B ? { x: openX, z: from.z } : { x: from.x, z: cz - ahead * (B + .02) };
+    }
+    return { x: openX, z: cz + ahead * (B + .02) };
   }
 
   // ── Rive des pêcheurs ──────────────────────────────────────────────────────────────────────────────────────────
@@ -147,14 +175,5 @@
       position: E.Board.combatPosition(sign(village.ownerId) * (z - E.Config.villagePresentation.regionCenter)) };
   }
 
-  // ── Plateau 2D ─────────────────────────────────────────────────────────────────────────────────────────────────
-  // Même projection que les personnages du plateau 2D (js/ui.js), ramenée à la région : rouge en haut, bleu en bas,
-  // chaque région occupant la moitié de la hauteur. Pourcentages de la région.
-  function region2D(village, x, z) {
-    const projection = E.Config.boardProjection, s = sign(village.ownerId);
-    const top = (s * (z - E.Config.villagePresentation.regionCenter) - projection.originZ) / projection.positionScale;
-    return { left: (.5 + x / E.Config.board.laneSpacing) * 100, top: (village.ownerId === "red" ? top : top - 50) * 2 };
-  }
-
-  E.FataLake = Object.freeze({ place, fits, outline, shoreFactor, wet, ashore, shoreSpots, boardPoint, region2D });
+  E.FataLake = Object.freeze({ place, fits, outline, shoreFactor, wet, ashore, detour, shoreSpots, boardPoint });
 }());

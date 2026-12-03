@@ -40,29 +40,12 @@ async function run() {
       window.cast = (playerId, legendId, target = {}) => E.MythologyEffects.activate(s, { epoch: s.reinforcementEpoch, playerId, legendId, target, activationId: 'fog-test-' + (++next) });
       E.UI.render(s);
     })()`);
-    const blueVisible2D = () => p.evaluate("document.querySelectorAll('#battlefield [data-player=\"blue\"].unit, #battlefield .unit.blue, #battlefield .local-person.blue').length");
-    await p.evaluate("Eredita.Board3D.setMode(false)");
-    await p.waitFor("!document.querySelector('#battlefield').classList.contains('three-mode')");
-    assert.ok(await blueVisible2D() > 0, "Avant le brouillard, les habitants bleus sont visibles");
-
     // Brouillard bleu, vu par le joueur rouge.
     assert.equal(await p.evaluate("cast('blue', 'i-lacrimenti').accepted"), true);
     await p.evaluate("window.T0 = S.elapsed");
     await p.waitFor("S.elapsed - T0 > 1.4", 60000);
-    await p.waitFor("document.querySelectorAll('.region.blue.mythology-fogged.fog-enemy .lacramanti-fog-2d[data-fog-view=\"enemy\"]').length === 2");
-    const enemy2D = await p.evaluate(`({
-      label: document.querySelector('.region.blue [data-fog-remaining]').textContent,
-      population: document.querySelector('.region.blue [data-region-population]').textContent,
-      ownFog: document.querySelectorAll('.region.red .lacramanti-fog-2d').length
-    })`);
-    assert.match(enemy2D.label, /^Brouillard d’I Lacramanti · (59|60) s$/);
-    assert.equal(enemy2D.population, "? hab.");
-    assert.equal(enemy2D.ownFog, 0);
-    assert.equal(await blueVisible2D(), 0, "Sous le brouillard, plus aucun habitant ni troupe bleus visibles");
-    await capture("brouillard-2d-adverse", await p.evaluate("(() => { const r = document.querySelector('#battlefield').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()"));
-
     // Plateau 3D : nuages et voile sur les deux régions bleues, personnages bleus absents.
-    await p.evaluate("Eredita.Board3D.setMode(true); Eredita.Board3D.update(S, true)");
+    await p.evaluate("Eredita.Board3D.update(S, true)");
     await p.waitFor("Eredita.Board3D.getXRContext().world.children.filter(o => o.name === 'lacramanti-fog').length === 2");
     const enemy3D = await p.evaluate(`(() => {
       const { world } = Eredita.Board3D.getXRContext();
@@ -107,38 +90,26 @@ async function run() {
       "Seul le brouillard rouge reste");
     assert.ok(await p.evaluate("S.logs.some(line => /A Signadora retire : brouillard/.test(line))"));
 
-    // 2D : purification sur les régions rouges, brume légère rouge, camp bleu de nouveau visible.
-    assert.equal(await p.evaluate("cast('blue', 'oeil-sainte-lucie').accepted && cast('red', 'i-signadori').accepted"), true);
-    await p.evaluate("Eredita.Board3D.setMode(false)");
-    await p.waitFor("document.querySelectorAll('.region.red .signadora-2d').length === 2");
-    assert.equal(await p.evaluate("document.querySelectorAll('.region.red.fog-own .lacramanti-fog-2d[data-fog-view=\"own\"]').length"), 2);
-    assert.match(await p.evaluate("document.querySelector('.region.red [data-fog-remaining]').textContent"), /^Votre brouillard · \d+ s$/);
-    assert.ok(await blueVisible2D() > 0, "Après la Signadora, le camp bleu se voit de nouveau");
-    await capture("signadora-2d", await p.evaluate("(() => { const r = document.querySelector('#battlefield').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()"));
-    await p.waitFor("S.elapsed - T0 > 2.2", 60000);
-    await p.waitFor("document.querySelectorAll('.signadora-2d').length === 0");
-
+    await p.waitFor("Eredita.Board3D.getXRContext().world.children[1].children.some(o => o.visible && o.userData.visualKey?.startsWith('resident-blue-'))");
     // Fin du brouillard rouge au bout d'une minute.
     await p.evaluate("S.elapsed = S.players.red.fogUntil + 2; Eredita.UI.render(S); Eredita.Board3D.update(S, true)");
-    await p.waitFor("document.querySelectorAll('.lacramanti-fog-2d').length === 0 && Eredita.Board3D.getXRContext().world.children.every(o => o.name !== 'lacramanti-fog')");
+    await p.waitFor("Eredita.Board3D.getXRContext().world.children.every(o => o.name !== 'lacramanti-fog')");
 
-    await p.evaluate("Eredita.Board3D.setMode(true)");
     assert.equal(await p.evaluate("cast('red', 'u-diavulu', { lane: 0 }).accepted"), true);
-    await p.waitFor("Eredita.DiavuleEffects.diagnostics.regions === 2 && document.querySelectorAll('.terrain-fire-2d').length === 2");
+    await p.waitFor("Eredita.DiavuleEffects.diagnostics.regions === 2");
     const burningCamps = () => p.evaluate(`(() => {
       const root = Eredita.Board3D.getXRContext().world.getObjectByName('diavule-effects');
-      const fire2D = [...document.querySelectorAll('.terrain-fire-2d')].map(fire => fire.closest('.region').dataset.player);
       const fire3D = root.children.filter(group => group.name === 'terrain-incendie').map(group => group.position.z < 0 ? 'red' : 'blue');
-      return { fire2D, fire3D };
+      return fire3D;
     })()`);
     assert.equal(await p.evaluate("cast('red', 'i-signadori').accepted"), true, "Le lanceur du Diable peut purifier son camp");
-    await p.waitFor("Eredita.DiavuleEffects.diagnostics.regions === 1 && document.querySelectorAll('.terrain-fire-2d').length === 1");
-    assert.deepEqual(await burningCamps(), { fire2D: ["blue"], fire3D: ["blue"] });
+    await p.waitFor("Eredita.DiavuleEffects.diagnostics.regions === 1");
+    assert.deepEqual(await burningCamps(), ["blue"]);
     assert.equal(await p.evaluate("cast('blue', 'i-signadori').accepted"), true);
-    await p.waitFor("Eredita.DiavuleEffects.diagnostics.regions === 0 && document.querySelectorAll('.terrain-fire-2d').length === 0");
-    assert.deepEqual(await burningCamps(), { fire2D: [], fire3D: [] });
+    await p.waitFor("Eredita.DiavuleEffects.diagnostics.regions === 0");
+    assert.deepEqual(await burningCamps(), []);
     assert.deepEqual(p.errors, []);
-    console.log("Brouillard d’I Lacramanti et purification par camp de A Signadora, feu compris, validés en 2D et 3D.");
+    console.log("Brouillard d’I Lacramanti et purification par camp de A Signadora, feu compris, validés en 3D.");
   } finally {
     await browser?.close();
     await new Promise(resolve => site.server.close(resolve));

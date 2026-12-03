@@ -29,7 +29,7 @@
     const seenBonusDraws = new Set();
     function reset(nextEpoch = null) {
       epoch = nextEpoch; phase = 'setup'; paused = false; elapsed = 0; revision++;
-      players = Object.fromEntries(['red', 'blue'].map(id => [id, { nextAt: 0, sequence: 0, queue: [], selections: [] }]));
+      players = Object.fromEntries(['red', 'blue'].map(id => [id, { nextAt: 0, sequence: 0, placementAttempt: 0, queue: [], selections: [] }]));
       unavailableDue.clear();
       seenBonusDraws.clear();
     }
@@ -91,6 +91,7 @@
       for (const [playerId, player] of Object.entries(players)) {
         player.bonuses = state.players?.[playerId]?.competenceBonuses;
         player.pool = state.players?.[playerId]?.legendPool;
+        player.fullettuCount = E.MythologyEffects.fullettuCount(state, playerId);
         if (unlimitedDraws ? player.queue.length > 0 : elapsed < player.nextAt) continue;
         const pool = available(player);
         if (!pool.length) {
@@ -154,6 +155,10 @@
       if (developmentOnly && !includeUnconfigured) return reject('legend-not-configured');
       const selection = { offerId: pending.id, legendId: request.legendId, selectedAt: elapsed,
         status: developmentOnly ? 'development-only' : 'awaiting-activation', developmentOnly };
+      if (selection.legendId === 'u-fullettu') {
+        selection.placed = 0;
+        selection.placementTotal = player.fullettuCount;
+      }
       player.selections.push(selection);
       player.queue.shift();
       if (unlimitedDraws) {
@@ -169,16 +174,18 @@
       if (phase !== 'running' || paused) return reject('match-inactive');
       const selection = players[playerId].selections.find(item => item.offerId === request.offerId);
       if (!selection) return reject('selection-not-owned');
+      const target = request.target, sequential = selection.legendId === 'u-fullettu';
+      if (sequential && (!E.MythologyEffects.validFullettuTarget(target, playerId) ||
+        target.step !== selection.placed || target.step >= selection.placementTotal)) return reject('invalid-target');
       if (selection.status === 'activation-pending') return { accepted: true, execution: copy(selection.execution) };
       if (selection.status !== 'awaiting-activation' || !activatable(E.Mythology.get(selection.legendId))) return reject('selection-unavailable');
-      const target = request.target;
-      if (!target || typeof target !== 'object' || Array.isArray(target) ||
+      if (!sequential && (!target || typeof target !== 'object' || Array.isArray(target) ||
         Object.keys(target).some(key => !['playerId', 'lane'].includes(key)) ||
         (Object.hasOwn(target, 'playerId') && !['red', 'blue'].includes(target.playerId)) ||
-        (Object.hasOwn(target, 'lane') && (!Number.isInteger(target.lane) || target.lane < 0 || target.lane > 3))) return reject('invalid-target');
+        (Object.hasOwn(target, 'lane') && (!Number.isInteger(target.lane) || target.lane < 0 || target.lane > 3)))) return reject('invalid-target');
       selection.status = 'activation-pending';
       selection.execution = { epoch, playerId, offerId: selection.offerId, legendId: selection.legendId,
-        activationId: `${selection.offerId}:activation`, target: copy(target) };
+        activationId: `${selection.offerId}:activation${sequential ? ':' + ++players[playerId].placementAttempt : ''}`, target: copy(target) };
       revision++;
       return { accepted: true, execution: copy(selection.execution) };
     }
@@ -186,10 +193,12 @@
       for (const [playerId, player] of Object.entries(players)) {
         const selection = player.selections.find(item => item.execution?.activationId === activationId);
         if (!selection || selection.status !== 'activation-pending') continue;
-        selection.status = accepted ? 'activated' : 'awaiting-activation';
-        if (accepted) selection.activatedAt = elapsed;
-        else selection.lastError = String(reason).slice(0, 200);
-        if (!accepted) delete selection.execution;
+        if (accepted && selection.placementTotal) selection.placed++;
+        const complete = accepted && (!selection.placementTotal || selection.placed === selection.placementTotal);
+        selection.status = complete ? 'activated' : 'awaiting-activation';
+        if (complete) selection.activatedAt = elapsed;
+        if (!accepted) selection.lastError = String(reason).slice(0, 200);
+        if (!complete) delete selection.execution;
         revision++;
         return playerId;
       }

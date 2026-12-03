@@ -80,5 +80,7 @@
     get diagnostics(){return {active,paused,seconds,phase:active?'revelation':'menu',reducedMotion:reduced,logoSource:E.Config.menu.logo,layout:renderer?.layout||null,error};}
   };
   if (query.get('intro')==='0') finish();
-  else replay({atSeconds:query.get('intro')==='preview'?Number(query.get('intro-time')):0,paused:query.get('intro')==='preview'});
+  else if (query.get('intro')==='preview') replay({atSeconds:Number(query.get('intro-time')),paused:true});
+  else if (E.LoadingScreen) { finish();E.LoadingScreen.whenBooted(()=>replay()); } // la révélation suit l’écran de chargement (js/loading-screen.js)
+  else replay();
 }());

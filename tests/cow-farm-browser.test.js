@@ -23,14 +23,12 @@ async function run(){
       for(const p of Object.values(s.players))for(const v of p.villages){
         v.biome=v.lane===0?'plaine':'montagne';v.slots=E.Biomes.createSlots(v.biome);v.terrain={};v.burnUntil=0;v.curseUntil=0;
       }
-      E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+      E.UI.render(s);E.Board3D.update(s,true);
       document.querySelectorAll('dialog[open]').forEach(d=>d.close());
       window.gTile=(lane=0,owner='red')=>E.Board3D.getXRContext().terrainGroup.children.find(g=>g.userData.playerId===owner&&g.userData.lane===lane);
       window.gHerd=()=>gTile().getObjectByName('elevage-vache');
       window.gResult=()=>{const h=gHerd();return {variant:h?.userData.herdVariant,shown:h?.userData.displayedAnimals,
         count:gState.players.red.villages[0].slots[0].content?.count,
-        label:document.querySelector('.region.red .livestock-vache [data-herd-count]')?.textContent,
-        css:document.querySelector('.region.red .livestock-vache')?.className};};
     })()`);
     assert.equal(await page.evaluate('!!gHerd()'),false,'Pas d’élevage automatique');
     await page.click('#pause-game');await page.click('[data-select-slot="0"]');
@@ -80,9 +78,7 @@ async function run(){
     assert.equal(await page.evaluate('JSON.stringify(gState)'),before);assert.equal(await page.evaluate('gDisposed'),0);
     const folder=path.join(__dirname,'../eredita3D/previews');fs.mkdirSync(folder,{recursive:true});
     async function screenshot(name){const r=await page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});fs.writeFileSync(path.join(folder,name+'.png'),Buffer.from(r.data,'base64'));}
-    await screenshot('vaches_in_game');await page.click('#toggle-board-view');
-    assert.match(await page.evaluate("getComputedStyle(document.querySelector('.livestock-vache .content-icon')).backgroundImage"),/herd-vache-grand-v1.webp/);
-    await screenshot('vaches_web_2d');
+    await screenshot('vaches_in_game');
     const sprites=await page.evaluate(`(async()=>{
       const result=[];for(const size of ['petit','moyen','grand']){
         const img=new Image();img.src='assets/generated/herd-vache-'+size+'-v1.webp';await img.decode();

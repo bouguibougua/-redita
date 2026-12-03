@@ -23,7 +23,7 @@ async function run(){
         result.push(E.MythologyEffects.activate(s,{epoch:s.reinforcementEpoch,playerId:owner,legendId:'l-orcu',target:{playerId:owner,lane:0},activationId:'orcu-'+owner}).accepted);
       }
       s.units[0].position=39;s.units[1].position=49.5;s.paused=true;
-      E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+      E.UI.render(s);E.Board3D.update(s,true);
       document.querySelectorAll('dialog[open]').forEach(d=>d.close());
       window.oFigures=()=>E.Board3D.getXRContext().world.children[1].children;
       window.oFind=owner=>oFigures().find(f=>f.userData.orcu&&f.userData.visualSignature.startsWith(owner+':'));

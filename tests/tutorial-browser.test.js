@@ -32,9 +32,32 @@ async function run() {
   async function waitFor(expression, timeout = 15000) { for (let i = 0; i < Math.ceil(timeout / 100); i += 1) { if (await evaluate(expression)) return; await delay(100); } const debug = await evaluate("Eredita.Tutorial?.debug"); throw new Error(`Condition non atteinte: ${expression}\n${JSON.stringify(debug)}`); }
   async function click(selector) { const result = await evaluate(`(() => { const el=document.querySelector(${JSON.stringify(selector)}); if(!el) return false; el.click(); return true; })()`); assert.equal(result, true, selector); await delay(80); }
   async function dialogue(manual) { await click("#tutorial-dialog"); if (manual) await click("#tutorial-dialog"); else await delay(750); }
+  async function clickField(index) {
+    const point = await evaluate(`(() => {
+      const {THREE, camera, renderer, terrainGroup}=Eredita.Board3D.getXRContext();
+      const region=terrainGroup.children.find(o=>o.userData.playerId==='red'&&o.userData.lane===0);
+      const marker=region.children.find(o=>o.userData.xrTarget?.slotIndex===${index});
+      const projected=marker.getWorldPosition(new THREE.Vector3()).project(camera), canvas=renderer.domElement;
+      const rect=canvas.getBoundingClientRect();
+      const cx=rect.left+(projected.x+1)*rect.width/2, cy=rect.top+(1-projected.y)*rect.height/2;
+      for (const dy of [0,-5,5,-12,12]) for (const dx of [0,-5,5,-12,12]) {
+        const x=cx+dx, y=cy+dy;
+        if (document.elementFromPoint(x,y)===canvas && Eredita.Tutorial.highlightField(Eredita.Board3D.dropTargetAt(x,y)) &&
+          Eredita.Board3D.dropTargetAt(x,y).slotIndex===${index}) return {x,y};
+      }
+      return null;
+    })()`);
+    assert.ok(point, `Le champ ${index + 1} est cliquable sur le plateau 3D`);
+    for (const type of ["mousePressed", "mouseReleased"]) {
+      await send("Input.dispatchMouseEvent", { type, button: "left", clickCount: 1, ...point });
+    }
+    await waitFor(`Eredita.GameView.getState().players.red.villages[0].slots[${index}].content?.type==='ble'`);
+  }
 
   await send("Page.enable");
-  await send("Page.navigate", { url: "http://127.0.0.1:8765/?intro=0" });
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  const url = (process.env.EREDITA_TEST_URL || "http://127.0.0.1:8765/") + "?intro=0&quality=low";
+  await send("Page.navigate", { url });
   await waitFor("document.readyState === 'complete'");
   // Accès au tutoriel depuis l’armurerie (l’Étoile du destin occupe sa place dans le menu principal).
   await click('[data-menu-screen="play"]');
@@ -52,10 +75,12 @@ async function run() {
   for (let count = 0; count < 4; count += 1) await dialogue(true);
   await dialogue(false);
   await waitFor("Eredita.Tutorial.stage === 'fields'");
-  for (let index = 0; index < 4; index += 1) await click(`[data-slot-visual][data-player="red"][data-lane="0"][data-slot-index="${index}"]`);
+  await waitFor("Eredita.Board3D.ready && Eredita.Tutorial.placingFields");
+  assert.equal(await evaluate("document.querySelector('#board-columns, #units-layer')"), null);
+  for (let index = 0; index < 4; index += 1) await clickField(index);
   await waitFor("Eredita.Tutorial.dialogueActive");
   assert.equal(await evaluate("Eredita.Tutorial.stage"), "fields");
-  assert.equal(await evaluate("document.querySelectorAll('.region.red .slot.crop-ble').length >= 4"), true);
+  assert.equal(await evaluate("Eredita.GameView.getState().players.red.villages[0].slots.every(slot => slot.content?.type === 'ble')"), true);
   await dialogue(false);
   await waitFor("Eredita.Tutorial.stage === 'harvest'");
   await click('#residents-panel [data-select-resident][data-resident-state="disponible"]');
@@ -88,7 +113,7 @@ async function run() {
   await waitFor("Eredita.Tutorial.stage === 'firstVillageDialogue'", 45000);
   await dialogue(true);
   await waitFor("Eredita.Tutorial.freePlay");
-  await send("Page.navigate", { url: "http://127.0.0.1:8765/?intro=0" });
+  await send("Page.navigate", { url });
   await waitFor("document.readyState === 'complete'");
   await click('[data-menu-screen="play"]');
   await click("#training-button");

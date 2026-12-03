@@ -3,7 +3,7 @@ const assert = require('node:assert/strict'), { test } = require('node:test');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 function fixture() {
   const context = vm.createContext({ window: {}, console });
-  for (const name of ['config', 'mythology-data', 'mythology-effects', 'mythology-match']) {
+  for (const name of ['config', 'mythology-data', 'legend-levels', 'mythology-effects', 'mythology-match']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', name + '.js'), 'utf8'), context);
   }
   const E = context.window.Eredita, logs = [];
@@ -154,6 +154,36 @@ test('public crystals expose pending color pairs, never offer IDs, and consume s
   assert.equal(activation.accepted,true);assert.equal(a.publicView().blue.count,1,'Pending activation remains in reserve');
   a.finishActivation(activation.execution.activationId,true);assert.equal(a.publicView().blue.count,0);
   a.reset();assert.equal(a.publicView().blue.count,0);assert.equal(a.publicView().blue.pendingColors.length,0);
+});
+
+test('U Fullettu keeps its slot until all placements are confirmed, with one execution per click', () => {
+  const {authority:a,state}=fixture();
+  state.players={red:{legendPool:['u-fullettu'],legendLevels:{'u-fullettu':2}}};
+  a.sync(state);
+  const {selection}=choose(a,'red');
+  const request={epoch:state.reinforcementEpoch,offerId:selection.offerId};
+  const place=(step,position=20)=>a.requestActivation('red',{...request,target:{playerId:'red',lane:0,position,terrainOffset:.8,step}});
+  const view=()=>a.view('red').selections[0];
+  assert.equal(view().placementTotal,6);
+  assert.equal(place(1).accepted,false);
+  const first=place(0);
+  assert.equal(first.accepted,true);
+  assert.deepEqual(place(0,30).execution,first.execution);
+  assert.equal(a.finishActivation(first.execution.activationId,false,'Point occupé'),'red');
+  assert.equal(view().placed,0);
+  const attempts = new Set([first.execution.activationId]);
+  for(let step=0;step<6;step++){
+    const placement=place(step);
+    assert.equal(placement.accepted,true);
+    assert.ok(!attempts.has(placement.execution.activationId));
+    attempts.add(placement.execution.activationId);
+    assert.equal(a.finishActivation(placement.execution.activationId,true),'red');
+    assert.equal(a.finishActivation(placement.execution.activationId,true),null);
+    assert.equal(place(step).accepted,false);
+    assert.equal(view().placed,step+1);
+    assert.equal(a.publicView().red.count,step<5?1:0);
+  }
+  assert.equal(view().status,'activated');
 });
 
 test('chosen legends disappear from queued and future offers only for their owner, including after activation',()=>{

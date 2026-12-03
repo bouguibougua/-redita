@@ -29,6 +29,7 @@
   const art = id => ({ src: `assets/mythology/${id}.webp`, kind: 'illustration', width: id === 'lion-roccapina' ? 1280 : 1536, height: id === 'lion-roccapina' ? 720 : 1024,
     crop: { x: 0, y: 0, width: 1, height: 1 }, focusX: portraitFocus[id] ?? 50 });
   const param = key => configRef('reinforcementPowers.' + key);
+  const { roccapinaHp, roccapinaDamage } = E.Config.reinforcementPowers;
   function entry(id, name, category, description, parameters, primary, options = {}) {
     return { id, name, aliases: options.aliases || [],
       lore: options.lore || null,
@@ -81,7 +82,7 @@
           "Dans certains récits, les fées peuvent aussi décider du destin des hommes. Elles ne sont donc pas systématiquement bienveillantes."
         ] },
         menuDescription: [
-        'A Fata fait apparaître un lac dans la région que vous choisissez, toujours chez vous, jamais chez l’adversaire : entre les champs et la frontière, ou sur le Littoral entre l’enceinte et les champs.',
+        'A Fata fait apparaître un lac dans la région que vous choisissez, toujours chez vous, jamais chez l’adversaire. Il se pose dans un coin de la région, côté frontière ; sur le Littoral, sur le côté, entre l’enceinte et la mer.',
         'Le lac permet la pêche dans cette région et la rend 25 % plus rapide. Glissez un habitant sur le lac pour en faire un pêcheur : il s’installe sur la rive. Habitants et troupes en font le tour. Le bonus ne remplace pas l’affectation des habitants à leur tâche et n’accélère pas les autres productions.'
       ] }),
     entry('anima-in-pena', 'Anima in Pena', 'ressource-utilitaire',
@@ -114,12 +115,12 @@
         'Le choix de son point d’apparition est donc essentiel : sa puissance s’accompagne d’un long trajet s’il est invoqué loin des combats. Cliquez sur l’une de vos régions pour y placer l’invocation ; il ne peut pas apparaître chez l’adversaire.'
       ] }),
     entry('lion-roccapina', 'Le Lion de Roccapina', 'attaque',
-      'Invoque le Lion de Roccapina : 145 PV et 25 dégâts par coup. Regroupe vos guerriers, ravageurs et archers déployés dans sa colonne, sans changer leur avancement.',
+      `Invoque le Lion de Roccapina avec ${roccapinaHp} PV et ${roccapinaDamage} dégâts par coup. Regroupe vos guerriers, ravageurs et archers déployés dans sa colonne à leur avancement actuel.`,
       { hp: param('roccapinaHp'), damage: param('roccapinaDamage'), speed: param('roccapinaSpeed') }, '#d9ad48',
       { aliases: ['Lion de Roccapina', 'Lion de Rocapina'], targetMode: 'allied-region',
         source: { document: 'GAME_DESIGN.md', section: 73, decision: 'roccapina-2026-11-12' },
         motion: { src: 'assets/mythology/lion-roccapina-motion.mp4', type: 'video/mp4', width: 1280, height: 720, frameRate: 24 },
-        shortDescription: '145 PV · 25 dégâts par coup · Regroupe vos troupes dans sa colonne.',
+        shortDescription: `${roccapinaHp} PV · ${roccapinaDamage} dégâts par coup · Regroupe vos troupes dans sa colonne.`,
         lore: { subtitle: 'Le protecteur des amours impossibles', paragraphs: [
           'Au temps des attaques sarrasines sur les côtes corses, un seigneur courageux, dont la chevelure évoquait une crinière, avait reçu le surnom de « Lion ».',
           'Il tomba amoureux d’une femme qu’il ne pouvait épouser : selon les versions, elle était promise à un autre homme ou appartenait à un clan ennemi.',
@@ -127,7 +128,7 @@
           'On raconte que son rugissement résonne les nuits de pleine lune. Le Lion de Roccapina veille depuis sur les amours impossibles.'
         ] },
         menuDescription: [
-          'Placez le Lion dans l’une de vos régions (jamais chez l’adversaire) : cette invocation possède 145 PV et inflige 25 dégâts par coup.',
+          `Placez le Lion dans l’une de vos régions. Il possède ${roccapinaHp} PV et inflige ${roccapinaDamage} dégâts par coup.`,
           'À son arrivée, vos guerriers, ravageurs et archers déjà déployés sont téléportés dans sa colonne, à la même position d’avancement. Ils conservent leurs blessures, leur équipement, leurs ordres et leur village d’origine. Les ennemis, travailleurs et autres invocations ne sont pas regroupés.'
         ] }),
     entry('u-magu', 'U Magu', 'ressource-utilitaire',
@@ -225,9 +226,9 @@
         'Vous continuez à tout voir à travers une brume légère. Les troupes adverses entrées dans vos terres restent visibles pour leur camp, et vos troupes parties à l’attaque sortent du brouillard. Cliquez sur le terrain pour l’activer ; une Signadora adverse peut le dissiper.'
       ] }),
     entry('u-fullettu', 'U Fullettu', 'ressource-utilitaire',
-      'Invoque cinq follets à des endroits aléatoires de vos territoires. Très rapides, ils ont 20 PV et 0 dégât ; ils récoltent les ressources ennemies et les déposent directement dans votre banque locale.',
+      'Placez les follets un par un en cliquant sur vos terres. Très rapides, ils ont 20 PV et 0 dégât. Ils transfèrent les ressources ennemies dans votre banque locale.',
       { count: param('fullettuCount'), hp: param('fullettuHp'), damage: param('fullettuDamage'), speed: param('fullettuSpeed'),
-        gatherInterval: param('fullettuGatherInterval'), gatherAmount: param('fullettuGatherAmount') }, '#4f8edc', { shortDescription: '5 follets · 20 PV, 0 dégât · très rapides · récoltes vers votre banque.', lore: { subtitle: "Le lutin farceur", paragraphs: [
+        gatherInterval: param('fullettuGatherInterval'), gatherAmount: param('fullettuGatherAmount') }, '#4f8edc', { targetMode: 'allied-region', shortDescription: 'Un clic par follet · 20 PV, 0 dégât · vol de ressources ennemies.', lore: { subtitle: "Le lutin farceur", paragraphs: [
           "U Fullettu est un petit être surnaturel du folklore corse, comparable aux lutins et aux farfadets présents dans d'autres traditions européennes.",
           "Il est généralement présenté comme une créature espiègle qui aime déranger les habitants, particulièrement pendant la nuit.",
           "Certaines descriptions lui attribuent une main de fer ou de plomb et une autre faite d'étoupe. Il peut s'introduire dans les habitations pour jouer de mauvais tours aux personnes endormies, notamment en retirant leurs couvertures, en les frappant ou en mouillant leur lit.",
@@ -235,8 +236,8 @@
           "Le Fullettu se distingue donc des créatures directement associées à la mort : il incarne davantage le désordre, les farces et les phénomènes mystérieux du quotidien."
         ] },
         menuDescription: [
-        'U Fullettu fait apparaître cinq follets à des endroits aléatoires de vos territoires. Chacun possède 20 PV, n’inflige aucun dégât et se déplace très rapidement pour s’introduire dans les villages adverses.',
-        'Ils y récoltent des ressources à la place de l’ennemi et les transfèrent directement dans votre banque locale. Cliquez sur le terrain pour les invoquer : leurs points d’apparition sont déterminés automatiquement.'
+        'Chaque clic sur un point libre et sec de vos terres place un follet. Vous en placez cinq au niveau de base. Le niveau de la légende peut augmenter ce nombre.',
+        'Avec 20 PV et 0 dégât au niveau de base, les follets se déplacent très rapidement jusqu’aux villages adverses et transfèrent les ressources volées dans votre banque locale.'
       ] }),
     entry('oeil-sainte-lucie', 'Œil de Sainte-Lucie', 'enchantement',
       'Révèle toutes les statistiques des villages ennemis jusqu’à la fin de la partie.',

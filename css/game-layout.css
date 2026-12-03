@@ -22,28 +22,6 @@ body:has(#game-screen:not([hidden])) { height: 100dvh; overflow: hidden; backgro
 #game-screen .board-legend { flex-shrink: 0; font-size: max(.54rem, var(--ui-min-font, 12px)); margin-bottom: 4px; }
 #game-screen .battlefield { flex: 1; width: 100%; height: 100%; min-height: 0; border-radius: 12px; box-shadow: none; }
 #game-screen .battlefield-3d { inset: 76px 0 51px; }
-#game-screen .board-columns, #game-screen .units-layer { inset: 76px 0 51px; }
-#game-screen .lane { grid-template-rows: 0 minmax(0, 1fr) 12px minmax(0, 1fr) 0; }
-#game-screen .village-token { display: none; }
-/* Vignettes masquées : chaque bande garde sa rangée. Sans cela, la région rouge glissait dans la rangée de hauteur nulle
-   (6 px) et la frontière recouvrait ses emplacements — bloquant l’étape « champs de blé » du tutoriel (30 novembre 2026). */
-#game-screen .lane > .region.red { grid-row: 2; }
-#game-screen .lane > .frontier { grid-row: 3; }
-#game-screen .lane > .region.blue { grid-row: 4; }
-#game-screen .region { padding: 3px; }
-#game-screen .region-name { font-size: max(.48rem, var(--ui-min-font, 12px)); }
-#game-screen .terrain-building-layer { height: 25px; }
-#game-screen .region.red .terrain-building-layer { top: 12px; }
-#game-screen .region.blue .terrain-building-layer { bottom: 2px; }
-#game-screen .terrain-building { width: 24px; flex-basis: 24px; }
-#game-screen .slot-grid { grid-template-columns: repeat(2, minmax(12px, 27px)); gap: 3px; margin-top: 26px; }
-#game-screen .region.blue .slot-grid { margin-top: 3px; margin-bottom: 26px; }
-#game-screen .slot { min-height: 0; padding: 1px; border-radius: 4px; }
-#game-screen .slot.occupied { min-height: 26px; }
-#game-screen .slot .content-icon { width: 22px; height: 22px; }
-#game-screen .slot .content-name, #game-screen .slot .content-detail, #game-screen .slot.animal::after { display: none; }
-#game-screen .battlefield > .view-controls { top: 6px; right: 6px; bottom: auto; gap: 4px; }
-#game-screen .view-controls .button { min-height: 26px; padding: 3px 6px; font-size: max(.6rem, var(--ui-min-font, 12px)); }
 #game-screen .panel-card { border-radius: 10px; box-shadow: none; }
 #game-screen #residents-panel, #game-screen .residents-content { display: contents; }
 #game-screen #residents-panel[hidden] { display: none; }
@@ -170,15 +148,10 @@ body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) > .bo
   #game-screen .construction-list .button { min-height: 30px; text-align: left; padding: 4px; }
   #game-screen .construction-list small { display: inline; float: right; }
   #game-screen .built-buildings { grid-template-columns: 1fr; }
-  #game-screen .view-controls .button { min-height: 27px; font-size: max(.55rem, var(--ui-min-font, 12px)); }
   #game-screen .map-village-stats span { display: flex; }
   #game-screen .map-village-stats b { display: inline; }
   #game-screen .map-village-popup header span { display: none; }
   #game-screen .battlefield-3d { inset: 76px 0 51px; }
-  #game-screen .slot-grid { grid-template-columns: repeat(2, minmax(10px, 20px)); margin-top: 23px; gap: 2px; }
-  #game-screen .region.blue .slot-grid { margin-top: 1px; margin-bottom: 23px; }
-  #game-screen .slot.occupied { min-height: 20px; }
-  #game-screen .slot .content-icon { width: 18px; height: 18px; }
 }
 @media (max-height: 600px) and (orientation: landscape) {
   .app-shell:has(#game-screen:not([hidden])) { padding: 40px 5px 5px; }
@@ -186,7 +159,6 @@ body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) > .bo
   .app-shell:has(#game-screen:not([hidden])) .session-status { font-size: max(.57rem, var(--ui-min-font, 12px)); }
   #game-screen .game-layout { --side-width: clamp(150px, 22vw, 190px); grid-template-rows: minmax(0, 1fr) 34%; gap: 5px; }
   #game-screen .board-legend { display: none; }
-  #game-screen .battlefield > .view-controls { top: -34px; right: 0; }
   #game-screen .management-people { min-height: 74px; flex-basis: 30%; }
   #game-screen .profession-list { --profession-card-height: 44px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #game-screen .profession-button { min-height: 28px; font-size: max(.56rem, var(--ui-min-font, 12px)); }
@@ -195,12 +167,6 @@ body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) > .bo
   #game-screen .management-column, #game-screen .building-market, #game-screen .owned-buildings { padding: 5px; }
   #game-screen .village-overview { grid-template-columns: 1fr; }
   #game-screen .battlefield-3d { inset: 34px 0; }
-  #game-screen .board-columns, #game-screen .units-layer { inset: 34px 0; }
-  #game-screen .region-name { display: none; }
-  #game-screen .terrain-building-layer { display: none; }
-  #game-screen .slot-grid, #game-screen .region.blue .slot-grid { margin: 0; grid-template-columns: repeat(2, minmax(10px, 18px)); gap: 2px; }
-  #game-screen .slot.occupied { min-height: 17px; }
-  #game-screen .slot .content-icon { width: 15px; height: 15px; }
   #game-screen .map-village-popup { padding: 2px; }
   #game-screen .map-village-popup header { font-size: max(.43rem, var(--ui-min-font, 12px)); }
   #game-screen .map-village-popup dl div { font-size: max(.38rem, var(--ui-min-font, 12px)); }
@@ -243,7 +209,7 @@ body:has(#game-screen:not([hidden])) { --hud-side: clamp(200px, 20vw, 300px); }
 #game-screen .game-topbar .map-village-stats b { display: inline; font-size: max(.66rem, var(--ui-min-font, 12px)); }
 #game-screen .game-topbar .map-village-popup dl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
 #game-screen .game-topbar .map-village-popup dl div { padding: 1px; font-size: max(.6rem, var(--ui-min-font, 12px)); line-height: 1.15; }
-#game-screen .battlefield-3d, #game-screen .board-columns, #game-screen .units-layer { inset: 4px; }
+#game-screen .battlefield-3d { inset: 4px; }
 body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) {
   left: auto; right: calc((var(--hud-side) - 110px) / 2 + 8px); transform: none; top: 5px;
 }
@@ -360,7 +326,6 @@ body.is-resizing-game, body.is-resizing-game * { user-select: none !important; c
   #game-screen .preparation-hint { position: fixed; top: 25px; left: 6px; max-width: calc(50vw - 55px); }
 }
 /* Informations publiques des deux camps, détails adverses révélés par Sainte-Lucie. */
-#game-screen .unit-recall-indicator { position: absolute; right: -6px; top: -6px; padding: 0 2px; border-radius: 50%; color: #ffdf82; background: #241d14; font: bold 12px/1 system-ui,sans-serif; }
 .app-shell:has(#game-screen:not([hidden])) { padding-top: 30px; }
 .app-shell:has(#game-screen:not([hidden])) .masthead { top: 4px; width: calc(50% - 72px); }
 .app-shell:has(#game-screen:not([hidden])) .session-status { font-size: max(.57rem, var(--ui-min-font, 12px)); white-space: nowrap; }
@@ -512,17 +477,6 @@ body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) { top
 #game-screen .building-thumbnail.building-artisanat.model-preview { background-image: url('../assets/generated/artisanat_t1.png'); }
 #game-screen .building-thumbnail.building-boucherie.model-preview { background-image: url('../assets/generated/boucherie_t1.png'); }
 .campfire-management-image { width: 72px; height: 60px; max-width: 100%; object-fit: contain; align-self: center; }
-.terrain-building.tier-1.terrain-village { background-image: url('../assets/generated/hotel_t1.png'); background-size: contain; background-position: center; }
-.terrain-building.tier-1.terrain-bergerie { background-image: url('../assets/generated/bergerie_t1.png'); background-size: contain; background-position: center; }
-.terrain-building.tier-1.terrain-artisanat { background-image: url('../assets/generated/artisanat_t1.png'); background-size: contain; background-position: center; }
-.terrain-building.tier-1.terrain-boucherie { background-image: url('../assets/generated/boucherie_t1.png'); background-size: contain; background-position: center; }
-.terrain-building.terrain-campfire { background-image: url('../assets/generated/feu_camp_t1.png'); background-size: contain; background-position: center; }
-.terrain-ramparts { position: absolute; z-index: 1; left: 5%; right: 5%; height: 29%; border: 4px ridge #946834; border-radius: 5px; pointer-events: none; }
-.region.red .terrain-ramparts { top: 8%; }
-.region.blue .terrain-ramparts { bottom: 8%; }
-.terrain-ramparts.tier-2 { border-color: #77756b; }
-.terrain-ramparts.tier-3 { border-color: #c4b898; }
-.terrain-ramparts.destroyed { border-style: dashed; opacity: .45; }
 
 #game-screen .management-village .building-village { display: flex; flex-direction: column; gap: 3px; padding: 6px; background-image: none; }
 #game-screen .management-village .building-village strong { display: block; }
@@ -533,21 +487,11 @@ body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) { top
 #game-screen .building-thumbnail.building-bergerie.model-tier-2 { background-image: url('../assets/generated/bergerie_t2.png'); }
 #game-screen .building-thumbnail.building-artisanat.model-tier-2 { background-image: url('../assets/generated/artisanat_t2.png'); }
 #game-screen .building-thumbnail.building-boucherie.model-tier-2 { background-image: url('../assets/generated/boucherie_t2.png?v=2-c41a930c6fb1'); }
-.terrain-building.tier-2.terrain-village { background-image: url('../assets/generated/hotel_t2.png'); background-size: contain; background-position: center; }
-.terrain-building.tier-2.terrain-bergerie { background-image: url('../assets/generated/bergerie_t2.png'); background-size: contain; background-position: center; }
-.terrain-building.tier-2.terrain-artisanat { background-image: url('../assets/generated/artisanat_t2.png'); background-size: contain; background-position: center; }
-.terrain-building.tier-2.terrain-boucherie { background-image: url('../assets/generated/boucherie_t2.png?v=2-c41a930c6fb1'); background-size: contain; background-position: center; }
-.terrain-building.terrain-campfire.tier-2 { background-image: url('../assets/generated/feu_camp_t2.png'); }
 
 /* Les cinq modèles T3 fournis remplacent les formes du prototype. */
 #game-screen .building-thumbnail.building-bergerie.model-tier-3 { background-image: url('../assets/generated/bergerie_t3.png'); }
 #game-screen .building-thumbnail.building-artisanat.model-tier-3 { background-image: url('../assets/generated/artisanat_t3.png'); }
 #game-screen .building-thumbnail.building-boucherie.model-tier-3 { background-image: url('../assets/generated/boucherie_t3.png'); }
-.terrain-building.tier-3.terrain-village { background-image: url('../assets/generated/hotel_t3.png'); background-size: contain; background-position: center; }
-.terrain-building.tier-3.terrain-bergerie { background-image: url('../assets/generated/bergerie_t3.png'); background-size: contain; background-position: center; }
-.terrain-building.tier-3.terrain-artisanat { background-image: url('../assets/generated/artisanat_t3.png'); background-size: contain; background-position: center; }
-.terrain-building.tier-3.terrain-boucherie { background-image: url('../assets/generated/boucherie_t3.png'); background-size: contain; background-position: center; }
-.terrain-building.terrain-campfire.tier-3 { background-image: url('../assets/generated/feu_camp_t3.png'); }
 
 /* Une tâche attribue aussi son métier ; les bâtiments occupent l’ancien panneau Métiers. */
 #game-screen #building-panel { grid-area: jobs; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
@@ -599,18 +543,8 @@ body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) { top
   #game-screen #building-panel { grid-area: auto; grid-column: 2; grid-row: 1; align-self: end; height: var(--layout-jobs-height,27%); }
 }
 
-/* Repères des personnages : métier au sol, équipement et PV. */
+/* Statistiques de l’habitant sélectionné. */
 #game-screen .selected-resident-stats { flex-shrink: 0; margin: 0; color: #e7d9b3; font-size: max(.59rem, var(--ui-min-font, 12px)); }
-.character-floor { position: absolute; z-index: -1; left: 50%; bottom: -9px; transform: translateX(-50%); width: 39px; height: 27px; border: 2px solid var(--character-team); border-radius: 50%; background: color-mix(in srgb,var(--character-team) 23%,transparent); box-shadow: 0 0 6px var(--character-team),inset 0 0 7px var(--character-team); pointer-events: none; }
-.character-floor.allied,.character-hp.allied { --character-team: #42d8f0; }
-.character-floor.enemy,.character-hp.enemy { --character-team: #f06470; }
-.character-floor > b { display: block; font-size: 16px; line-height: 23px; text-align: center; opacity: .85; }
-.character-gear { position: absolute; left: -6px; bottom: -5px; display: flex; gap: 1px; }
-.character-gear svg { width: 12px; height: 12px; border-radius: 50%; background: #182238; box-shadow: 0 0 2px var(--character-team); }
-.character-hp { position: absolute; left: 50%; top: -12px; transform: translateX(-50%); width: 43px; height: 5px; border: 1px solid #11213d; border-radius: 4px; background: #23324a; pointer-events: none; }
-.character-hp > i { display: block; max-width: 100%; height: 100%; border-radius: inherit; background: var(--character-team); }
-.character-hp > b { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); color: #fff; text-shadow: -1px -1px #111,1px 1px #111; font: 800 max(8px, var(--ui-min-font, 12px))/1.1 system-ui; white-space: nowrap; }
-.local-person,.unit { isolation: isolate; }
 
 #game-screen #building-panel .building-market { display: flex; align-items: center; gap: 8px; padding: 6px 8px; }
 #game-screen #building-panel .building-panel-heading { flex: 1; min-width: 0; }
@@ -642,21 +576,11 @@ body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) { top
 .map-actions button small { display: block; font-size: max(.62rem, var(--ui-min-font, 12px)); color: #49381d; margin-top: 3px; }
 .map-actions label { display: flex; align-items: center; gap: 8px; }
 .map-actions select { min-width: 0; flex: 1; }
-#game-screen .region, #game-screen .slot, #game-screen .terrain-building, #game-screen .local-person, #game-screen .unit { pointer-events: auto; cursor: pointer; }
-#game-screen .terrain-building-layer { display: flex; z-index: 6; }
-#game-screen .region.map-village-selected { outline: 2px solid #ffdc42; outline-offset: -2px; box-shadow: inset 0 0 14px #ffdc4266,0 0 8px #ffdc4266; }
-#game-screen .construction-site { display: grid; place-items: center; border: 1px dashed #c5a573; background: #78573299; border-radius: 4px; background-image: none; font-size: 1rem; }
-#game-screen .slot:focus-visible, #game-screen .terrain-building:focus-visible { outline: 2px solid #ffdc42; }
 @media (max-width:600px) { #game-screen .map-selection { top: 7px; left: 7px; max-width: 210px; padding: 7px; max-height: calc(100% - 14px); } }
 
-/* PV des cultures et des élevages : jauge circulaire au sol, séparée du contour de sélection. */
-#game-screen .slot.crop, #game-screen .slot.livestock { position: relative; overflow: visible; }
-#game-screen .slot.crop::after, #game-screen .slot.livestock::after { content: ''; display: block; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--crop-health-color,#77d580) var(--crop-health,100%),#263329 0); -webkit-mask: radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0); mask: radial-gradient(farthest-side,transparent calc(100% - 3px),#000 0); pointer-events: none; }
 #game-screen .hud-crystal.pending-crystal path { stroke: #fff7; stroke-width: .6; }
 #game-screen .hud-crystal .gem-facets { fill: none; stroke: #fff9; }
 
-#game-screen .construction-site .site-sign { display: block; padding: 1px 3px; border: 2px solid #936d42; background: #dfc490; line-height: 1; font-style: normal; transform: translateY(-4px); }
-#game-screen .construction-site::after { content: ''; width: 55%; height: 3px; bottom: -2px; left: 3px; border: 0; border-radius: 0; background: #a17d52; box-shadow: 3px -3px #85613d,10px 1px 0 1px #999280; }
 
 /* Même indicateur de palier que le bandeau global, à côté du nom de l'habitant. */
 #game-screen .resident-details { flex: 1; min-width: 0; }
@@ -665,15 +589,6 @@ body:has(#game-screen:not([hidden])) .mythology-match-widget:not(.is-open) { top
 #game-screen .resident-equipment { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; line-height: 1; }
 #game-screen .resident-equipment .hud-pip { width: clamp(7px,.7vw,11px); height: clamp(10px,.9vw,14px); }
 
-.character-floor .omen-logo { width:100%;height:100%;object-fit:contain; }
-.character-hp .omen-threshold { position:absolute;left:0;top:0;height:100%;background:#e5232f;border-right:1px solid #ffc8cc; }
-.character-hp.omen-growth { animation:omen-health-gain .35s ease-in-out infinite alternate; }
-@keyframes omen-health-gain { to { border-color:#ff233b;box-shadow:0 0 12px 4px #ff233baa; } }
-[data-effects-paused="true"] .omen-growth { animation-play-state:paused; }
-@media(prefers-reduced-motion:reduce) { .character-hp.omen-growth { animation:none;border-color:#ff233b; } }
-.character-floor.has-omen > b { display:flex;align-items:center;justify-content:center;height:23px; }
-.character-floor.has-omen .omen-logo { width:18px;height:18px; }
-.character-hp.omen-growth::after { content:attr(data-gain);position:absolute;left:50%;bottom:18px;transform:translateX(-50%);color:#ff626f;text-shadow:0 1px 3px #260107;font:bold max(9px, var(--ui-min-font, 12px))/1.1 system-ui;white-space:nowrap; }
 
 /* Compétences en partie : tâche Défenseur (DEF-05), poussières neutres de Réincarnation (MAL-13). */
 #game-screen .defender-icon { display: inline-block; width: 1.05em; height: 1.05em; margin-inline-end: .3em; vertical-align: -.15em; background: currentColor; -webkit-mask: var(--defender-icon) center / contain no-repeat; mask: var(--defender-icon) center / contain no-repeat; }

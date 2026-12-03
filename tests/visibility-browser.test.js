@@ -12,7 +12,7 @@ const {startStaticServer,startBrowser,delay}=require('../scripts/export-menu-gif
   await page.evaluate(`(()=>{const E=Eredita,s=window.visibilityState=E.GameView.getState();s.phase='running';s.preparationRemaining=3600;s.paused=false;s.units=[];
    E.MythologyEffects.init(s);E.MythologySession.start(s);for(const p of Object.values(s.players)){p.revealEnemyStats=false;p.gold=5000;for(const v of p.villages){v.resources.ble=p.id==='red'?123:987;v.buildings=[];for(const r of v.residents)Object.assign(r,{hp:50,unitId:null,mission:'disponible'});E.Buildings.buildT1(s,p.id,v.lane,'artisanat');v.buildings[0].level=3;}}
    E.Equipment.buy(s,'red',0,'tools','bois');E.Equipment.buy(s,'red',0,'armors','cuir');E.Equipment.buy(s,'red',1,'tools','bronze');E.Equipment.buy(s,'red',1,'armors','maille');E.Equipment.buy(s,'blue',0,'tools','fer');E.Equipment.buy(s,'blue',0,'armors','fer');
-   s.players.blue.villages[0].hp=173;E.Economy.deployResident(s,'blue',0,s.players.blue.villages[0].residents[0].id,'attaque');E.UI.render(s);E.Board3D.update(s,true);E.Board3D.setMode(true);})()`);
+   s.players.blue.villages[0].hp=173;E.Economy.deployResident(s,'blue',0,s.players.blue.villages[0].residents[0].id,'attaque');E.UI.render(s);E.Board3D.update(s,true);})()`);
   const camp=id=>`[data-map-camp="${id}"]`,village=(id,lane=0)=>`[data-map-village][data-player="${id}"][data-lane="${lane}"]`;
   assert.equal(await page.evaluate("document.querySelector('#map-village-popups').children.length"),6);
   assert.equal(await page.evaluate(`document.querySelector('${camp('blue')} [data-camp-gold]').textContent`),'3 800');
@@ -24,7 +24,7 @@ const {startStaticServer,startBrowser,delay}=require('../scripts/export-menu-gif
   for(const [id,lane,tools,armor]of[['red',0,1,1],['red',1,2,2],['blue',0,3,3],['blue',1,0,0]]){
    assert.deepEqual(await page.evaluate(`Array.from(document.querySelector('${camp(id)} [data-equipment-lane="${lane}"]').querySelectorAll('.hud-pips')).map(p=>({all:p.children.length,lit:p.querySelectorAll('.is-lit').length}))`),[{all:3,lit:tools},{all:3,lit:armor}]);
   }
-  assert.equal(await page.evaluate("!!document.querySelector('.units-layer .unit.blue')"),true,'Les unités adverses restent visibles');
+  assert.equal(await page.evaluate("visibilityState.units.some(u=>u.ownerId==='blue' && Eredita.Board3D.getXRContext().world.children[1].children.some(o=>o.visible && o.userData.visualKey==='unit-'+u.id))"),true,'Les unités adverses restent visibles');
   assert.equal(await page.evaluate("document.querySelectorAll('.mythology-terrain-fog').length"),0);
   assert.equal(await page.evaluate("Eredita.GameView.selectVillage('blue',0)"),false);assert.equal(await page.evaluate("Eredita.GameView.villageInfo('blue',0)"),null);
   await page.waitFor('Eredita.MythologySession.diagnostics.crystal?.ready');

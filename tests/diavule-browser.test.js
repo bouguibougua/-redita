@@ -53,7 +53,6 @@ const { ownAllLegends } = require('./browser-helpers');
   await p.evaluate("Eredita.GameView.command('togglePause')");
   const coast=await p.evaluate(`dRoot().children.filter(g=>g.name==='terrain-incendie').map(g=>{const arr=g.getObjectByName('flammes-terrain').geometry.attributes.origin.array,z=[];for(let i=2;i<arr.length;i+=3)z.push(arr[i]);return [Math.min(...z),Math.max(...z)];})`);assert.ok(coast.every(([a,b])=>a>-.55&&b<.55));
   await p.waitFor('dSounds.every(a=>a.readyState>=1)');const audio=await p.evaluate('dSounds.map(a=>({duration:a.duration,source:new URL(a.src).pathname}))');assert.ok(audio.every(a=>a.duration>1.6&&a.duration<1.65&&a.source.endsWith('diavule-invocation.wav')));
-  await p.evaluate('Eredita.Board3D.setMode(false)');assert.equal(await p.evaluate("getComputedStyle(document.querySelector('.terrain-fire-2d i')).animationPlayState"),'paused');await p.evaluate('Eredita.Board3D.setMode(true)');
   await p.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await delay(100);assert.equal(await p.evaluate('document.documentElement.scrollWidth>innerWidth'),false);
   assert.deepEqual(p.errors,[]);assert.deepEqual(p.consoleErrors,[]);assert.deepEqual(p.badResponses.filter(u=>/\/(js|assets|css)\//.test(u)),[]);
   console.log('Invocation réelle du cristal : feu et dégâts pendant la préparation, son original unique, camp du lanceur Rouge/Bleu, saut, ailes, bras levé, réception, pause, extinction à 66 s et mobile validés.',JSON.stringify(poses));

@@ -22,7 +22,7 @@ async function run(){
       for(const p of Object.values(s.players))for(const v of p.villages){
         v.biome=v.lane===0?'montagne':'littoral';v.slots=E.Biomes.createSlots(v.biome);v.terrain={};v.burnUntil=0;v.curseUntil=0;
       }
-      E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+      E.UI.render(s);E.Board3D.update(s,true);
       document.querySelectorAll('dialog[open]').forEach(d=>d.close());
       window.cTile=(lane=0,owner='red')=>E.Board3D.getXRContext().terrainGroup.children.find(g=>g.userData.playerId===owner&&g.userData.lane===lane);
       window.cModels=(lane=0)=>cTile(lane).children.filter(o=>o.name==='culture-vignoble');
@@ -37,7 +37,6 @@ async function run(){
       // Sans force : vérifier l'invalidation normale du rendu lorsqu'un champ est ajouté.
       await page.evaluate('Eredita.Board3D.update(cState);Eredita.UI.render(cState)');
       assert.deepEqual(await page.evaluate('cVariants()'),Array(slot+1).fill(expected));
-      assert.equal(await page.evaluate(`document.querySelectorAll('.region.red .crop-vignoble.crop-size-${expected}').length`),slot+1);
       assert.equal(await page.evaluate('cState.players.red.villages[0].slots[0].content.hp'),200);
     }
     // Chaque amélioration change uniquement le modèle du slot concerné.
@@ -88,11 +87,7 @@ async function run(){
       E.UI.render(s);E.Board3D.update(s);
     })()`);
     assert.deepEqual(await page.evaluate('cVariants(1)'),['petit']);
-    await screenshot('vignes_in_game');await page.click('#toggle-board-view');
-    assert.match(await page.evaluate("getComputedStyle(document.querySelector('.crop-size-grand .content-icon')).backgroundImage"),/crop-vignoble-grand-v1.webp/);
-    const icons=await page.evaluate(`Array.from(document.querySelectorAll('.region.red [data-lane="0"].crop-vignoble'),el=>getComputedStyle(el.querySelector('.content-icon')).backgroundImage)`);
-    assert.deepEqual(icons.map(src=>src.match(/crop-vignoble-(\w+)-v1/)[1]),['grand','moyen']);
-    await screenshot('vignes_web_2d');
+    await screenshot('vignes_in_game');
     const sprites=await page.evaluate(`(async()=>{
       const result=[];for(const size of ['petit','moyen','grand']){
         const img=new Image();img.src='assets/generated/crop-vignoble-'+size+'-v1.webp';await img.decode();

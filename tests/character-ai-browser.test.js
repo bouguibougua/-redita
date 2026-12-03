@@ -18,7 +18,7 @@ try {
   for(const owner of ['red','blue'])for(let i=0;i<5;i++){
     const u=E.Units.create(owner,1,'guerrier');u.position=owner==='red'?40:50;u.terrainOffset=(i-2)*.19;u.hp=u.maxHp=300;s.units.push(u);
   }
-  E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+  E.UI.render(s);E.Board3D.update(s,true);
   let collisionChecks=0,attack=false,minClearance=Infinity,harvest=false;const started=performance.now();
   for(let frame=0;frame<2000;frame++){
     E.Economy.updateProduction(s,.05);E.Combat.update(s,.05);

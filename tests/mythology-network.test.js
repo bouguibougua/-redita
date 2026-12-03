@@ -44,7 +44,7 @@ async function run() {
     let result = guest.next(m => m.type === 'mythology' && m.accepted === false);
     guest.send({ type: 'mythology-select', epoch: blue.epoch, offerId: blueAccumulated.queue[1].id, legendId: blueAccumulated.queue[1].legendIds[0] });
     assert.equal((await result).reason, 'offer-unavailable', 'Only the oldest offer can be consumed');
-    const request = { type: 'mythology-select', epoch: blue.epoch, offerId: blue.pending.id, legendId: blue.pending.legendIds[0] };
+    const request = { type: 'mythology-select', epoch: blue.epoch, offerId: blue.pending.id, legendId: blue.pending.legendIds.find(id => id !== 'u-fullettu') };
     const publicStock = host.next(m => m.type === 'mythology' && m.view.publicPlayers?.blue.count === 1);
     result = guest.next(m => m.type === 'mythology' && m.accepted === true); guest.send(request); const selected = await result;
     const publicBlue = (await publicStock).view.publicPlayers.blue;
@@ -90,10 +90,27 @@ async function run() {
     assert.equal((await denied).reason, 'selection-unavailable');
     result = guest.next(m => m.type === 'mythology' && m.view.epoch === null); host.send({ type: 'state', state: { ...state, phase: 'setup', elapsed: 0 } }); await result;
     red = host.next(m => m.type === 'mythology' && m.view.epoch === 'network-two');
-    host.send({ type: 'state', state: { ...state, reinforcementEpoch: 'network-two', elapsed: 0 } });
+    blue = guest.next(m => m.type === 'mythology' && m.view.epoch === 'network-two');
+    host.send({ type: 'state', state: { ...state, reinforcementEpoch: 'network-two', elapsed: 0, players: {
+      blue: { legendPool: ['u-fullettu'], legendLevels: { 'u-fullettu': 2 } }
+    } } });
     const restarted = (await red).view;
     assert.equal(restarted.selections.length, 0); assert.equal(restarted.pendingCount, 1);
-    console.log('Renforts réseau : FIFO privée, sélection unique, activation réservée, réessai identique, confirmations host seules, paquets forgés refusés et nouveau match validés.');
+    const newBlue = (await blue).view;
+    const picked = guest.next(m => m.type === 'mythology' && m.accepted && m.selection?.legendId === 'u-fullettu');
+    guest.send({ type: 'mythology-select', epoch: newBlue.epoch, offerId: newBlue.pending.id, legendId: 'u-fullettu' });
+    assert.equal((await picked).selection.placementTotal, 6);
+    for (let step = 0; step < 6; step++) {
+      const target = { playerId: 'blue', lane: 0, position: 72 + step, terrainOffset: .14, step };
+      const forwarded = host.next(m => m.type === 'mythology-execute' && m.execution.target.step === step);
+      guest.send({ type: 'mythology-activate', epoch: newBlue.epoch, offerId: newBlue.pending.id, target });
+      const { execution } = await forwarded;
+      assert.deepEqual(execution.target, target);
+      const acknowledged = guest.next(m => m.type === 'mythology' && m.activation && m.view.selections[0]?.placed === step + 1);
+      host.send({ type: 'mythology-result', activationId: execution.activationId, accepted: true });
+      assert.equal((await acknowledged).view.selections[0].status, step < 5 ? 'awaiting-activation' : 'activated');
+    }
+    console.log('Renforts réseau : FIFO, activations et placement précis des follets de l’invité validés.');
   } finally { sockets.forEach(socket => socket.close()); server.kill(); }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

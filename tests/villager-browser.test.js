@@ -31,7 +31,7 @@ async function run() {
       }
       window.vResident=owner=>s.players[owner].villages[0].residents[0];
       s.selectedVillage={playerId:'red',lane:0};s.selectedResidentId=vResident('red').id;
-      E.UI.render(s);E.Board3D.update(s,true);E.Board3D.setMode(true);
+      E.UI.render(s);E.Board3D.update(s,true);
       document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
       window.vFigures=()=>E.Board3D.getXRContext().world.children[1].children;
       window.vFind=owner=>vFigures().find(f=>!f.userData.dying&&f.userData.visualSignature.startsWith(owner+':'));
@@ -57,9 +57,6 @@ async function run() {
     await screenshot(page, 'habitants-3d');
     assert.equal(await page.evaluate("Array.from(document.querySelectorAll('.profession-habitant')).every(el=>getComputedStyle(el).backgroundImage.includes('habitant-v1.webp'))"), true, 'Les portraits utilisent aussi le design fourni');
     assert.equal(await page.evaluate(`(async()=>{const image=new Image();image.src=new URL('assets/generated/habitant-v1.webp',document.baseURI).href;await image.decode();return image.naturalWidth>0;})()`), true);
-    await page.evaluate('Eredita.Board3D.setMode(false)');
-    await screenshot(page, 'habitants-2d');
-    await page.evaluate('Eredita.Board3D.setMode(true)');
     const blueColor = await page.evaluate('vMesh(vBlue).material.color.getHex()');
     await page.evaluate('vMesh(vRed).material.color.setHex(0xff0000)');
     assert.equal(await page.evaluate('vMesh(vBlue).material.color.getHex()'), blueColor, 'Teinter un villageois ne teinte pas son adversaire');

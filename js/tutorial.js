@@ -38,6 +38,7 @@
   let active = false;
   let stage = "idle";
   let dialogueActive = false;
+  let dialogueId = null;
   let typingTimer = null;
   let autoTimer = null;
   let fullText = "";
@@ -117,6 +118,7 @@
     if (!dialogueActive || shownText !== fullText) return;
     clearDialogueTimers();
     dialogueActive = false;
+    dialogueId = null;
     const ui = elements();
     ui.dialog.hidden = true;
     ui.prompt.hidden = true;
@@ -133,6 +135,7 @@
     dialogueAudio?.pause();
     dialogueSequence += 1;
     dialogueActive = true;
+    dialogueId = id;
     dialogueManual = manual;
     dialogueDone = done;
     fullText = text;
@@ -150,9 +153,6 @@
       if (index >= text.length) finishTyping();
     }, 22);
     playVoice(audioFile);
-    if (id === "quatreVillages") document.querySelectorAll(".village-token.red").forEach((element) => element.classList.add("tutorial-highlight"));
-    if (id === "montagne") document.querySelector(".region.red.montagne")?.classList.add("tutorial-highlight", "tutorial-biome-focus");
-    if (id === "littoral") document.querySelector(".region.red.littoral")?.classList.add("tutorial-highlight", "tutorial-biome-focus");
   }
 
   function onDialogueClick() {
@@ -296,11 +296,9 @@
   function explainSpecialBiomes(state) {
     specialExplanationShown = true;
     state.paused = true;
-    if (document.querySelector("#battlefield")?.classList.contains("three-mode")) E.Board3D?.toggle();
     showDialogue("dernierePrecision", () => {
       showDialogue("montagne", () => {
         showDialogue("littoral", () => {
-          E.Board3D?.setMode(true);
           stage = "freePlay";
           state.paused = false;
           clearHighlights();
@@ -334,7 +332,7 @@
 
   function clearHighlights() {
     renderedStage = null;
-    document.querySelectorAll(".tutorial-highlight, .tutorial-biome-focus").forEach((element) => element.classList.remove("tutorial-highlight", "tutorial-biome-focus"));
+    document.querySelectorAll(".tutorial-highlight").forEach((element) => element.classList.remove("tutorial-highlight"));
   }
 
   function highlight(selector, all = false) {
@@ -342,22 +340,13 @@
     // Un bouton mis en évidence hors de son panneau (petit écran) défile jusqu’à être visible.
     targets.forEach((element) => { element.classList.add("tutorial-highlight"); try { element.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (_) {} });
   }
-  // Les cases redessinées après chaque champ posé gardent leur surbrillance.
-  function highlightFields() {
-    document.querySelectorAll('[data-slot-visual][data-player="red"][data-lane="0"]:not(.tutorial-highlight)').forEach((element) => element.classList.add("tutorial-highlight"));
-  }
-
   function render(state) {
     if (!active) return;
     if (dialogueActive) return;
-    if (renderedStage === stage && document.querySelector(".tutorial-highlight")) { if (stage === "fields") highlightFields(); return; }
+    if (renderedStage === stage && (stage === "fields" || document.querySelector(".tutorial-highlight"))) return;
     clearHighlights();
     if (stage === "exchange") { highlight('[data-biome-choice][data-player="red"][data-lane="1"]'); highlight('[data-biome-choice][data-player="red"][data-lane="2"]'); highlight('[data-setup-action="exchange"][data-player="red"]'); }
     else if (stage === "launch") highlight("#start-game");
-    else if (stage === "fields") {
-      if (document.querySelector("#battlefield")?.classList.contains("three-mode")) E.Board3D?.toggle();
-      highlightFields();
-    }
     else if (stage === "harvest") { highlight('#residents-panel [data-select-resident][data-resident-state="disponible"]'); highlight('#residents-panel [data-resident-mission="agriculture"]'); }
     else if (stage === "buildBergerie") highlight('#owned-buildings [data-build="bergerie"]');
     else if (stage === "profession") { highlight('#residents-panel [data-select-resident][data-resident-state="agriculture"]'); highlight('#residents-panel [data-profession="agriculteur"]'); }
@@ -369,20 +358,21 @@
     if (!state.tutorial.freePlay) document.body.classList.add("tutorial-guided");
   }
 
-  function onSlotClick(event) {
-    if (!active || stage !== "fields" || dialogueActive) return;
-    const selector = '[data-slot-visual][data-player="red"][data-lane="0"]';
-    // Un habitant ou un bâtiment posé sur la case ne doit pas avaler le clic (il ouvrait sa fiche, qui cachait les autres cases).
-    // Les boutons et la fiche de sélection gardent leurs clics.
-    const underneath = () => !event.target.closest("button, select, input, a, #map-selection") && Number.isFinite(event.clientX)
-      ? document.elementsFromPoint(event.clientX, event.clientY).find((element) => element.matches(selector)) : null;
-    const slot = event.target.closest(selector) || underneath();
-    if (!slot) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const index = Number(slot.dataset.slotIndex);
-    const target = stateRef.players.red.villages[0].slots[index];
-    if (!target?.content) controller.placeCrop("ble", index);
+  const placingFields = () => active && stage === "fields" && !dialogueActive;
+
+  function highlightField(target) {
+    if (!placingFields() || target?.kind !== "slot" || target.playerId !== "red" || target.lane !== 0) return false;
+    const slot = stateRef.players.red.villages[0].slots[target.slotIndex];
+    return Boolean(slot && !slot.content);
+  }
+
+  function highlightVillage(village) {
+    return active && dialogueActive && village.ownerId === "red" &&
+      (dialogueId === "quatreVillages" || dialogueId === village.biome);
+  }
+
+  function placeField(target) {
+    if (highlightField(target)) controller.placeCrop("ble", target.slotIndex);
   }
 
   function finish(state) {
@@ -397,12 +387,12 @@
   function init(options) {
     controller = options.controller;
     document.querySelector("#tutorial-dialog").addEventListener("click", onDialogueClick);
-    document.addEventListener("click", onSlotClick, true);
     document.querySelector("#tutorial-return-menu").addEventListener("click", () => location.reload());
   }
 
   E.Tutorial = {
-    init, start, allow, afterAction, update, render,
+    init, start, allow, afterAction, update, render, highlightVillage, highlightField, placeField,
+    get placingFields() { return placingFields(); },
     get active() { return active; },
     get stage() { return stage; },
     get dialogueActive() { return dialogueActive; },

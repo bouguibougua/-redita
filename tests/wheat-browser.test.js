@@ -24,7 +24,7 @@ const {startStaticServer, startBrowser} = require('../scripts/export-menu-gif');
       for(const player of Object.values(s.players))for(const v of player.villages){
         v.biome=v.lane===0?'plaine':'littoral';v.slots=E.Biomes.createSlots(v.biome);v.terrain={};v.burnUntil=0;v.curseUntil=0;
       }
-      s.selectedVillage={playerId:'red',lane:0};E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+      s.selectedVillage={playerId:'red',lane:0};E.UI.render(s);E.Board3D.update(s,true);
       document.querySelectorAll('dialog[open]').forEach(d=>d.close());
       window.wTile=(lane=0)=>E.Board3D.getXRContext().terrainGroup.children.find(g=>g.userData.playerId==='red'&&g.userData.lane===lane);
       window.wCrops=(lane=0)=>wTile(lane).children.filter(o=>o.name==='culture-ble');
@@ -80,9 +80,6 @@ const {startStaticServer, startBrowser} = require('../scripts/export-menu-gif');
       const shot=await p.send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(folder,name+'.png'),Buffer.from(shot.data,'base64'));
     }
     await screenshot('ble_tiers_in_game');
-    await p.evaluate('Eredita.Board3D.setMode(false)');
-    const images=await p.evaluate("Array.from(document.querySelectorAll('.region.red[data-lane=\"0\"] .crop-ble .content-icon'),el=>getComputedStyle(el).backgroundImage)");
-    assert.deepEqual(images.map(src=>src.match(/crop-ble-(\w+)-v1/)[1]),['grand','moyen','petit']);
     const sprites=await p.evaluate(`(async()=>{
       const result=[];for(const variant of ['petit','moyen','grand']){
         const img=new Image();img.src='assets/generated/crop-ble-'+variant+'-v1.webp';await img.decode();
@@ -91,7 +88,6 @@ const {startStaticServer, startBrowser} = require('../scripts/export-menu-gif');
       }return result;
     })()`);
     assert.deepEqual(sprites,[[256,256,0],[256,256,0],[256,256,0]]);
-    await screenshot('ble_tiers_web_2d');
     const lifecycle=await p.evaluate(`(() => {
       const E=Eredita,s=wState;s.paused=false;s.preparationRemaining=3600;
       E.Crops.remove(s,'red',0,0);wRefresh();const remaining=wVariants();

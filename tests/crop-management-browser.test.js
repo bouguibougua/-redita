@@ -14,7 +14,7 @@ async function run(){
     await page.evaluate(`(()=>{
       const E=Eredita,s=window.cState=E.GameView.getState();s.paused=true;s.preparationRemaining=60;s.players.red.gold=2000;
       for(const p of Object.values(s.players))for(const v of p.villages){v.biome=v.lane===0?'plaine':'montagne';v.slots=E.Biomes.createSlots(v.biome);v.terrain={};v.burnUntil=0;v.curseUntil=0;}
-      E.UI.render(s);E.Board3D.setMode(true);E.Board3D.update(s,true);
+      E.UI.render(s);E.Board3D.update(s,true);
       document.querySelectorAll('dialog[open]').forEach(d=>d.close());
       window.cCrop=()=>cState.players.red.villages[cState.selectedVillage.lane].slots[0].content;
     })()`);
@@ -80,9 +80,7 @@ async function run(){
     await page.click('[data-slaughter-all="1"]');
     assert.equal(await page.evaluate('cState.players.red.villages[0].slots[1].content'),null);
     assert.equal(await page.evaluate('cState.players.red.villages[0].resources.viande'),meat+4);
-    await select(0,0);await page.click('#toggle-board-view');
-    assert.match(await page.evaluate("document.querySelector('.region.red .crop-ble').textContent"),/N2/);
-    assert.match(await page.evaluate("document.querySelector('.region.red .crop-ble [data-crop-yield]').textContent"),/2/);
+    await select(0,0);
     await page.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
     assert.equal(await page.evaluate('document.documentElement.scrollWidth<=window.innerWidth'),true);
     assert.deepEqual(page.errors,[]);assert.deepEqual(page.consoleErrors,[]);assert.deepEqual(page.badResponses.filter(url=>!/favicon/.test(url)),[]);

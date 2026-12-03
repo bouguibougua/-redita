@@ -15,7 +15,7 @@ async function run(){
   await p.evaluate(`(()=>{const E=Eredita,s=window.fState=E.GameView.getState();s.phase='running';s.paused=true;s.preparationRemaining=0;s.units=[];s.unitDeathEffects=[];
   for(const player of Object.values(s.players))for(const v of player.villages){v.biome='plaine';v.residents=v.lane===0?v.residents.slice(0,1):[];for(const r of v.residents)Object.assign(r,{profession:'agriculteur',mission:'agriculture',workPosition:20,workPhase:'toField',tool:null,armor:null,unitId:null,hp:50});}
   window.fResident=id=>s.players[id].villages[0].residents[0];s.selectedVillage={playerId:'red',lane:0};s.selectedResidentId=fResident('red').id;
-  E.UI.render(s);E.Board3D.update(s,true);E.Board3D.setMode(true);document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  E.UI.render(s);E.Board3D.update(s,true);document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   window.fFigures=()=>E.Board3D.getXRContext().world.children[1].children;window.fFind=id=>fFigures().find(f=>!f.userData.dying&&f.userData.visualSignature.startsWith(id+':'));
   window.fRed=fFind('red');window.fBlue=fFind('blue');window.fMesh=f=>{let m;f.traverse(p=>{if(!m&&p.isSkinnedMesh)m=p;});return m;};
   window.fPoint=(f,name)=>{const T=E.Board3D.getXRContext().THREE;f.updateMatrixWorld(true);return fMesh(f).skeleton.bones.find(b=>b.name===name).getWorldPosition(new T.Vector3()).toArray();};

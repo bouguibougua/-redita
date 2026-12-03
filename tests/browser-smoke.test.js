@@ -123,19 +123,9 @@ async function run() {
   assert.equal(await evaluate("testState.players.blue.gold"), 5000);
   await waitFor("Eredita.Board3D.ready || !!Eredita.Board3D.error");
   assert.equal(await evaluate("Eredita.Board3D.ready"), true, await evaluate("Eredita.Board3D.error"));
-  await waitFor("document.querySelector('#battlefield').classList.contains('three-mode') && !!document.querySelector('#battlefield-3d canvas')");
-  assert.equal(await evaluate("document.querySelector('#toggle-board-view').textContent"), "Vue 2D");
+  await waitFor("!!document.querySelector('#battlefield-3d canvas')");
+  assert.equal(await evaluate("document.querySelector('#toggle-board-view, #board-columns, #units-layer')"), null);
   assert.equal(await evaluate("document.querySelector('#battlefield-3d canvas').width > 0"), true);
-  await realClick("#toggle-board-view");
-  await waitFor("!document.querySelector('#battlefield').classList.contains('three-mode')");
-  const coastalArt = await evaluate(`(() => {
-    const red = getComputedStyle(document.querySelector('.region.littoral.red'), '::before');
-    const blue = getComputedStyle(document.querySelector('.region.littoral.blue'), '::before');
-    return { red: red.backgroundImage, blue: blue.backgroundImage, blueTransform: blue.transform };
-  })()`);
-  assert.ok(coastalArt.red.includes("terrain-littoral-rouge.png"));
-  assert.ok(coastalArt.blue.includes("terrain-littoral-bleu.png"));
-  assert.equal(coastalArt.blueTransform, "none");
   assert.equal(await evaluate("document.querySelectorAll('[data-village-select]').length"), 8);
   assert.equal(await evaluate("!!document.querySelector('#village-shop') && !document.querySelector('#event-log')"), true);
   assert.equal(await evaluate("document.querySelectorAll('[data-shop-store]').length"), 3);
@@ -145,15 +135,12 @@ async function run() {
   assert.equal(await evaluate("document.querySelectorAll('[data-map-hp], [data-map-population], [data-map-available]').length"), 24);
   assert.equal(await evaluate("document.querySelectorAll('[data-map-village][aria-current=true]').length"), 1);
   assert.equal(await evaluate("Boolean(document.querySelector('#battlefield').compareDocumentPosition(document.querySelector('#village-selector')) & Node.DOCUMENT_POSITION_FOLLOWING)"), true);
-  assert.equal(await evaluate("document.querySelectorAll('.board-columns button').length"), 0);
-  assert.equal(await evaluate("document.querySelectorAll('[data-terrain-building=village].tier-1').length"), 8);
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-terrain-building=village]')).backgroundImage.includes('buildings-tier-atlas.png')"), true);
   assert.equal(await evaluate("document.querySelectorAll('[data-select-slot]').length"), 4);
   assert.equal(await evaluate("document.querySelector('#village-inspector').textContent.includes('Élevages ·')"), false);
   await realClick('[data-select-slot="0"]');
   assert.equal(await evaluate("document.querySelectorAll('[data-place-crop]').length"), 2);
   await realClick('[data-place-crop]:not([disabled])');
-  await waitFor("document.querySelectorAll('.slot.occupied.crop').length === 1");
+  await waitFor("testState.players.red.villages.flatMap(v=>v.slots).filter(s=>s.content?.category==='crop').length === 1");
   const placedCrop = await evaluate(`(() => {
     const village = testState.players.red.villages[0];
     const index = village.slots.findIndex(slot => slot.content?.category === 'crop');
@@ -162,14 +149,13 @@ async function run() {
   await realClick(`[data-select-slot="${placedCrop.index}"]`);
   await realClick(`[data-place-crop]:not([data-place-crop="${placedCrop.type}"]):not([disabled])`);
   assert.notEqual(await evaluate(`testState.players.red.villages[0].slots[${placedCrop.index}].content.type`), placedCrop.type);
-  assert.equal(await evaluate("document.querySelectorAll('.slot.occupied.crop').length"), 1);
+  assert.equal(await evaluate("testState.players.red.villages.flatMap(v=>v.slots).filter(s=>s.content?.category==='crop').length"), 1);
   const livestockIndex = await evaluate("testState.players.red.villages[0].slots.findIndex(slot => !slot.content && ['free', 'animal'].includes(slot.type))");
   await realClick(`[data-select-slot="${livestockIndex}"]`);
   await realClick('[data-place-livestock="chevre"]');
-  await waitFor("document.querySelectorAll('.slot.occupied.livestock').length === 1");
+  await waitFor("testState.players.red.villages.flatMap(v=>v.slots).filter(s=>s.content?.category==='livestock').length === 1");
   assert.equal(await evaluate("testState.players.red.villages[0].buildings.length"), 0);
   await realClick('[data-build="bergerie"]');
-  assert.equal(await evaluate("document.querySelectorAll('.region.red [data-terrain-building=bergerie].tier-1').length"), 1);
   assert.equal(await evaluate("document.querySelector('[data-shop-store=bergerie] > summary b').textContent"), "T1");
   assert.equal(await evaluate("document.querySelector('[data-shop-store=bergerie] [data-shop-tier=\"1\"]').classList.contains('unlocked')"), true);
   assert.equal(await evaluate("document.querySelector('[data-shop-store=bergerie] [data-shop-tier=\"2\"]').classList.contains('locked')"), true);
@@ -185,7 +171,7 @@ async function run() {
   await realClick('[data-resident-mission="agriculture"]');
   assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-resident-mission=agriculture]')).borderTopColor"), "rgb(255, 227, 77)");
   assert.equal(await evaluate("document.querySelector('[data-resident-mission=agriculture]').getAttribute('aria-pressed')"), "true");
-  await waitFor("document.querySelectorAll('.unit.worker.red').length === 1");
+  await waitFor("testState.players.red.villages.flatMap(v=>v.residents).filter(r=>r.mission==='agriculture').length === 1");
   await realClick('[data-profession-all="agriculteur"]');
   assert.equal(await evaluate("testState.players.red.villages[0].residents.every(resident => resident.profession === 'agriculteur')"), true);
   assert.equal(await evaluate("document.querySelector('#residents-panel').classList.contains('lane-0')"), true);
@@ -197,7 +183,7 @@ async function run() {
   assert.equal(await evaluate("document.querySelectorAll('#residents-panel [data-sell], #village-inspector [data-select-resident]').length"), 0);
   await realClick('[data-select-resident][data-resident-state="disponible"]');
   await realClick('[data-resident-mission="elevage"]');
-  await waitFor("document.querySelectorAll('[data-worker-mission=elevage]').length === 1");
+  await waitFor("testState.players.red.villages.flatMap(v=>v.residents).filter(r=>r.mission==='elevage').length === 1");
   assert.equal(await evaluate(`document.querySelector('[data-select-slot="${livestockIndex}"] small').textContent.includes('×1')`), true);
   await evaluate(`(() => {
     const village = testState.players.red.villages[0];
@@ -220,37 +206,30 @@ async function run() {
   assert.equal(await evaluate("document.querySelectorAll('[data-resident-state=elevage]').length"), 1);
   await realClick('[data-select-resident][data-resident-state="disponible"]');
   await realClick('[data-resident-mission="attaque"]');
-  await waitFor("document.querySelectorAll('.unit.red:not(.worker)').length === 1");
+  await waitFor("testState.units.filter(u=>u.ownerId==='red'&&!u.autoDefense).length === 1");
 
   await realClick('[data-select-resident][data-resident-state="disponible"]');
   await realClick('[data-resident-mission="defense"]');
-  await waitFor("document.querySelectorAll('.unit.red:not(.worker)').length === 2");
+  await waitFor("testState.units.filter(u=>u.ownerId==='red'&&!u.autoDefense).length === 2");
   assert.equal(await evaluate("document.querySelectorAll('[data-resident-state=defense]').length"), 1);
   assert.equal(await evaluate("testState.units.every(unit => unit.role === 'habitant')"), true);
 
   await realClick('[data-select-resident][data-resident-state="disponible"]');
   await realClick('[data-profession="chasseur"]');
   await realClick('[data-resident-mission="chasse"]');
-  await waitFor("document.querySelectorAll('[data-worker-mission=chasse]').length === 1");
+  await waitFor("testState.players.red.villages.flatMap(v=>v.residents).filter(r=>r.mission==='chasse').length === 1");
   const hunterStart = await evaluate("testState.players.red.villages[0].residents.find(resident => resident.mission === 'chasse').workPosition");
   await delay(500);
   const hunterEnd = await evaluate("testState.players.red.villages[0].residents.find(resident => resident.mission === 'chasse').workPosition");
   assert.notEqual(hunterEnd, hunterStart);
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('[data-worker-mission=chasse] .unit-body')).animationName"), "hunter-step");
 
   await evaluate(`(() => {
     testState.players.red.villages[0].damageSmoke = 5;
     Eredita.UI.renderFrame(testState);
   })()`);
-  assert.equal(await evaluate("document.querySelector('.region.red .terrain-building-layer').classList.contains('under-attack')"), true);
   assert.equal(await evaluate("document.querySelector('[data-map-village][data-player=red][data-lane=\"0\"]').classList.contains('under-attack')"), true);
-  assert.equal(await evaluate("getComputedStyle(document.querySelector('.terrain-building-layer.under-attack .terrain-building'), '::before').animationName"), "structure-smoke");
-  await realClick('#toggle-board-view');
-  await waitFor("document.querySelector('#battlefield').classList.contains('three-mode')");
   assert.equal(await evaluate("[...document.querySelectorAll('[data-map-village]')].every(card => card.getBoundingClientRect().width > 0)"), true);
   await delay(250);
-  await realClick('#toggle-board-view');
-  await waitFor("!document.querySelector('#battlefield').classList.contains('three-mode')");
 
   // Fixture de banque : clics réels, conversion en or et améliorations T2/T3.
   await evaluate(`(() => {
@@ -265,18 +244,15 @@ async function run() {
   await realClick('[data-buy-resident]');
   assert.equal(await evaluate("testState.players.red.villages[0].population"), populationBeforePurchase + 1);
   assert.equal(await evaluate("testState.players.red.villages[0].resources.ble"), 940);
-  assert.ok((await evaluate("getComputedStyle(document.querySelector('.region.plaine, .region.montagne, .region.littoral'), '::before').backgroundImage")).includes("terrain-"));
   assert.ok((await evaluate("getComputedStyle(document.querySelector('.resident-avatar')).backgroundImage")).includes("characters-atlas"));
   await realClick('[data-upgrade="0"]');
   assert.equal(await evaluate("testState.players.red.villages[0].buildings[0].level"), 2);
   assert.equal(await evaluate("testState.players.red.villages[0].resources.ble"), 840);
   await realClick('[data-upgrade="0"]');
   assert.equal(await evaluate("testState.players.red.villages[0].buildings[0].level"), 3);
-  assert.equal(await evaluate("document.querySelectorAll('.region.red [data-terrain-building=bergerie].tier-3').length"), 1);
   assert.equal(await evaluate("!!document.querySelector('[data-upgrade=\"0\"]')"), false);
   await realClick('[data-upgrade="village"]');
   assert.equal(await evaluate("testState.players.red.villages[0].level"), 2);
-  assert.equal(await evaluate("document.querySelectorAll('.region.red [data-terrain-building=village].tier-2').length"), 1);
   assert.equal(await evaluate("document.querySelector('[data-upgrade=village]').disabled"), true);
   const coastalLane = await evaluate("testState.players.red.villages.find(village => village.biome === 'littoral').lane");
   await realClick(`[data-village-select][data-player="red"][data-lane="${coastalLane}"]`);
@@ -290,7 +266,6 @@ async function run() {
   assert.equal(await evaluate("testState.players.red.villages[" + coastalLane + "].maritime.barque"), 1);
   assert.equal(await evaluate("testState.players.red.gold"), shopGold - barqueCost);
   assert.equal(await evaluate("document.querySelector('[data-shop-count=barque]').textContent.includes('1/1')"), true);
-  assert.equal(await evaluate("document.querySelectorAll('.region.red.littoral [data-terrain-fleet=barque] .terrain-vessel').length"), 1);
 
   // Animaux et équipements : achats par vrais clics, silhouettes et refus sans coût.
   await evaluate(`(() => {
@@ -373,16 +348,13 @@ async function run() {
   await realClick('[data-order-animal="attaque"]:not([disabled])');
   assert.equal(await evaluate(`testState.players.red.villages[${coastalLane}].animals.find(animal => animal.type === 'sanglier').mission`), "attaque");
   assert.equal(await evaluate(`testState.players.red.villages[${coastalLane}].population`), populationBeforeAnimals);
-  assert.equal(await evaluate("document.querySelectorAll('#units-layer [data-visual-animal=chien]').length"), 2);
-  assert.equal(await evaluate("document.querySelectorAll('#units-layer [data-visual-animal=sanglier]').length"), 1);
-  await realClick('#toggle-board-view');
-  await waitFor("document.querySelector('#battlefield').classList.contains('three-mode')");
+  assert.equal(await evaluate("testState.players.red.villages.flatMap(v=>v.animals||[]).filter(a=>a.type==='chien').length"), 2);
+  assert.equal(await evaluate("testState.players.red.villages.flatMap(v=>v.animals||[]).filter(a=>a.type==='sanglier').length"), 1);
   await delay(250);
   if (process.env.EREDITA_SCREENSHOT) {
     const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
     fs.writeFileSync(process.env.EREDITA_SCREENSHOT, Buffer.from(shot.data, "base64"));
   }
-  await realClick('#toggle-board-view');
 
   // Les deux panneaux suivent la sélection sans déborder, même au bord du plateau.
   for (const width of [1440, 768, 320]) {
@@ -435,7 +407,6 @@ async function run() {
   assert.equal(await evaluate("document.querySelector('#residents-panel details').open"), true);
   assert.equal(await evaluate("document.querySelector('#residents-panel').hidden"), false);
   assert.equal(await evaluate("document.querySelector('[data-cancel-placement]')"), null);
-  assert.equal(await evaluate("document.querySelectorAll('.board-columns button').length"), 0);
 
   // Les destructions et malus doivent apparaître sans clic ni rendu complet.
   await evaluate(`(() => {
@@ -469,13 +440,12 @@ async function run() {
   })()`);
   await realClick('[data-select-slot="1"]');
   await waitFor("document.querySelector('[data-herd-harassment=\"1\"]').textContent.includes('28 %')");
-  assert.equal(await evaluate("document.querySelector('[data-slot-visual][data-player=blue][data-lane=\"0\"][data-slot-index=\"0\"]').classList.contains('occupied')"), false);
   assert.equal(await evaluate("document.querySelector('[data-herd-harassment=\"1\"]').textContent.includes('4 chien')"), true);
 
   assert.deepEqual(exceptions, []);
   assert.deepEqual(badResponses, []);
   socket.close();
-  console.log("Test navigateur valide : achats, âne associé, chiens en garde/défense, sanglier abattu/déployé, champs détruits, malus visible, plateau 2D/3D et tailles d’écran.");
+  console.log("Test navigateur valide : achats, âne associé, chiens en garde/défense, sanglier abattu/déployé, champs détruits, malus visible, plateau 3D et tailles d’écran.");
 }
 
 run()
