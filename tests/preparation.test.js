@@ -149,8 +149,16 @@ assert.equal(guest.state.preparationRemaining, remaining, "L'invité attend les 
 assert.equal(guest.state.elapsed, 0);
 assert.equal(guest.state.selectedVillage.playerId, "blue");
 
-const tutorial = createGame("tutorial"); tutorial.start();
-assert.equal(tutorial.state.preparationRemaining, 0, "Le tutoriel conserve sa préparation scénarisée");
+// Tutoriel (décision du 3 décembre 2026) : vraie préparation, tenue sans compte à rebours jusqu’à l’attaque ennemie scriptée.
+const tutorial = createGame("tutorial");
+tutorial.state.tutorial = { noTimer: true, holdPreparation: true };
+tutorial.start();
+const heldPreparation = tutorial.state.preparationRemaining;
+assert.equal(heldPreparation, tutorial.E.Config.preparation.duration, "Le tutoriel a une vraie phase de préparation");
+tutorial.advance(2);
+assert.equal(tutorial.state.preparationRemaining, heldPreparation, "Préparation tenue : aucun compte à rebours");
+assert.equal(tutorial.state.elapsed, 0, "Pas de temps de combat pendant la préparation tenue");
+tutorial.state.tutorial.holdPreparation = false; tutorial.state.preparationRemaining = 0;
 tutorial.advance(0.0625); assert.equal(tutorial.state.elapsed, 0.0625);
 console.log("Préparation de 45 s, tâches et métiers, groupes, pause, production, IA, transition précise, reprise, réseau et tutoriel validés.");
 

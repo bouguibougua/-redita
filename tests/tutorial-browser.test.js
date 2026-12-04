@@ -63,18 +63,39 @@ async function run() {
   await click('[data-menu-screen="play"]');
   await click('.play-lobby [data-menu-screen="tutorial"]');
   await waitFor("Eredita.Tutorial.dialogueActive");
+  // Tutoriel à deux camps (3 décembre 2026) : Plaine + Littoral de chaque côté, le narrateur dit la réplique.
+  assert.equal(await evaluate("Eredita.Tutorial.format"), "simplified");
+  assert.deepEqual(await evaluate("['red','blue'].map(id => Eredita.GameView.getState().players[id].villages.map(v => v.biome).join('+'))"), ["plaine+littoral", "plaine+littoral"]);
+  assert.equal(await evaluate("Eredita.Narrator.line?.id"), "tutorial:choixTerritoire");
+  assert.equal(await evaluate("Eredita.Narrator.line?.gesture"), "salue");
+  await waitFor("Eredita.Tutorial.narratorPortrait?.loaded && Eredita.Tutorial.narratorPortrait.drawn > 0", 30000);
   for (let count = 0; count < 3; count += 1) await dialogue(true);
   await waitFor("Eredita.Tutorial.stage === 'exchange'");
+  // Le terrain de départ (Plaine) ne s’échange pas : seul le Littoral devient Montagne.
+  await click('[data-biome-choice][data-player="red"][data-lane="0"]');
+  assert.deepEqual(await evaluate("Eredita.GameView.getState().players.red.setupSelection"), []);
   await click('[data-biome-choice][data-player="red"][data-lane="1"]');
-  await click('[data-biome-choice][data-player="red"][data-lane="2"]');
   await click('[data-setup-action="exchange"][data-player="red"]');
+  assert.equal(await evaluate("Eredita.GameView.getState().players.red.villages.map(v => v.biome).join('+')"), "plaine+montagne");
   await dialogue(false);
   await waitFor("Eredita.Tutorial.stage === 'launch'");
   await click("#start-game");
   await dialogue(false);
-  for (let count = 0; count < 4; count += 1) await dialogue(true);
+  // « Deux villages » désigne les villages des deux camps.
+  await waitFor("Eredita.Narrator.line?.id === 'tutorial:deuxVillages'", 30000);
+  assert.equal(await evaluate("['red','blue'].every(id => Eredita.GameView.getState().players[id].villages.every(v => Eredita.Tutorial.highlightVillage(v)))"), true);
+  for (const id of ["deuxVillages", "objectif", "attaqueHabitants", "preparation"]) {
+    await waitFor(`Eredita.Narrator.line?.id === 'tutorial:${id}'`);
+    await dialogue(true);
+  }
   await dialogue(false);
   await waitFor("Eredita.Tutorial.stage === 'fields'");
+  // Vraie phase de préparation, sans compte à rebours : elle ne s’écoule pas et l’horloge n’affiche aucun chiffre.
+  const preparation = await evaluate("(() => { const s = Eredita.GameView.getState(); return { remaining: s.preparationRemaining, held: s.tutorial.holdPreparation, clock: document.querySelector('#game-clock')?.textContent } })()");
+  assert.equal(preparation.held, true);
+  assert.equal(preparation.remaining, await evaluate("Eredita.Config.preparation.duration"));
+  assert.match(preparation.clock, /∞/);
+  assert.match(await evaluate("document.querySelector('.board-clock')?.textContent"), /Préparation/);
   await waitFor("Eredita.Board3D.ready && Eredita.Tutorial.placingFields");
   assert.equal(await evaluate("document.querySelector('#board-columns, #units-layer')"), null);
   for (let index = 0; index < 4; index += 1) await clickField(index);
@@ -85,15 +106,22 @@ async function run() {
   await waitFor("Eredita.Tutorial.stage === 'harvest'");
   await click('#residents-panel [data-select-resident][data-resident-state="disponible"]');
   await click('#residents-panel [data-resident-mission="agriculture"]');
-  await waitFor("Eredita.Tutorial.dialogueActive");
+  // La boutique est présentée 2 s après l’ordre de récolte, puis les bâtiments et la Bergerie.
+  assert.equal(await evaluate("Eredita.Tutorial.stage"), "shopDelay");
+  await waitFor("Eredita.Narrator.line?.id === 'tutorial:boutique'", 8000);
+  await dialogue(true);
+  await waitFor("Eredita.Narrator.line?.id === 'tutorial:batiments'");
   await dialogue(true);
   await dialogue(false);
   await waitFor("Eredita.Tutorial.stage === 'buildBergerie'");
+  assert.equal(await evaluate("Eredita.GameView.getState().preparationRemaining > 0"), true);
   await click('#owned-buildings [data-build="bergerie"]');
   // Le métier Agriculteur vient avec la tâche (plus d’étape « métier ») ; l’attaque ennemie suit 5 s plus tard.
   await dialogue(false);
   assert.equal(await evaluate("Eredita.GameView.getState().players.red.villages[0].residents.some(r => r.mission === 'agriculture' && r.profession === 'agriculteur')"), true);
   await waitFor("Eredita.Tutorial.stage === 'alert' && Eredita.Tutorial.dialogueActive", 20000);
+  // L’attaque ennemie termine la préparation.
+  assert.deepEqual(await evaluate("(() => { const s = Eredita.GameView.getState(); return [s.preparationRemaining, s.tutorial.holdPreparation]; })()"), [0, false]);
   await dialogue(true);
   await dialogue(false);
   await waitFor("Eredita.Tutorial.stage === 'defend'");
@@ -109,10 +137,60 @@ async function run() {
   await waitFor("Eredita.Tutorial.dialogueActive");
   await dialogue(false);
   await waitFor("Eredita.Tutorial.stage === 'generalAttack'", 20000);
+  // Le cristal des légendes reste caché jusqu’à la réplique du narrateur.
+  assert.equal(await evaluate("document.querySelector('.mythology-match-widget')"), null);
   await click('#residents-panel [data-assign-all="attaque"]');
+  await waitFor("Eredita.Narrator.line?.id === 'tutorial:legendes'");
+  assert.equal(await evaluate("Eredita.Narrator.line.gesture"), "presente");
+  await dialogue(true);
+  await waitFor("Eredita.Tutorial.stage === 'legendChoice' && Boolean(Eredita.MythologySession.pendingOffer())");
+  assert.deepEqual(await evaluate("Eredita.MythologySession.pendingOffer().legendIds"), ["u-magu", "i-signadori"]);
+  // Le cristal reste cliquable pendant l’étape guidée.
+  await waitFor("document.querySelector('.mythology-match-widget .mythology-crystal-stage')");
+  assert.notEqual(await evaluate("getComputedStyle(document.querySelector('.mythology-match-widget .mythology-crystal-stage')).pointerEvents"), "none");
+  assert.equal(await evaluate("getComputedStyle(document.querySelector('.mythology-match-close')).pointerEvents"), "auto");
+  // Casque : la fenêtre « Légendes » et la carte A Signadora sont désignées, pas U Magu.
+  assert.deepEqual(await evaluate("[{ type: 'open', name: 'legends' }, { type: 'legend-select', legendId: 'i-signadori' }, { type: 'legend-select', legendId: 'u-magu' }].map(Eredita.Tutorial.xrHint)"), [true, true, false]);
+  // U Magu est refusée : le narrateur conseille A Signadora.
+  assert.equal(await evaluate("Eredita.MythologySession.chooseLegend('u-magu')"), false);
+  await waitFor("Eredita.Narrator.line?.id === 'tutorial:conseilSignadora'");
+  await dialogue(false);
+  await waitFor("!Eredita.Tutorial.dialogueActive");
+  assert.equal(await evaluate("Eredita.MythologySession.chooseLegend('i-signadori')"), true);
+  assert.equal(await evaluate("Eredita.Tutorial.stage"), "destroyVillage");
+  assert.deepEqual(await evaluate("Eredita.MythologySession.usable().map(item => item.legendId)"), ["i-signadori"]);
   await waitFor("Eredita.Tutorial.stage === 'firstVillageDialogue'", 45000);
   await dialogue(true);
   await waitFor("Eredita.Tutorial.freePlay");
+  // Jeu libre : choisir la Montagne déclenche la dernière précision sur les terrains particuliers.
+  await evaluate("Eredita.GameView.selectVillage('red', 1)");
+  await waitFor("Eredita.Tutorial.dialogueActive && Eredita.Narrator.line?.id === 'tutorial:dernierePrecision'");
+  await dialogue(false);
+  await waitFor("Eredita.Narrator.line?.id === 'tutorial:montagne'");
+  assert.equal(await evaluate("Eredita.Tutorial.highlightVillage(Eredita.GameView.getState().players.red.villages[1])"), true);
+  await dialogue(true);
+  await waitFor("Eredita.Narrator.line?.id === 'tutorial:littoral'");
+  assert.equal(await evaluate("Eredita.Tutorial.highlightVillage(Eredita.GameView.getState().players.blue.villages[1])"), true);
+  await dialogue(false);
+  await waitFor("!Eredita.Tutorial.dialogueActive && !Eredita.GameView.getState().paused");
+  // A Strega : à la moitié des PV du 2e village adverse, la Montagne du joueur est maudite et le jeu ralentit,
+  // puis s’arrête (délai raccourci pour le test) tant qu’A Signadora n’est pas utilisée.
+  await evaluate("(() => { Eredita.Config.tutorial.curseFreezeDelay = 0.5; const v = Eredita.GameView.getState().players.blue.villages[1]; v.hp = Math.floor(v.maxHp * 0.45); })()");
+  await waitFor("Eredita.Tutorial.stage === 'curse' && Eredita.Narrator.line?.id === 'tutorial:malediction'");
+  assert.equal(await evaluate("(() => { const s = Eredita.GameView.getState(); return s.players.red.villages[1].curseUntil > s.elapsed; })()"), true);
+  assert.equal(await evaluate("Eredita.Tutorial.timeScale"), await evaluate("Eredita.Config.tutorial.curseTimeScale"));
+  await dialogue(false);
+  await waitFor("Eredita.Tutorial.timeScale === 0", 20000);
+  const frozenAt = await evaluate("Eredita.GameView.getState().elapsed");
+  await delay(400);
+  assert.equal(await evaluate("Eredita.GameView.getState().elapsed"), frozenAt);
+  await waitFor(`document.querySelector('#mythology-stock [data-legend-id="i-signadori"]')?.classList.contains('tutorial-highlight')`);
+  assert.equal(await evaluate("Eredita.Tutorial.xrHint({ type: 'legend-use', legendId: 'i-signadori' })"), true);
+  await click('#mythology-stock [data-legend-id="i-signadori"]');
+  assert.equal(await evaluate("Eredita.MythologySession.getTargeting()?.legendId"), "i-signadori");
+  assert.equal(await evaluate("Eredita.MythologySession.targetRegion('red', 0)"), true);
+  await waitFor("Eredita.Tutorial.stage === 'freePlay' && Eredita.Tutorial.timeScale === 1");
+  assert.equal(await evaluate("Eredita.GameView.getState().players.red.villages[1].curseUntil"), 0);
   await send("Page.navigate", { url });
   await waitFor("document.readyState === 'complete'");
   await click('[data-menu-screen="play"]');

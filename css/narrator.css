@@ -1,0 +1,46 @@
+/* Narrateur (ajout du concepteur, 3 décembre 2026, js/narrator.js et js/narrator-model.js) :
+   portrait 3D animé dans le bandeau du tutoriel et encart du conteur dans le livre ouvert de la bibliothèque LÉGENDES.
+   Texte ≥ 12 px ; le portrait se fige si le mouvement est réduit. */
+.narrator-portrait-canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* ---------- Bandeau du tutoriel : le conteur remplace le portrait temporaire ---------- */
+.tutorial-narrator { position: relative; overflow: hidden; }
+.tutorial-narrator .narrator-portrait-canvas { position: absolute; inset: 4px 6px 34px; width: calc(100% - 12px); height: calc(100% - 38px); }
+.tutorial-narrator.has-narrator-portrait::before { opacity: 0; }
+.tutorial-narrator.has-narrator-portrait span { position: relative; z-index: 1; color: var(--gold); letter-spacing: .1em; }
+.tutorial-narrator.narrator-portrait-error::before { opacity: 1; }
+
+/* ---------- Livre ouvert : le conteur, en haut à gauche ---------- */
+.legend-narrator {
+  position: absolute; top: 14px; left: 18px; z-index: 3; display: grid; grid-template-columns: 68px minmax(0, 1fr) auto;
+  align-items: center; gap: 4px 12px; width: min(470px, calc(100% - 120px)); padding: 6px 10px 6px 6px;
+  border: 1px solid #b5965c66; border-radius: 40px 14px 14px 40px; color: #e9d6ad;
+  background: linear-gradient(90deg, #1d130bf0, #120c07e6); box-shadow: 0 8px 24px #000a;
+}
+.legend-narrator[hidden] { display: none; }
+.legend-narrator-portrait {
+  position: relative; display: block; width: 68px; height: 68px; overflow: hidden; border-radius: 50%;
+  border: 2px solid #e9c97f; background: radial-gradient(circle at 50% 70%, #6b1f1f88, #1a100a 70%);
+}
+.legend-narrator-portrait:not(.has-narrator-portrait)::before, .legend-narrator-portrait.narrator-portrait-error::before {
+  content: "✦"; position: absolute; inset: 0; display: grid; place-items: center; color: #e9c97f; font: 26px/1 Georgia, serif;
+}
+.legend-narrator-text { margin: 0; font: italic 400 max(13px, var(--ui-min-font, 12px))/1.35 Georgia, serif; }
+.legend-narrator-toggle {
+  min-height: 36px; padding: 6px 14px; border: 1px solid #e9c97f; border-radius: 999px; color: #f6e2ae; background: #2a1a0dcc;
+  font: 700 max(12px, var(--ui-min-font, 12px))/1 system-ui, sans-serif; letter-spacing: .04em; cursor: pointer;
+}
+.legend-narrator-toggle:hover, .legend-narrator-toggle:focus-visible { background: #3a2614; outline: 2px solid #e9c97f88; outline-offset: 2px; }
+.legend-narrator-toggle:disabled { opacity: .55; cursor: default; }
+/* Pendant le récit : un liseré doré respire autour du portrait. */
+.legend-narrator[data-speaking="true"] .legend-narrator-portrait { animation: narrator-speaking 1.6s ease-in-out infinite alternate; }
+@keyframes narrator-speaking { from { box-shadow: 0 0 0 0 #e9c97f00; } to { box-shadow: 0 0 14px 2px #e9c97f88; } }
+
+@media (max-width: 760px), (max-height: 560px) {
+  .legend-narrator { position: fixed; top: 10px; left: 10px; width: auto; right: 70px; grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .legend-narrator-portrait { width: 48px; height: 48px; }
+  .legend-narrator-toggle { padding: 6px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .legend-narrator[data-speaking="true"] .legend-narrator-portrait { animation: none; box-shadow: 0 0 10px 2px #e9c97f66; }
+}

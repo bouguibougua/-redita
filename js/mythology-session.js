@@ -8,6 +8,9 @@
   let activeTargetId = null, targetInFlight = null, hoveredRegion = null, targetGuide = null, targetMessage = '';
   const announcedSelections = new Set();
   const online = () => ['host', 'guest'].includes(E.Network.mode);
+  // Autorité locale : solo, local et tutoriel (offres imposées par le narrateur, js/tutorial.js).
+  const localModes = ['solo', 'local', 'tutorial'];
+  const tutorial = () => E.Network.mode === 'tutorial';
   function disposeWidget() {
     const clock = document.querySelector('.board-clock');
     if (clock && widget?.contains(clock)) document.querySelector('#battlefield').prepend(clock);
@@ -28,13 +31,21 @@
     state.reinforcementEpoch = E.MythologyMatch.newEpoch();
     if (!online()) {
       localAuthority = E.MythologyMatch.createAuthority({
-        unlimitedDraws: E.Network.mode === 'solo' && E.Network.unlimitedLegendDraws
+        unlimitedDraws: E.Network.mode === 'solo' && E.Network.unlimitedLegendDraws, scripted: tutorial()
       });
       localAuthority.sync(state);
     }
     render(state);
   }
-  function update(state) { if (['solo', 'local'].includes(E.Network.mode)) localAuthority?.sync(state); }
+  function update(state) { if (localModes.includes(E.Network.mode)) localAuthority?.sync(state); }
+  // Tutoriel : le narrateur impose la paire proposée (ex. U Magu ou A Signadora).
+  function offerTutorial(state, legendIds) {
+    if (!tutorial() || !localAuthority) return null;
+    localAuthority.sync(state);
+    const offer = localAuthority.offer(player(state), legendIds);
+    render(state);
+    return offer;
+  }
   function canOffer(state, playerId) {
     if (!online()) return localAuthority?.canOffer(playerId);
     return privateView?.epoch === state.reinforcementEpoch ? privateView.serponchjuDrawAvailable?.[playerId] : undefined;
@@ -68,21 +79,31 @@
   }
   function select(state, detail) {
     const current = view(state), pending = current?.pending;
-    if (submitted) return;
-    if (state.phase !== 'running' || state.paused || !pending || pending.id !== offerId || !pending.legendIds.includes(detail.legendId)) {
-      component?.resolveSelection({ accepted: false }); return;
+    if (submitted) return false;
+    if (state.phase !== 'running' || state.paused || !pending || pending.id !== offerId || !pending.legendIds.includes(detail.legendId) ||
+      E.Tutorial?.allowLegend?.(detail.legendId) === false) {
+      component?.resolveSelection({ accepted: false }); return false;
     }
     submitted = true;
     if (online()) {
       if (!E.Network.selectReinforcement(current.epoch, pending.id, detail.legendId)) {
-        submitted = false; component?.resolveSelection({ accepted: false });
+        submitted = false; component?.resolveSelection({ accepted: false }); return false;
       }
-      return;
+      return true;
     }
     const result = localAuthority.select(player(state), { epoch: current.epoch, offerId: pending.id, legendId: detail.legendId });
     component?.resolveSelection(result); submitted = resolved = result.accepted;
     render(state);
+    if (result.accepted && tutorial()) E.Tutorial?.afterLegendSelected?.(detail.legendId);
+    return result.accepted;
   }
+  // Casque : choix d’une carte de la proposition en tête de file, sans passer par le cristal du PC.
+  function chooseLegend(legendId) {
+    if (!stateRef) return false;
+    render(stateRef);
+    return select(stateRef, { legendId });
+  }
+  const notice = text => { if (activationNotice) activationNotice.textContent = text; };
   function receive(packet) {
     if (!packet?.view || packet.view.playerId !== E.Network.playerId) return;
     if (privateView?.epoch === packet.view.epoch && packet.view.revision < privateView.revision) return;
@@ -117,14 +138,15 @@
     if (!current || stateRef.phase !== 'running' || stateRef.paused) return false;
     if (online()) return E.Network.activateReinforcement(current.epoch, ownedOfferId, target);
     const request = localAuthority.requestActivation(current.playerId, { epoch: current.epoch, offerId: ownedOfferId, target });
-    if (!request.accepted) { activationNotice.textContent = E.MythologyUI.activationMessage(request.reason); return false; }
+    if (!request.accepted) { notice(E.MythologyUI.activationMessage(request.reason)); return false; }
     const result = E.MythologyEffects.activate(stateRef, request.execution);
     localAuthority.finishActivation(request.execution.activationId, result.accepted, result.reason);
-    activationNotice.textContent = result.accepted
+    notice(result.accepted
       ? request.execution.legendId === 'u-fullettu' && target.step + 1 < E.MythologyEffects.fullettuCount(stateRef, current.playerId)
         ? '' : 'Renfort utilisé.'
-      : E.MythologyUI.activationMessage(result.reason);
+      : E.MythologyUI.activationMessage(result.reason));
     render(stateRef); E.UI.render(stateRef);
+    if (result.accepted && tutorial()) E.Tutorial?.afterLegend?.(request.execution.legendId);
     return result.accepted;
   }
   function getTargeting() {
@@ -264,7 +286,9 @@
     stateRef = state;
     E.Audio?.syncLegendInvocations?.(state);
     update(state); // Même horloge de partie ; aucun minuteur de proposition supplémentaire.
-    if (!['solo', 'local', 'host', 'guest'].includes(E.Network.mode) || state.phase !== 'running') { disposeWidget(); return; }
+    // Tutoriel : le cristal n’apparaît qu’à la réplique du narrateur sur les légendes.
+    if (![...localModes, 'host', 'guest'].includes(E.Network.mode) || state.phase !== 'running' ||
+      (tutorial() && !E.Tutorial?.legendsUnlocked)) { disposeWidget(); return; }
     const current = view(state);
     if (!widget || ownerId !== player(state)) makeWidget(state, current);
     const active = current?.selections.find(item => item.offerId === activeTargetId);
@@ -293,7 +317,7 @@
     } else if (!state.paused && pausedByMatch) { pausedByMatch = false; component.crystal.resume(); }
     const remaining = Math.max(0, Math.ceil((current?.nextAt || 0) - state.elapsed));
     const text = available ? count > 1 ? `${count} propositions en attente` : 'Renfort disponible' :
-      current ? `Cristal inactif · prochain renfort dans ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}` : 'Cristal inactif';
+      current && !tutorial() ? `Cristal inactif · prochain renfort dans ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}` : 'Cristal inactif';
     if (text !== lastCaption) { caption.textContent = text; lastCaption = text; }
     announceSelections(current);
     const stock = current?.selections || [];
@@ -313,7 +337,11 @@
   }
   document.addEventListener('keydown', event => { if (event.key === 'Escape' && getTargeting()) { event.preventDefault(); cancelTargeting(); } });
   battlefield.addEventListener('contextmenu', event => { if (getTargeting()) { event.preventDefault(); cancelTargeting(); } });
+  // Casque (js/xr-ui.js) : proposition en tête de file et légendes utilisables du joueur.
+  function pendingOffer() { return stateRef ? view(stateRef)?.pending || null : null; }
+  function usable() { return getObtainedLegends().filter(item => item.status === 'awaiting-activation' && !item.developmentOnly); }
   E.MythologySession = { start, update, render, receive, reset, canOffer, getObtainedLegends, getPublicSummary, activate, arm, cancelTargeting, getTargeting, canTargetRegion, targetRegion, hoverRegion,
+    offerTutorial, chooseLegend, pendingOffer, usable,
     get diagnostics() { return { privateView: stateRef ? view(stateRef) : null, offerId, ownerId, submitted, resolved,
       targeting: getTargeting(), crystal: component?.crystal.diagnostics || null }; } };
 }());

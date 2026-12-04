@@ -40,7 +40,8 @@
         // Une fenêtre déplacée peut avoir n'importe quel z : seule la sémantique
         // identifie une modale, jamais sa position dans l'espace.
         const modal = dashboard?.group.visible && dashboard.modalActive;
-        if (dashboard?.group.visible) objects.push(...(modal ? dashboard.targets.filter((item) => item.userData.xrTarget?.panelId === "modal") : dashboard.targets));
+        // La bulle du narrateur reste visable par-dessus une modale : « Continuer » du tutoriel pendant la préparation.
+        if (dashboard?.group.visible) objects.push(...(modal ? dashboard.targets.filter((item) => ["modal", "narrator"].includes(item.userData.xrTarget?.panelId)) : dashboard.targets));
         const interfaceHit = raycaster.intersectObjects(objects, false)[0];
         const villageHit = allowVillages && !modal && world.parent.visible ? raycaster.intersectObjects(targets, false)[0] || null : null;
         // Une fenêtre derrière la table ne doit pas intercepter le village visible devant elle.

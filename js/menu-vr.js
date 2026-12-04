@@ -81,6 +81,10 @@
       };
       runtime = active;
       active.ground = E.XREnvironment?.create({ ...context, session, panorama: false, altarPreview: true });
+      // Narrateur (3 décembre 2026) : debout à gauche du panneau ; il raconte les légendes ouvertes dans la bibliothèque.
+      active.narrator = E.Config.narrator?.xr?.enabled === false ? null : E.NarratorModel?.create(THREE) || null;
+      if (active.narrator) { active.narrator.object.visible = false; scene.add(active.narrator.object); }
+      active.bubble = createBubble(active);
       session.addEventListener("end", () => cleanup(active), { once: true });
       active.visibilityChanged = () => {
         clearTracking(active);
@@ -316,6 +320,7 @@
     group.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-forward.x, -forward.z));
     group.visible = true;
     active.positioned = true;
+    active.narratorSnap = true;
     group.updateMatrixWorld(true);
   }
 
@@ -340,7 +345,66 @@
   function hitFor(active, record) {
     if (!record.tracked || !active.positioned) return null;
     active.raycaster.set(record.origin, record.direction);
-    return active.raycaster.intersectObjects(active.targets, false)[0] || null;
+    const targets = active.bubble?.visible ? [...active.targets, active.bubble] : active.targets;
+    return active.raycaster.intersectObjects(targets, false)[0] || null;
+  }
+
+  // Bulle du narrateur : sous-titres du récit d’une légende, au-dessus de sa tête ; la viser et valider le fait taire.
+  function createBubble(active) {
+    const { THREE } = active;
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024; canvas.height = 440;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace; texture.generateMipmaps = false; texture.minFilter = THREE.LinearFilter;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.43), new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false }));
+    mesh.name = "menu-vr-narrator-bubble"; mesh.visible = false;
+    mesh.userData.menuVR = { canvas, texture, hovered: false, key: "", text: "", action: () => { E.Narrator?.stop("legend"); E.Audio?.confirmInterface?.(); } };
+    active.scene.add(mesh);
+    return mesh;
+  }
+  function paintBubble(mesh, line) {
+    const data = mesh.userData.menuVR, text = E.Narrator.excerpt();
+    const key = JSON.stringify([line.sequence, text, data.hovered]);
+    if (key === data.key) return;
+    data.key = key; data.text = text;
+    const { canvas, texture } = data, ctx = canvas.getContext("2d"), D = E.XRDesign;
+    const colors = D?.theme?.() || { surface: "#1b1712", gold: "#d8b774", goldBright: "#ffe4aa", ink: "#f3e5cd", muted: "#b5a68c", selected: "#4a3822" };
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.globalAlpha = 0.92; ctx.fillStyle = data.hovered ? colors.selected : colors.surface;
+    ctx.beginPath(); ctx.roundRect(4, 4, canvas.width - 8, canvas.height - 8, 36); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.strokeStyle = data.hovered ? colors.goldBright : colors.gold; ctx.lineWidth = 4; ctx.stroke();
+    const write = (value, y, size, color, weight, lines) => D ? D.text(ctx, value, 44, y, canvas.width - 88, size, color, weight, lines)
+      : (ctx.font = `${weight} ${size}px Georgia, serif`, ctx.fillStyle = color, ctx.textBaseline = "top", ctx.fillText(value, 44, y, canvas.width - 88), size * 1.25);
+    write(`Le narrateur · ${line.title}`, 28, 40, colors.gold, 700, 1);
+    write(text, 92, 38, colors.ink, 500, 6);
+    write("Visez la bulle et validez pour faire taire le narrateur.", canvas.height - 64, 30, data.hovered ? colors.goldBright : colors.muted, 600, 1);
+    texture.needsUpdate = true;
+  }
+  // Le narrateur se tient au sol, à gauche du panneau vu du joueur, et se tourne vers lui ; son bras gauche montre le panneau.
+  function placeNarrator(active, delta) {
+    const { narrator, bubble, THREE } = active;
+    const cfg = E.Config.narrator?.xr;
+    if (!cfg || !active.viewer) return;
+    const shown = active.positioned && active.group.visible;
+    const ground = active.ground?.diagnostics;
+    const floor = ground?.visible ? ground.floorY : active.viewer.position.y - E.Config.xr.environment.fallbackEyeHeight;
+    const spot = active.group.localToWorld(new THREE.Vector3(-(E.Config.menu.vrPanelWidth / 2 + cfg.menuSide), 0, cfg.menuDepth));
+    spot.y = floor;
+    const viewer = new THREE.Vector3(active.viewer.position.x, active.viewer.position.y, active.viewer.position.z);
+    if (narrator) {
+      narrator.object.visible = shown && narrator.loaded;
+      narrator.object.position.copy(spot);
+      narrator.face(viewer, active.narratorSnap ? Infinity : delta);
+      narrator.update(delta);
+    }
+    active.narratorSnap = false;
+    const line = E.Narrator?.line;
+    if (!bubble) return;
+    bubble.visible = shown && line?.kind === "legend";
+    if (!bubble.visible) return;
+    bubble.position.copy(spot); bubble.position.y = Math.min(floor + E.Config.narrator.model.height + cfg.menuBubbleRise, viewer.y + cfg.menuBubbleEyeLimit);
+    bubble.lookAt(viewer);
+    paintBubble(bubble, line);
   }
 
   function select(record) {
@@ -367,6 +431,8 @@
   function clearTracking(active) {
     active.ground?.update(null, false);
     active.group.visible = false;
+    if (active.narrator) active.narrator.object.visible = false;
+    if (active.bubble) active.bubble.visible = false;
     active.controllers.forEach((record) => { record.tracked = false; record.hit = null; record.buttons = {}; record.ray.visible = false; });
     setHovered(active, new Set());
   }
@@ -377,6 +443,8 @@
     if (active.session.visibilityState !== "visible") { clearTracking(active); return; }
     const viewerPose = frame.getViewerPose(active.space);
     if (!viewerPose) { clearTracking(active); return; }
+    const delta = active.lastFrame === undefined ? 0 : Math.min(0.05, Math.max(0, (timestamp - active.lastFrame) / 1000));
+    active.lastFrame = timestamp;
     active.viewer = viewerPose.transform;
     active.ground?.update(active.viewer, true, 0, frame);
     if (!active.positioned) positionPanel(active);
@@ -387,6 +455,7 @@
       if (runtime !== active) return;
     }
     active.group.updateMatrixWorld(true);
+    placeNarrator(active, delta);
     const hovered = new Set();
     for (const record of active.controllers) {
       const pose = record.source && frame.getPose(record.source.targetRaySpace, active.space);
@@ -424,6 +493,10 @@
       }
     }
     setHovered(active, hovered);
+    if (active.bubble?.visible && active.bubble.userData.menuVR.hovered !== hovered.has(active.bubble)) {
+      active.bubble.userData.menuVR.hovered = hovered.has(active.bubble);
+      paintBubble(active.bubble, E.Narrator.line);
+    }
   }
 
   async function end(afterEnd = null) {
@@ -459,6 +532,8 @@
     clearPanel(active);
     active.scene.remove(active.group);
     active.ground?.dispose();
+    active.narrator?.dispose();
+    if (active.bubble) { active.scene.remove(active.bubble); active.bubble.geometry.dispose(); active.bubble.material.dispose(); active.bubble.userData.menuVR.texture.dispose(); }
     active.camera.position.copy(active.saved.position);
     active.camera.quaternion.copy(active.saved.quaternion);
     active.camera.near = active.saved.near;
@@ -480,6 +555,8 @@
       return runtime ? {
         active: true, mode: "immersive-vr", positioned: runtime.positioned,
         scope: runtime.scope, page: runtime.page + 1, pages: runtime.pageCount,
+        narrator: runtime.narrator ? { loaded: runtime.narrator.loaded, visible: runtime.narrator.object.visible, clip: runtime.narrator.clip, position: runtime.narrator.object.position.toArray() } : null,
+        bubble: runtime.bubble ? { visible: runtime.bubble.visible, text: runtime.bubble.userData.menuVR.text } : null,
         targets: runtime.targets.length, controllers: runtime.controllers.map((record) => ({ hand: record.source?.handedness, tracked: record.tracked }))
       } : { active: false, supported, starting };
     }

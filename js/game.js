@@ -52,14 +52,18 @@
       if (state.phase !== "setup" || !state.players.red.setupConfirmed || !state.players.blue.setupConfirmed) return false;
       state.phase = "running";
       state.elapsed = 0;
-      state.preparationRemaining = E.Network.mode === "tutorial" ? 0 : E.Config.preparation.duration;
+      // Tutoriel (3 décembre 2026) : vraie préparation, tenue sans compte à rebours jusqu’à l’attaque ennemie scriptée
+      // (state.tutorial.holdPreparation, levée par js/tutorial.js). Les légendes y sont actives, proposées par le narrateur.
+      state.preparationRemaining = E.Config.preparation.duration;
+      state.preparationElapsed = 0;
       E.CompetenceMatch?.start(state, E.Network.mode);
       E.LegendLevels?.start(state, E.Network.mode);
-      if (E.Network.mode !== "tutorial") E.MythologyEffects?.init(state);
-      if (E.Network.mode !== 'tutorial') E.MythologySession?.start(state);
+      E.MythologyEffects?.init(state);
+      E.MythologySession?.start(state);
       previousTimestamp = performance.now();
       E.Audio?.play("game");
-      if (state.preparationRemaining > 0) addLog(`Vous avez ${state.preparationRemaining} secondes pour préparer vos villages et attribuer les tâches.`);
+      if (state.tutorial?.holdPreparation) addLog("Phase de préparation : organisez vos villages, aucun combat pour l’instant.");
+      else if (state.preparationRemaining > 0) addLog(`Vous avez ${state.preparationRemaining} secondes pour préparer vos villages et attribuer les tâches.`);
       else addLog("La partie commence. Tous les villages sont debout.");
       beginMatchLoading();
       E.UI.render(state);
@@ -420,8 +424,9 @@
     return { bergerie: "une Bergerie", artisanat: "un Artisanat", boucherie: "une Boucherie" }[type] || "un bâtiment";
   }
 
-  // Les attributions groupées avancent aussi pendant la préparation, contrairement au temps de combat.
-  const commandTime = () => state.elapsed + E.Config.preparation.duration - (state.preparationRemaining || 0);
+  // Les attributions groupées avancent aussi pendant la préparation, contrairement au temps de combat
+  // (preparationElapsed : temps réellement passé en préparation, y compris la préparation tenue du tutoriel).
+  const commandTime = () => state.elapsed + (state.preparationElapsed || 0);
   function queueBulkTasks(playerId, lane, residentIds, mission, choice) {
     residentIds.forEach((residentId, index) => pendingBulkTasks.push({ playerId, lane, residentId, mission, choice, due: commandTime() + index * E.Config.bulkTaskInterval }));
     processBulkTasks();
@@ -446,13 +451,17 @@
   function update(delta) {
     if (!Number.isFinite(delta) || delta <= 0) return;
     if (state.preparationRemaining > 0) {
-      const preparationDelta = Math.min(delta, state.preparationRemaining);
-      state.preparationRemaining = Math.max(0, state.preparationRemaining - preparationDelta);
+      const held = Boolean(state.tutorial?.holdPreparation);
+      const preparationDelta = held ? delta : Math.min(delta, state.preparationRemaining);
+      if (!held) state.preparationRemaining = Math.max(0, state.preparationRemaining - preparationDelta);
+      state.preparationElapsed = (state.preparationElapsed || 0) + preparationDelta;
       E.MythologyEffects?.updateBurns(state);
       processBulkTasks();
       if (E.Config.preparation.productionDuringPreparation) E.Economy.updateProduction(state, preparationDelta);
       // L’IA organise également ses villages ; toutes les unités restent immobiles.
       if (E.Network.mode === "solo" && E.AI.update(state, preparationDelta)) E.UI.render(state);
+      // Préparation tenue : seul le narrateur la termine (attaque ennemie), à la frame suivante au plus tôt.
+      if (held) { E.Tutorial?.update(state, preparationDelta); return; }
       delta -= preparationDelta;
       if (state.preparationRemaining === 0) {
         addLog("La préparation est terminée. Le combat commence !");
@@ -538,10 +547,11 @@
       return (...args) => {
         if (E.Network.mode === "local" || E.Network.mode === "pending") return executeCommand(target,method,args);
         if (E.Network.mode === "tutorial") {
-          if (!E.Tutorial?.allow(method, args, state)) return;
+          // Refus explicite (false) : le casque distingue une commande refusée par le tutoriel d’une commande acceptée.
+          if (!E.Tutorial?.allow(method, args, state)) return false;
           if (E.Tutorial?.freePlay) {
-            if (method === "chooseRedirect" && !String(args[0] || "").startsWith("red-")) return;
-            if (!localViewMethods.has(method) && method !== "chooseRedirect" && state.selectedVillage?.playerId !== "red") return;
+            if (method === "chooseRedirect" && !String(args[0] || "").startsWith("red-")) return false;
+            if (!localViewMethods.has(method) && method !== "chooseRedirect" && state.selectedVillage?.playerId !== "red") return false;
           }
           const result = executeCommand(target,method,args);
           // Le narrateur reprend une fois l’écran de chargement de la partie levé.
@@ -589,7 +599,9 @@
     const rawDelta = (timestamp - previousTimestamp) / 1000;
     previousTimestamp = timestamp;
     if (state.phase === "running" && !state.paused && !E.LoadingScreen?.holding) {
-      if (E.Network.mode !== "guest") update(Math.min(rawDelta, E.Config.simulation.maxDelta));
+      // Tutoriel : ralenti puis arrêt pendant la malédiction d’A Strega, tant qu’A Signadora n’est pas utilisée.
+      const scale = E.Network.mode === "tutorial" ? E.Tutorial?.timeScale ?? 1 : 1;
+      if (E.Network.mode !== "guest") update(Math.min(rawDelta, E.Config.simulation.maxDelta) * scale);
     }
     claimSerponchjuStars();
     if (!E.XR?.active || timestamp - previousDesktopRender >= E.Config.xr.desktopUpdateMs) {
@@ -620,7 +632,7 @@
       E.LoadingScreen?.cancel(); guestLoadingId = null;
       E.ShopTransactions?.resetPending();
       pendingBulkTasks = [];
-      state = E.Board.createState(session.mode === "tutorial" ? "classic" : session.format || E.Config.defaultFormat);
+      state = E.Board.createState(session.mode === "tutorial" ? E.Tutorial?.format || E.Config.defaultFormat : session.format || E.Config.defaultFormat);
       E.MythologySession?.reset();
       previousTimestamp = performance.now();
       if (session.mode === "solo") E.AI.prepareSetup(state);

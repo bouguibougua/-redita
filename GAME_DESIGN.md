@@ -127,7 +127,7 @@ Chaque colonne constitue donc un axe d'affrontement.
 
 ## 3.1 Format simplifié — deux régions par joueur
 
-Le format **Simplifié** est proposé sur écran et dans le casque pour l’entraînement et le local ; l’hôte le choisit aussi avant de créer un salon réseau. Le choix présente deux boutons « 2 camps » (Simplifié) et « 4 camps » (Classique), dans cet ordre, avec « 2 camps » sélectionné par défaut. Le nombre indiqué correspond aux camps de chaque joueur. Il possède **deux régions et deux villages par joueur**, donc quatre régions au total et deux lignes d’affrontement. Le format Classique et le tutoriel conservent quatre régions par joueur.
+Le format **Simplifié** est proposé sur écran et dans le casque pour l’entraînement et le local ; l’hôte le choisit aussi avant de créer un salon réseau. Le choix présente deux boutons « 2 camps » (Simplifié) et « 4 camps » (Classique), dans cet ordre, avec « 2 camps » sélectionné par défaut. Le nombre indiqué correspond aux camps de chaque joueur. Il possède **deux régions et deux villages par joueur**, donc quatre régions au total et deux lignes d’affrontement. Le format Classique conserve quatre régions par joueur ; le tutoriel se joue en Simplifié depuis le 3 décembre 2026 (§93).
 
 Au tirage initial, chaque joueur reçoit deux biomes différents. L’ensemble des quatre régions contient obligatoirement au moins une Plaine, une Montagne et un Littoral. La répartition et l’ordre des régions sont aléatoires. Chaque joueur peut ensuite conserver son tirage ou échanger **une seule région**, une seule fois avant confirmation. Choisir une autre région déplace la sélection en un clic. Le nouveau biome est aléatoire parmi les autres types, même si le joueur possède déjà ce biome : les contraintes initiales ne sont pas réappliquées après échange.
 
@@ -159,7 +159,7 @@ Les ordres d’attaque et de défense peuvent être donnés pendant la préparat
 
 Le compte à rebours est visible sur écran et en réalité mixte. À zéro, le combat commence automatiquement. En réseau, seul l’hôte fait avancer ce compte à rebours et l’invité reçoit ses snapshots ; la pause de l’hôte suspend également la préparation. Un nouveau lancement n’est pas possible pendant une partie déjà commencée.
 
-TEMP_BALANCE_VALUE : par défaut, la production attend la fin de la préparation ; ce choix reste à valider et se règle avec `Config.preparation.productionDuringPreparation`. La génération naturelle des habitants commence avec le temps de combat. Le tutoriel scénarisé conserve son organisation guidée et sa durée libre.
+TEMP_BALANCE_VALUE : par défaut, la production attend la fin de la préparation ; ce choix reste à valider et se règle avec `Config.preparation.productionDuringPreparation`. La génération naturelle des habitants commence avec le temps de combat. Le tutoriel scénarisé conserve son organisation guidée et sa durée libre ; depuis le 3 décembre 2026, il a une vraie préparation, tenue sans compte à rebours jusqu’à l’attaque ennemie scriptée (§93).
 
 ## 5.2 Temps de combat
 
@@ -3029,13 +3029,60 @@ Le but est que la Corse ne soit pas seulement le décor du jeu.
 
 Le bouton Tutoriel lance une partie guidée distincte des modes normal, local et réseau. La future cinématique reste prévue mais n'est pas encore produite. Un narrateur temporaire guide le joueur au moyen d'une boîte de dialogue pleine largeur en bas de l'écran. Un clic termine instantanément l'affichage progressif d'une phrase sans valider simultanément le dialogue ; un second clic valide les phrases manuelles. Chaque réplique peut recevoir plus tard un fichier `tutoriel_xxxx.mp3` dans `assets/audio/tutorial/`, sans rendre l'audio obligatoire.
 
-Le tutoriel impose le territoire initial Plaine, Littoral, Montagne, Montagne. L'échange demandé transforme ensuite les régions 2 et 3 pour obtenir Plaine, Plaine, Littoral, Montagne. Le joueur doit réellement utiliser les mécaniques existantes : placer quatre champs de blé en Plaine 1, affecter un habitant à l'agriculture, construire une Bergerie, constater le métier Agriculteur et son étoile automatiquement attribués, repousser une attaque, construire un Artisanat, choisir Guerrier dans le menu Mode de combat et lancer une attaque groupée. Les étapes ne demandent plus de cliquer dans un panneau Métiers séparé. Les actions étrangères à l'étape courante sont verrouillées et l'action attendue est entourée d'une animation jaune.
+Le tutoriel se joue en format Simplifié, deux camps par joueur (3 décembre 2026, voir l’ajout ci-dessous) : le territoire initial Plaine, Littoral devient Plaine, Montagne par l’échange demandé ; l’adversaire garde Plaine, Littoral. Le joueur doit réellement utiliser les mécaniques existantes : placer quatre champs de blé en Plaine 1, affecter un habitant à l'agriculture, construire une Bergerie, constater le métier Agriculteur et son étoile automatiquement attribués, repousser une attaque, construire un Artisanat, choisir Guerrier dans le menu Mode de combat et lancer une attaque groupée. Les étapes ne demandent plus de cliquer dans un panneau Métiers séparé. Les actions étrangères à l'étape courante sont verrouillées et l'action attendue est entourée d'une animation jaune.
 
 Le village Rouge de la première région commence avec cinq habitants. La génération automatique des habitants rouges est suspendue jusqu'à la destruction du premier village adverse. Le tutoriel n'a ni limite de temps ni Overtime. Après le premier village adverse détruit, toutes les restrictions sont levées, la génération normale reprend et une IA volontairement facile poursuit son économie ; elle attend environ 60 secondes entre ses attaques et ne lance pas plus de trois offensives supplémentaires.
 
-La première sélection ultérieure d'une Montagne ou d'un Littoral déclenche une unique explication en pause avec mise en évidence des deux biomes. À la fin des dialogues, la partie reprend sur le plateau. La destruction des quatre villages adverses termine proprement le tutoriel et propose un retour au menu. Ces restrictions ne doivent jamais s'appliquer aux autres modes de jeu.
+La première sélection ultérieure d'une Montagne ou d'un Littoral déclenche une unique explication en pause avec mise en évidence des deux biomes. À la fin des dialogues, la partie reprend sur le plateau. La destruction des deux villages adverses termine proprement le tutoriel et propose un retour au menu. Ces restrictions ne doivent jamais s'appliquer aux autres modes de jeu.
 
 **Ajout du concepteur — 30 novembre 2026 : voix du narrateur.** Les 24 répliques du tutoriel sont lues à voix haute par une **synthèse vocale française** (voix Thomas du Mac, débit 180), générée par `node scripts/generate-tutorial-voices.js` dans `assets/audio/tutorial/*.m4a` (AAC mono, environ 0,9 Mo en tout ; liste et durées dans `VOIX.md`). Le texte affiché reste la référence : le script relit les répliques de `js/tutorial.js` et ne corrige que la prononciation. La voix **respecte la sourdine** : elle se tait si le réglage **Son** ou **Effets sonores** est coupé, y compris au milieu d’une phrase. Les répliques qui s’enchaînent seules attendent la fin de la voix (avec une limite de 12 s) avant de passer à la suite ; un clic garde la main comme avant. Les voix système d’Apple sont réservées à un usage non commercial : elles conviennent au projet étudiant, une voix enregistrée les remplacera si le jeu sort. Pour changer de voix, relancer le script avec `--voix` et `--debit`.
+
+**Ajout du concepteur — 3 décembre 2026 : narrateur et tutoriel à deux camps.** Ce texte remplace, pour le tutoriel, le territoire à quatre régions et les étapes décrits plus haut quand ils diffèrent.
+
+- **Le narrateur.** C’est un conteur 3D animé : modèle `assets/models/narrateur.glb` avec quatre gestes (Repos, Parler, Saluer, Montrer), code `js/narrator.js` et `js/narrator-model.js`, réglages `Config.narrator`.
+  - Dans le tutoriel, il guide le joueur.
+  - Dans la bibliothèque LÉGENDES, il raconte la légende du livre ouvert. Voix : `assets/audio/narrator/legende-<id>.m4a`. Un bouton « Se taire / Écouter » permet de l’interrompre ou de le relancer.
+  - En partie normale, il est présent mais se tait.
+
+  Sur PC, il apparaît en portrait animé dans le bandeau du tutoriel et dans l’encart du livre ouvert. Ce portrait se monte une fois l’animation d’ouverture terminée.
+
+  En réalité mixte, il se tient debout au sol, à gauche de la table vue du joueur. Ses répliques s’affichent sous-titrées dans une bulle au-dessus de sa tête, avec « Continuer » pour les répliques à valider. Dans le menu VR, il se tient à côté du panneau.
+
+  Il tutoie le joueur, l’interface le vouvoie. Sa voix suit les réglages Son et Effets sonores.
+- **Tutoriel dans le casque.** Le bouton de réalité mixte reste actif pendant le tutoriel. Le tutoriel se suit entièrement dans le casque :
+  - les boutons de l’étape sont surlignés en doré ;
+  - un refus est expliqué par le narrateur.
+- **Deux camps (format Simplifié).**
+  - Rouge commence avec Plaine + Littoral. L’échange du Littoral est imposé et donne Plaine + Montagne.
+  - Bleu garde Plaine + Littoral : son deuxième village est côtier, il faut donc traverser la mer pour l’atteindre.
+  - Pour gagner, il faut détruire les deux villages adverses.
+- **Préparation réelle, sans compte à rebours.** Elle couvre les champs, la récolte, la boutique et la Bergerie. L’horloge affiche « ∞ · Préparation » et aucun combat n’a lieu. La préparation se termine avec l’attaque ennemie scriptée.
+- **Répliques.** Le texte de référence est dans `js/tutorial.js`. Les répliques suivantes sont nouvelles :
+  - la phase de préparation ;
+  - la boutique, deux secondes après l’ordre de récolte : « Le blé, comme n’importe quelle autre ressource, peut être échangé contre de l’argent dans la boutique » ;
+  - les légendes ;
+  - le conseil de prendre A Signadora ;
+  - la malédiction d’A Strega.
+
+  La réplique sur les améliorations disparaît. « Deux villages » désigne les villages des deux camps. Le premier village détruit en fait « un sur les deux ».
+- **Légendes dans le tutoriel.**
+  - Le cristal reste caché jusqu’à la réplique sur les légendes, qui suit l’ordre d’attaque générale.
+  - Il propose alors U Magu ou A Signadora. Seule A Signadora est acceptée : si le joueur choisit U Magu, le narrateur répond « Prends plutôt A Signadora : tu vas bientôt en avoir besoin. »
+  - Le tutoriel ne fait aucune autre proposition automatique.
+  - Le narrateur dit que les légendes apparaissent « toutes les deux minutes », conformément au §60 et à `Config.reinforcements.intervalSeconds` (120 s). Le texte d’origine disait 90 s.
+- **A Strega.**
+  - En jeu libre, quand le deuxième village adverse a perdu la moitié de ses PV, l’adversaire lance A Strega sur la Montagne du joueur.
+  - Le jeu ralentit et le narrateur demande d’utiliser A Signadora.
+  - Si A Signadora n’est pas utilisée 10 s après la fin de sa réplique, le jeu s’arrête complètement. Les commandes et les légendes restent utilisables pendant cet arrêt.
+  - A Signadora lève la malédiction et rend la vitesse normale.
+  - Si A Signadora a déjà été utilisée, le cristal la propose de nouveau.
+- **Terrains particuliers.** L’explication sur la Montagne et le Littoral se déclenche à la première sélection, en jeu libre, de la Montagne du joueur ou du Littoral adverse. Chaque terrain est mis en évidence quand le narrateur en parle.
+- **Valeurs provisoires (TEMP_BALANCE_VALUE).** Elles se règlent dans `Config.tutorial` :
+  - `shopLineDelay` : 2 s ;
+  - `enemyDelay` : 5 s ;
+  - `curseAtDamage` : 0,5 ;
+  - `curseTimeScale` : ralenti ×0,35 ;
+  - `curseFreezeDelay` : 10 s.
 
 **Correction — 30 novembre 2026 : parcours d’un nouveau joueur vérifié.** Un parcours automatique avec de vrais clics (accueil → armurerie → tutoriel → jeu libre, en 1366×768, 1440×900 et 1920×1080) a trouvé deux blocages, corrigés sans changer les règles. Depuis le 4 novembre, le plateau 2D écrasait chaque région rouge à quelques pixels et la frontière recouvrait ses emplacements : l’étape des quatre champs de blé était impossible à la souris. Pendant cette étape, un clic sur un habitant debout sur une case pose aussi le champ (il ouvrait la fiche de l’habitant, qui cachait les autres cases). Sur un portable, le bouton mis en évidence pouvait aussi rester hors de son panneau : il défile maintenant jusqu’à être visible, et les cases des champs gardent leur surbrillance pendant qu’on les remplit. La fiche d’observation de la séance avec un joueur débutant est `PARCOURS_NOUVEAU_JOUEUR.md`.
 
@@ -3095,7 +3142,7 @@ Un clic à la gâchette directement sur un village ou sa fiche le sélectionne e
 
 Une ancre non persistante est utilisée si disponible. Sans ancre, le plateau reste dans le repère de la session ; un changement d'origine impose un nouveau placement. Aucune restauration spatiale entre sessions n'est promise. Les valeurs de confort et les limites provisoires sont centralisées dans `Config.xr` avec la mention `TEMP_BALANCE_VALUE`.
 
-L’ancien accès XR à la main et aux decks a été retiré avec le système de cartes. Les commandes de village et la boutique restent disponibles. Le nouveau cristal et le stock LÉGENDES sont pour l’instant une interface HTML distincte, non projetée dans WebXR. Les tests matériels existants restent détaillés dans `QUEST3.md`.
+L’ancien accès XR à la main et aux decks a été retiré avec le système de cartes. Les commandes de village et la boutique restent disponibles. Le nouveau cristal et le stock LÉGENDES sont une interface HTML distincte, non projetée dans WebXR. **Ajout du concepteur — 3 décembre 2026 :** dans le casque, la gestion du village a un bouton « Légendes ». La fenêtre qu’il ouvre permet de choisir une des cartes proposées par le cristal et d’invoquer une légende du stock. La légende vise la région ou la colonne du village sélectionné quand son pouvoir le demande. Les follets d’U Fullettu se placent depuis l’écran du PC. Dans le tutoriel, la proposition du narrateur ouvre cette fenêtre d’elle-même. Les tests matériels existants restent détaillés dans `QUEST3.md`.
 
 ---
 
@@ -3132,10 +3179,11 @@ identiques. L’eau et les embarcations conservent leur système de transport.
 
 Le cristal, le choix et le stock LÉGENDES utilisent une interface HTML pour
 souris, clavier et tactile. Ils fonctionnent dans la fenêtre 2D de Quest Browser,
-mais ne sont pas encore projetés dans les panneaux WebXR immersifs.
+mais ne sont pas encore projetés dans les panneaux WebXR immersifs
+(le casque a sa propre fenêtre « Légendes » depuis le 3 décembre 2026, §94).
 Aucun casque physique n’a été utilisé pour cette intégration.
 L’IA reçoit ses propositions mais ne choisit ni n’active encore ses renforts ;
-le tutoriel scénarisé reste sans tirage supplémentaire.
+le tutoriel ne tire rien au hasard : le narrateur impose U Magu ou A Signadora (§93, 3 décembre 2026).
 
 Les vérifications et le parcours de test réel sont documentés dans
 `MYTHOLOGY.md`. Les modes hors ligne restent compatibles avec le chemin
@@ -3282,7 +3330,7 @@ noms Bergerie, Artisanal et Boucherie.
 
 **Ajout du concepteur — 29 novembre 2026 : la collection compte en partie.** Quatre décisions, prises sur proposition :
 - **Niveaux : bonus de puissance.** Chaque niveau renforce les chiffres du pouvoir de la légende pour le joueur qui l’invoque : niveau 1 = valeurs de base, **+10 %** au niveau 2, **+20 %** au niveau 3, **+30 %** au niveau 4 (`Config.legendLevels.powerBonus`, TEMP_BALANCE_VALUE). Chiffres renforcés, légende par légende (`Config.legendLevels.scaledParameters`) : PV et dégâts (Mazzeru, Orcu, Lion de Roccapina, Lupu, vampire du Surpatore, âmes d’Anima in Pena), durée (Stregha, Stregu, Stregha Bianca, fenêtre de la Squadra d’Arozza), bonus de pêche de la Fata (seule la part au-dessus de ×1 grandit), multiplicateur du Magu (idem), dégâts de brûlure du Diavulu (durée inchangée), bonus par mort des Lacrimenti, nombre et PV des follets du Fullettu. Les vitesses et cadences ne changent pas (animations, rythme). A Mumma et l’Œil de sainte Lucie n’ont aucun chiffre à renforcer : pas de bonus pour l’instant. Les effets qui durent gardent le niveau de celui qui les a lancés (brûlure, habitant du Magu, Lupu, vampire). Le niveau s’affiche sur les cartes de choix en partie (« Niv. 2 · +10 % »), dans la bibliothèque et sur la carte de récompense.
-- **Seules les légendes obtenues sortent du cristal en partie**, et chaque profil reçoit **quatre légendes de départ**, une par catégorie : Lion de Roccapina (attaque), L’Orcu (défense), A Stregha (enchantement), U Stregu (ressource et utilitaire) — **U Magu depuis le 2 décembre 2026**, U Stregu étant archivée (`Config.legendLevels.starterLegends`, TEMP_BALANCE_VALUE), un exemplaire chacune, données une seule fois (y compris aux profils existants) ; en obtenir une donne donc son deuxième exemplaire (niveau 2). Solo : l’IA garde tout le catalogue au niveau de base. Local partagé : les deux camps jouent la collection du profil. En ligne : l’invité envoie sa collection à l’hôte en validant son territoire (comme ses compétences) ; un invité qui n’en envoie pas garde tout le catalogue. Tutoriel inchangé. La bibliothèque indique qu’une légende non obtenue « ne sort pas du cristal en partie ».
+- **Seules les légendes obtenues sortent du cristal en partie**, et chaque profil reçoit **quatre légendes de départ**, une par catégorie : Lion de Roccapina (attaque), L’Orcu (défense), A Stregha (enchantement), U Stregu (ressource et utilitaire) — **U Magu depuis le 2 décembre 2026**, U Stregu étant archivée (`Config.legendLevels.starterLegends`, TEMP_BALANCE_VALUE), un exemplaire chacune, données une seule fois (y compris aux profils existants) ; en obtenir une donne donc son deuxième exemplaire (niveau 2). Solo : l’IA garde tout le catalogue au niveau de base. Local partagé : les deux camps jouent la collection du profil. En ligne : l’invité envoie sa collection à l’hôte en validant son territoire (comme ses compétences) ; un invité qui n’en envoie pas garde tout le catalogue. Tutoriel : aucune collection, le narrateur impose ses propositions (§93, 3 décembre 2026). La bibliothèque indique qu’une légende non obtenue « ne sort pas du cristal en partie ».
 - **Doublons au niveau maximal : convertis en poussières neutres**, **200** par exemplaire (`Config.legendLevels.surplusDust`, TEMP_BALANCE_VALUE), versés avec les gains de l’ouverture ; la collection reste à 10 exemplaires. Mention « Doublon converti en poussières ».
 - **Étoiles : une par victoire (confirmé) et achat avec des poussières neutres** : **150** poussières l’étoile (`Config.starOpening.starPrice`, TEMP_BALANCE_VALUE), plus que les ~81 poussières rapportées en moyenne par une ouverture. Bouton « Acheter une étoile » et solde sous le compteur, sur l’écran de l’Étoile du destin (hors bac à sable).
 

@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="css/ux.css">
   <link rel="stylesheet" href="css/player-account.css">
   <link rel="stylesheet" href="css/loading-screen.css">
+  <link rel="stylesheet" href="css/narrator.css">
 </head>
 <body>
   <audio id="menu-music" src="assets/audio/menu/menu.mp3" preload="none" loop playsinline></audio>
@@ -235,7 +236,7 @@
 
   <div id="tutorial-dialog" class="tutorial-dialog" hidden role="dialog" aria-live="polite">
     <div class="tutorial-dialog-copy"><p id="tutorial-dialog-text"></p><span id="tutorial-dialog-continue" hidden>Cliquer pour continuer</span></div>
-    <div class="tutorial-narrator" aria-label="Portrait temporaire du narrateur"><span>Portrait temporaire</span></div>
+    <div class="tutorial-narrator" aria-hidden="true"><span>Le narrateur</span></div>
   </div>
 
   <div id="tutorial-end" class="dialog-backdrop" hidden>
@@ -286,6 +287,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/loading-screen.js"></script>
+  <script src="js/narrator.js"></script>
   <script src="js/perf-probe.js"></script>
   <script src="js/competences-data.js"></script>
   <script src="js/player-account.js"></script>
@@ -324,6 +326,7 @@
   <script src="js/tutorial.js"></script>
   <script src="js/network.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/narrator-model.js"></script>
   <script src="js/villager-model.js"></script>
   <script src="js/farmer-model.js"></script>
   <script src="js/shepherd-model.js"></script>

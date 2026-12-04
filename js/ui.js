@@ -369,8 +369,9 @@
 
   function renderStatus(state) {
     if (state.tutorial?.noTimer) {
+      // Tutoriel : préparation tenue par le narrateur, sans compte à rebours (3 décembre 2026).
       elements.clock.textContent = "∞";
-      elements.phase.textContent = "Tutoriel libre";
+      elements.phase.textContent = state.preparationRemaining > 0 ? "Préparation" : "Tutoriel libre";
     } else if (state.preparationRemaining > 0) {
       elements.clock.textContent = formatTime(Math.ceil(state.preparationRemaining));
       elements.phase.textContent = "Préparation";

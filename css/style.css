@@ -570,7 +570,12 @@ body:has(.connection-screen:not([hidden])) { overflow: hidden; }
 .tutorial-narrator::before { content: ""; width: 92px; height: 92px; border: 2px dashed #dfb85e88; border-radius: 50% 50% 44% 44%; background: linear-gradient(145deg, #716953, #292d27); }
 .tutorial-narrator span { margin-top: 4px; color: var(--muted); font-size: max(.56rem, var(--ui-min-font, 12px)); text-transform: uppercase; }
 .tutorial-highlight { position: relative !important; z-index: 151 !important; pointer-events: auto !important; opacity: 1 !important; animation: tutorial-highlight 0.7s infinite alternate !important; }
-.tutorial-guided .app-shell button:not(.tutorial-highlight), .tutorial-guided .app-shell input:not(.tutorial-highlight), .tutorial-guided .app-shell select:not(.tutorial-highlight) { pointer-events: none; opacity: .32; }
+/* Le bouton de réalité mixte reste actif : le tutoriel se suit aussi dans le casque (3 décembre 2026). */
+.tutorial-guided .app-shell button:not(.tutorial-highlight):not([data-open-xr]), .tutorial-guided .app-shell input:not(.tutorial-highlight), .tutorial-guided .app-shell select:not(.tutorial-highlight) { pointer-events: none; opacity: .32; }
+/* Choix de légende du tutoriel (3 décembre 2026) : le cristal et ses cartes restent actifs, avec un halo doré. */
+.tutorial-guided.tutorial-legend-step .app-shell .mythology-match-widget button { pointer-events: auto; opacity: 1; }
+.tutorial-legend-step .mythology-match-widget:not(.is-open) .mythology-crystal-stage { border-radius: 50%; animation: tutorial-highlight 0.7s infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .tutorial-legend-step .mythology-match-widget:not(.is-open) .mythology-crystal-stage { animation: none; box-shadow: 0 0 0 4px #ffe04f99, 0 0 18px #ffe04fcc; } }
 .tutorial-mode #result-dialog { display: none !important; }
 @keyframes tutorial-highlight { from { box-shadow: 0 0 0 2px #ffe04f, 0 0 8px #ffe04f88; } to { box-shadow: 0 0 0 6px #ffe04f99, 0 0 28px #ffe04fcc; } }
 @keyframes tutorial-prompt { to { opacity: .45; } }

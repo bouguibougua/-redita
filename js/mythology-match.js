@@ -18,7 +18,9 @@
     return Boolean(parameters && typeof parameters === 'object' && Object.keys(parameters).length && configured(parameters));
   }
   // Stock privé indépendant des snapshots de la simulation. Même autorité en local et sur le relais.
-  function createAuthority({ random = Math.random, unlimitedDraws = false, includeUnconfigured = E.Config.reinforcements.development.includeUnconfigured,
+  // scripted (tutoriel, 3 décembre 2026) : aucune proposition automatique ni bonus ; seules les offres imposées par
+  // offer() arrivent, et une même légende peut être reprise.
+  function createAuthority({ random = Math.random, unlimitedDraws = false, scripted = false, includeUnconfigured = E.Config.reinforcements.development.includeUnconfigured,
     log = value => { if (E.Config.reinforcements.development.logs) console.debug('[renforts]', value); } } = {}) {
     const cfg = E.Config.reinforcements;
     if (cfg.pendingPolicy !== 'fifo') throw new TypeError('Politique de proposition non prise en charge : ' + cfg.pendingPolicy);
@@ -86,7 +88,7 @@
       if (state.elapsed < elapsed) return false; // Une répétition ou un recul du snapshot ne réarme pas les échéances.
       if (phase !== state.phase || paused !== Boolean(state.paused)) revision++;
       phase = state.phase; paused = Boolean(state.paused); elapsed = state.elapsed;
-      if (phase !== 'running' || paused) return false;
+      if (phase !== 'running' || paused || scripted) return false;
       let changed = false;
       for (const [playerId, player] of Object.entries(players)) {
         player.bonuses = state.players?.[playerId]?.competenceBonuses;
@@ -123,7 +125,19 @@
       }
       return changed;
     }
+    // Offre imposée (tutoriel) : ajoutée en fin de file, sans tirage.
+    function offer(playerId, legendIds) {
+      const player = players[playerId];
+      if (!scripted || !player || !epoch || phase !== 'running' || !Array.isArray(legendIds) || !legendIds.length || legendIds.length > 2 ||
+        legendIds.some(id => !E.Mythology.get(id))) return null;
+      const ids = legendIds.map(id => E.Mythology.get(id).id);
+      player.queue.push({ id: `${epoch}:${playerId}:${++player.sequence}`, legendIds: ids, availableAt: elapsed,
+        developmentOnly: ids.some(id => !activatable(E.Mythology.get(id))) });
+      revision++;
+      return copy(player.queue[player.queue.length - 1]);
+    }
     function canOffer(playerId) {
+      if (scripted) return false;
       const player = players[playerId];
       return Boolean(player && available(player).length);
     }
@@ -149,7 +163,7 @@
       if (phase !== 'running' || paused) return reject('match-inactive');
       const pending = player.queue[0];
       if (!pending || pending.id !== request.offerId) return reject('offer-unavailable');
-      if (!unlimitedDraws && player.selections.some(item => item.legendId === request.legendId)) return reject('legend-already-selected');
+      if (!unlimitedDraws && !scripted && player.selections.some(item => item.legendId === request.legendId)) return reject('legend-already-selected');
       if (!pending.legendIds.includes(request.legendId)) return reject('legend-not-offered');
       const developmentOnly = !activatable(E.Mythology.get(request.legendId));
       if (developmentOnly && !includeUnconfigured) return reject('legend-not-configured');
@@ -164,7 +178,7 @@
       if (unlimitedDraws) {
         const pool = available(player);
         if (pool.length) appendOffer(player, playerId, pool, elapsed);
-      } else repairQueue(player);
+      } else if (!scripted) repairQueue(player);
       revision++;
       return { accepted: true, offerId: selection.offerId, selection: copy(selection) };
     }
@@ -204,7 +218,7 @@
       }
       return null;
     }
-    return { sync, view, publicView, select, reset, requestActivation, finishActivation, canOffer };
+    return { sync, view, publicView, select, reset, requestActivation, finishActivation, canOffer, offer };
   }
   E.MythologyMatch = Object.freeze({ createAuthority, activatable, newEpoch });
 }());

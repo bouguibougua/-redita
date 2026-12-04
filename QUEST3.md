@@ -40,7 +40,7 @@ de suivi puis retour, sorties/rentrées et fluidité. Ces contrôles n’ont pas
 Le nouveau bouton **Menu en VR** ouvre l'accueil en `immersive-vr`, avec panorama,
 logo et navigation aux contrôleurs. **RÉALITÉ MIXTE · QUEST 3** conserve le plateau
 en `immersive-ar`. Quitter l'accueil VR avant d'entrer dans le plateau et confirmer
-le dialogue existant. Le tutoriel reste classique ; le grimoire des légendes
+le dialogue existant. Le tutoriel se suit aussi dans le casque (3 décembre 2026, voir ci-dessous) ; le grimoire des légendes
 et la saisie du code d'un salon restent accessibles dans Quest Browser.
 
 L'analyse de l'architecture, les nouveaux tests, l'export GIF et la **checklist
@@ -103,7 +103,7 @@ Ouvrir dans Quest Browser l'adresse **HTTPS** d'un déploiement du projet comple
 - **Depuis le menu** : le casque propose entraînement ou local, puis la préparation des biomes. Aucun choix n'est validé automatiquement.
 - **Pour suivre une partie** : préparer et lancer normalement l'entraînement, le local ou le salon, puis cliquer sur **Réalité mixte** au-dessus du plateau. Les mêmes unités, bâtiments et productions sont affichés. La simulation continue pendant le placement et les réglages ; mettre en pause avant l'entrée si souhaité et si le mode l'autorise.
 - **En réseau** : créer/rejoindre le salon comme d'habitude. Rouge reste l'hôte autoritaire, Bleu reste l'invité. Chacun peut choisir sa représentation. Le placement physique reste local au casque ; il n'est pas envoyé à l'autre joueur.
-- **Tutoriel** : le parcours guidé nécessite encore les contrôles HTML ; l'entrée AR y est désactivée. Revenir au menu à sa fin pour utiliser l'AR.
+- **Tutoriel** (3 décembre 2026) : depuis l'écran du territoire, cliquer sur **Plateau en réalité mixte**. Le narrateur se tient debout à gauche de la table. Ses répliques s'affichent dans une bulle au-dessus de sa tête : viser **Continuer** et valider. Les boutons de l'étape en cours brillent en doré, et un bouton hors étape est refusé avec une explication. La proposition de légendes s'ouvre d'elle-même : choisir **A Signadora**. Pendant la malédiction d'A Strega, l'invoquer depuis **Légendes** (gestion du village). À vérifier sur un vrai Quest 3 : la hauteur du narrateur (pieds au sol), la lisibilité de la bulle en position assise, et le geste « Montrer » vers la table.
 - **Gestion économique** : les panneaux du casque permettent de construire, attribuer des métiers et missions, planter, élever, vendre et acheter en appelant le même moteur que le desktop. Les cartes actives n'existent pas encore dans le prototype desktop et Y ouvre la boutique.
 
 ## Placement et commandes

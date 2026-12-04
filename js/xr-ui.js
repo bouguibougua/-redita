@@ -8,7 +8,7 @@
   const portraitIndices = { habitant: 0, agriculteur: 1, berger: 2, pecheur: 3, guerrier: 4, chasseur: 5, ravageur: 6 };
   const panelLabels = { modal: "Menu et paramètres", residents: "Habitants", tasks: "Tâches", jobs: "Bâtiments", buildings: "Gestion du village",
     ...Object.fromEntries(["red", "blue"].flatMap((team) => [0, 1, 2, 3].map((lane) => [`${team}${lane}`, `${team === "red" ? "Rouge" : "Bleu"} · Village ${lane + 1}`]))),
-    redGold: "Or Rouge", blueGold: "Or Bleu", clock: "Chronomètre" };
+    redGold: "Or Rouge", blueGold: "Or Bleu", clock: "Chronomètre", narrator: "Narrateur" };
   const textSizes = { normal: "Normal", large: "Grand", xlarge: "Très grand" };
   const button = (label, action, enabled = true, meta = {}) => [label, action, Boolean(enabled), meta];
   const row = (...items) => items;
@@ -32,13 +32,16 @@
     let hasFocus = false;
     let selectedVillageKey = "";
     let wasPreparing = false;
+    let lastLegendOffer = null;
     let format = E.Network.format || E.Config.defaultFormat;
     const owner = () => E.GameView.getPlayerId();
     const state = () => E.GameView.getState();
     const setupPlayer = () => E.Network.mode === "local" ? ["red", "blue"].find((id) => !state().players[id].setupConfirmed) || "red" : owner();
     const selection = () => state().selectedVillage;
     const village = () => state().players[selection().playerId]?.villages[selection().lane];
-    const controllable = () => E.GameView.canControl(selection().playerId) && state().phase === "running" && !state().paused && !village()?.destroyed;
+    // Tutoriel : la partie est en pause pendant l’ordre de défense, comme sur PC (ui.js, tutorialDefenseOrder).
+    const tutorialDefense = () => E.Network.mode === "tutorial" && E.Tutorial?.stage === "defend";
+    const controllable = () => E.GameView.canControl(selection().playerId) && state().phase === "running" && (!state().paused || tutorialDefense()) && !village()?.destroyed;
     const selectedResident = () => village()?.residents.find((r) => r.id === state().selectedResidentId) || village()?.residents[0];
     function feedback(message, kind = "info") {
       status?.(message);
@@ -47,7 +50,7 @@
     function lockedReason() {
       if (!E.GameView.canControl(selection().playerId)) return "Ce village appartient à l’adversaire.";
       if (state().phase !== "running") return "La partie n’est pas en cours.";
-      if (state().paused) return "Reprenez la partie pour agir.";
+      if (state().paused && !tutorialDefense()) return "Reprenez la partie pour agir.";
       if (village()?.destroyed) return "Ce village est détruit.";
       return "";
     }
@@ -62,6 +65,7 @@
       if (scope === "single") {
         if (!resident) return "Sélectionnez un habitant.";
         if (E.Config.jobs[key] && !E.Economy.jobRequirementMet(v,key)) return E.Economy.jobRequirementReason(v,key);
+        if (tutorialDefense() && E.Economy.isCombatMission(key)) return "";
         return E.Economy.canAssignResidentMission(s,id,v.lane,resident.id,key) ? "" : "Cette tâche est déjà choisie ou indisponible.";
       }
       if (key === "disponible") return v.residents.some(item => E.Config.jobs[item.mission]) ? "" : "Aucun travailleur à libérer.";
@@ -101,6 +105,24 @@
       if (!reason && !quotes.some((item) => item.allowed)) reason = `Il faut ${quote.resourceAmount} ${resource ? labels[quote.resourceType || resource] : "unités d’une même ressource locale"}.`;
       const cost = quote ? `${quote.gold} or${quote.resourceAmount ? ` + ${quote.resourceAmount} ${resource ? labels[quote.resourceType || resource] : "ressources"}` : ""}` : "T3 · maximum";
       return { quote, reason, cost };
+    }
+    // Légendes dans le casque (3 décembre 2026) : choix des cartes du cristal et invocation depuis le stock.
+    // Cible : aucune, ou la région/colonne du village sélectionné quand le pouvoir le demande.
+    const legendOwner = () => E.Network.mode === "local" ? selection().playerId : owner();
+    const legendsShown = () => Boolean(E.MythologySession?.pendingOffer) && state().phase === "running" && (E.Network.mode !== "tutorial" || E.Tutorial?.legendsUnlocked);
+    const sameTarget = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key, value]) => b[key] === value);
+    function legendTarget(legendId) {
+      const sel = selection(), candidates = E.MythologyEffects.targets(state(), legendOwner(), legendId);
+      return [{}, { lane: sel.lane }, { playerId: sel.playerId, lane: sel.lane }].find((target) => candidates.some((item) => sameTarget(item, target))) || null;
+    }
+    function legendUseButton(item) {
+      const s = state(), legend = E.Mythology.get(item.legendId), mode = legend.gameplay.targetMode;
+      const precise = item.legendId === "u-fullettu", target = precise ? null : legendTarget(item.legendId);
+      const quote = target && E.MythologyEffects.quote(s, legendOwner(), item.legendId, target);
+      const where = mode === "enemy-region" ? "une région adverse" : mode === "allied-region" ? "une de vos régions" : "une colonne";
+      const reason = precise ? "Les follets se placent depuis l’écran du PC." : !target ? `Sélectionnez ${where}, puis invoquez.` : quote.allowed ? "" : quote.reason;
+      return button(`Invoquer ${legend.name}`, { type: "legend-use", offerId: item.offerId, legendId: item.legendId, target }, !reason,
+        { detail: reason || legend.gameplay.shortDescription, reason });
     }
     function setModal(name, data) {
       if (name && (name !== modal?.name || data !== modal?.data)) dashboard.presentModal?.();
@@ -268,6 +290,14 @@
       } else if (name === "result") {
         title = "Partie terminée"; lines = [s.result === "draw" ? "Égalité" : s.result === "red" ? "Victoire de Rouge" : s.result === "blue" ? "Victoire de Bleu" : "Résultat affiché sur le plateau"];
         entries = [button("Retour au salon", open("leave"))];
+      } else if (name === "legends") {
+        title = "Légendes du cristal";
+        const offer = E.MythologySession?.pendingOffer(), stock = E.MythologySession?.usable() || [], ready = s.phase === "running" && !s.paused;
+        lines = [offer ? "Le cristal vous propose un renfort : choisissez une légende." : stock.length ? "Invoquez une légende de votre stock." : "Aucune légende pour l’instant."];
+        entries = [...(offer?.legendIds || []).map((legendId) => {
+          const legend = E.Mythology.get(legendId);
+          return button(`Choisir ${legend.name}`, { type: "legend-select", offerId: offer.id, legendId }, ready, { detail: legend.gameplay.shortDescription, reason: "Reprenez la partie pour choisir." });
+        }), ...stock.map(legendUseButton)];
       } else if (name === "village-info") {
         title = `${p.name} · Village ${v.lane + 1}`;
         lines = [`${E.Biomes.labels[v.biome]} · T${v.level} · ${Math.ceil(v.hp)}/${v.maxHp} PV`, `${v.population}/${v.populationMax} habitants`, ...E.Config.resources.map((key) => `${labels[key]} : ${Math.floor(v.resources[key])}`), ...v.buildings.map((building) => `${building.type} T${building.level}`)];
@@ -296,13 +326,15 @@
             `${item.population}/${item.populationMax} hab. · ${E.Economy.getAvailableResidents(s, id, lane)} libres`], [], showPlayer,
           { action: { type: "select-village", playerId: id, lane }, selected: sel.playerId === id && sel.lane === lane }));
       }
-      const preparing = s.preparationRemaining > 0;
+      const preparing = s.preparationRemaining > 0, untimed = Boolean(s.tutorial?.noTimer);
       const remaining = preparing ? Math.ceil(s.preparationRemaining) : Math.max(0, E.Config.normalDuration - s.elapsed);
-      if (preparing && !wasPreparing) feedback(`Il reste ${remaining} s pour préparer vos villages et attribuer les tâches.`);
+      // Tutoriel : préparation sans compte à rebours, terminée par l’attaque ennemie (le narrateur l’annonce).
+      if (preparing && !wasPreparing && !untimed) feedback(`Il reste ${remaining} s pour préparer vos villages et attribuer les tâches.`);
       if (!preparing && wasPreparing && s.phase === "running") feedback("La préparation est terminée. Le combat commence !");
       wasPreparing = preparing;
       const overtime = s.elapsed >= E.Config.normalDuration;
-      dashboard.paint("clock", s.phase === "setup" ? "PRÉPARATION" : `${Math.floor(remaining / 60)}:${String(Math.floor(remaining % 60)).padStart(2, "0")}`, [s.paused ? "PAUSE" : s.phase === "ended" ? "TERMINÉ" : preparing ? "PRÉPARATION" : overtime ? "OVERTIME" : "TEMPS RESTANT"], [], inGame);
+      const clockTitle = s.phase === "setup" ? "PRÉPARATION" : untimed ? "∞" : `${Math.floor(remaining / 60)}:${String(Math.floor(remaining % 60)).padStart(2, "0")}`;
+      dashboard.paint("clock", clockTitle, [s.paused ? "PAUSE" : s.phase === "ended" ? "TERMINÉ" : preparing ? "PRÉPARATION" : untimed ? "TUTORIEL" : overtime ? "OVERTIME" : "TEMPS RESTANT"], [], inGame);
       dashboard.paint("gear", "⚙", [], [], inGame, { action: open("settings") });
       const managerVisible = visible && s.phase === "running";
       const available = v ? E.Economy.getAvailableResidents(s, p.id, v.lane) : 0;
@@ -334,6 +366,10 @@
       for (let i = 0; i < buildingCards.length; i += 2) buildingGrid.push(buildingCards.slice(i, i + 2));
       buildingGrid.push(row(button("Construire", open("build")), button("Parcelles", open("slots"))));
       buildingGrid.push(row(button("Boutique · Y", open("shop")), button("Vendre", open("sell"))));
+      if (legendsShown()) {
+        const offer = E.MythologySession.pendingOffer(), count = E.MythologySession.usable().length;
+        buildingGrid.push(row(button(`Légendes · ${count}${offer ? " · ✦ nouveau" : ""}`, open("legends"), true, { primary: Boolean(offer), centered: true })));
+      }
       const stockLines = [];
       for (let i = 0; i < E.Config.resources.length; i += 2) stockLines.push(E.Config.resources.slice(i, i + 2).map((key) => `${labels[key]} : ${Math.floor(v.resources[key])}`).join(" · "));
       dashboard.paint("buildings", `Gestion · Village ${sel.lane + 1}`, [
@@ -358,10 +394,17 @@
       const redirect = s.pendingRedirects.find((item) => E.Network.mode === "local" || item.playerId === owner());
       if (redirect && !["redirect", "leave"].includes(modal?.name)) setModal("redirect", redirect.key);
       if (!redirect && modal?.name === "redirect") setModal(null);
+      // Tutoriel : la proposition du narrateur s’ouvre d’elle-même (ailleurs, le bouton « Légendes » signale la nouveauté).
+      const legendOffer = legendsShown() ? E.MythologySession.pendingOffer() : null;
+      if (E.Network.mode === "tutorial" && legendOffer && legendOffer.id !== lastLegendOffer && !modal) { lastLegendOffer = legendOffer.id; setModal("legends"); }
       const content = modalContent();
       dashboard.paint("modal", content?.title || "", content?.lines || [], content?.rows || [], Boolean(content), content?.options || {});
+      // Narrateur (ajout du concepteur, 3 décembre 2026) : réplique en cours sous-titrée et ses actions (« Continuer » du tutoriel).
+      const line = E.Narrator?.line;
+      const narratorActions = line ? line.actions.map((item) => button(item.label, { type: "narrator", id: item.id, sequence: line.sequence }, true, { centered: true, primary: item.id === "continue" })) : [];
+      dashboard.paint("narrator", line?.title || "", line ? [E.Narrator.excerpt()] : [], narratorActions.length ? [narratorActions] : [], Boolean(line));
       dashboard.syncTargets();
-      nav = dashboard.targets.filter((target) => (!modal || target.userData.xrTarget?.panelId === "modal") && target.userData.xrTarget?.kind === "dashboard-button" && target.userData.xrTarget.action);
+      nav = dashboard.targets.filter((target) => (!modal || ["modal", "narrator"].includes(target.userData.xrTarget?.panelId)) && target.userData.xrTarget?.kind === "dashboard-button" && target.userData.xrTarget.action);
       focused = Math.min(focused, Math.max(0, nav.length - 1));
     }
     function execute(action) {
@@ -398,7 +441,21 @@
         E.GameView.selectVillage(action.playerId, lane); return true;
       }
       if (action.type === "select-village") { return selectVillage(action.playerId, action.lane); }
-      if (action.type === "select-resident") { E.GameView.command("selectResident", action.residentId); return true; }
+      if (action.type === "select-resident") return E.GameView.command("selectResident", action.residentId);
+      if (action.type === "narrator") {
+        const line = E.Narrator?.line, item = line?.sequence === action.sequence && line.actions.find((entry) => entry.id === action.id);
+        return Boolean(item) && item.run?.() !== false;
+      }
+      if (action.type === "legend-select") {
+        const ok = Boolean(E.MythologySession?.chooseLegend(action.legendId));
+        if (ok) { feedback(`${E.Mythology.get(action.legendId).name} rejoint vos légendes.`, "success"); setModal(null); }
+        return ok;
+      }
+      if (action.type === "legend-use") {
+        const ok = Boolean(E.MythologySession?.activate(action.offerId, action.target));
+        if (ok) { feedback(`${E.Mythology.get(action.legendId).name} est invoquée.`, "success"); setModal(null); }
+        return ok;
+      }
       if (action.type === "audio") { muted = !muted; E.Audio?.setMuted(muted); return true; }
       if (action.type === "quality") {
         quality = quality === "normal" ? "léger" : "normal";
@@ -408,6 +465,8 @@
       }
       if (action.type === "command") {
         const ok = E.GameView.command(action.method, ...action.args);
+        // Tutoriel : après un champ semé, retour à la liste des parcelles pour semer le suivant.
+        if (ok && E.Network.mode === "tutorial" && action.method === "placeCrop" && modal?.name === "slot") { setModal("slots"); return ok; }
         if (ok) { if (action.method === "confirmBiomes" || action.method === "start") { if (state().phase === "running") setModal(null); } else if (s.phase === "running" && !["shop", "sell", "buy-resident", "store", "animals", "slot"].includes(modal?.name)) setModal(null); }
         return ok;
       }
@@ -422,9 +481,14 @@
       const current = fresh || { enabled: false, reason: "L’action a changé. Choisissez-la à nouveau." };
       if (!current.enabled) { feedback(current.reason || "Cette action n’est pas disponible. Vérifiez ses conditions et vos ressources.", "error"); return false; }
       const result = execute(current.action);
-      if (!result) feedback("Action refusée : vérifiez la sélection et les ressources disponibles.", "error");
+      if (!result) feedback(tutorialRefusal() || "Action refusée : vérifiez la sélection et les ressources disponibles.", "error");
       else if (current.action.type === "command") feedback(E.Network.mode === "guest" ? "Commande envoyée à l’hôte ; en attente de synchronisation." : `${current.label || "Action"} · commande transmise.`, "success");
       render(); return result;
+    }
+    // Tutoriel guidé : le narrateur décide de l’étape suivante ; le refus l’explique au lieu d’un message générique.
+    function tutorialRefusal() {
+      if (E.Network.mode !== "tutorial" || !E.Tutorial?.active || E.Tutorial.freePlay) return "";
+      return E.Tutorial.dialogueActive ? "Écoutez le narrateur : il vous indique la suite." : "Pendant le tutoriel, suivez les boutons dorés indiqués par le narrateur.";
     }
     function selectVillage(playerId, lane) {
       if (!E.GameView.selectVillage(playerId, lane)) return false;

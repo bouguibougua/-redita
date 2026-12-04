@@ -257,6 +257,20 @@
       // TEMP_BALANCE_VALUE — production pendant la préparation non encore validée.
       productionDuringPreparation: false
     },
+    // Tutoriel à deux camps (décisions du concepteur du 3 décembre 2026, js/tutorial.js). La préparation y est réelle
+    // mais sans compte à rebours : elle dure jusqu’à l’attaque ennemie scriptée.
+    tutorial: {
+      // TEMP_BALANCE_VALUE — délai entre l’ordre de récolte et la réplique sur la boutique (secondes de jeu).
+      shopLineDelay: 2,
+      // TEMP_BALANCE_VALUE — délai entre la Bergerie et l’attaque ennemie (secondes de jeu).
+      enemyDelay: 5,
+      // TEMP_BALANCE_VALUE — A Strega frappe la Montagne du joueur quand le 2e village adverse a perdu cette part de ses PV.
+      curseAtDamage: 0.5,
+      // TEMP_BALANCE_VALUE — ralenti pendant la malédiction, puis arrêt complet si A Signadora n’est pas utilisée
+      // curseFreezeDelay secondes réelles après la fin de la réplique du narrateur.
+      curseTimeScale: 0.35,
+      curseFreezeDelay: 10
+    },
     bulkTaskInterval: 0.5,
     network: { connectionTimeoutMs: 8000 },
     reinforcements: {
@@ -411,6 +425,26 @@
         "Détruisez tous les villages adverses pour remporter la partie.",
         "Échap ouvre le menu de la partie."
       ] },
+    // Narrateur (ajout du concepteur, 3 décembre 2026 ; js/narrator.js, js/narrator-model.js) : une voix de synthèse qui
+    // guide le tutoriel et raconte les légendes de la bibliothèque ; un conteur 3D près de la table en réalité mixte, à côté
+    // du panneau dans le menu VR, en portrait animé sur PC. Aucune incidence sur les règles.
+    // TEMP_BALANCE_VALUE — durées, tailles et placements visuels ou sonores, à régler sur un vrai Quest.
+    narrator: {
+      legendPresentations: true, legendAudioRoot: "assets/audio/narrator/",
+      autoClearDelayMs: 600, minSilentMs: 1400, silentMsPerChar: 62, excerptChars: 210,
+      model: {
+        src: "assets/models/narrateur.glb?v=8dd7515a", height: 1.72, crossFade: 0.35, maxFrameDelta: 0.05,
+        // Geste demandé par une réplique → clip du GLB ; « parle » et « presente » bouclent tant que la voix dure.
+        clips: { idle: "Repos", parle: "Parler", presente: "Parler", salue: "Saluer", montre: "Montrer" }
+      },
+      // Casque : debout sur le sol, à gauche de la table (ou du panneau du menu), tourné vers le joueur.
+      xr: { enabled: true, tableSide: 0.42, tableDepth: -0.15, menuSide: 0.55, menuDepth: 0.15, turnSpeed: 3,
+        // Bulle de ses répliques : au-dessus de sa tête (bubbleSide : décalage vers la table) ; jamais plus de
+        // bubbleEyeLimit / menuBubbleEyeLimit au-dessus des yeux, pour un joueur assis.
+        bubbleSide: 0, bubbleRise: 0.24, bubbleEyeLimit: 0.3, menuBubbleRise: 0.34, menuBubbleEyeLimit: 0.45 },
+      // PC : buste animé dans le bandeau du tutoriel et dans le livre ouvert (rendu seulement s’il est visible).
+      portrait: { pixels: 176, fov: 22, focusHeight: 0.84, distance: 1.55, maxFps: 30 }
+    },
     // Glisser-déposer d’un habitant sur le plateau (ajout du concepteur du 30 novembre 2026). Positions sur l’échelle
     // de la colonne, comptées depuis la porte de son propre village (0) jusqu’à la frontière (50).
     // TEMP_BALANCE_VALUE — limites des zones à confirmer en jeu : enclos du village jusqu’à villageZone,

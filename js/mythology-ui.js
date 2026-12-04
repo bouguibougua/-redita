@@ -532,7 +532,13 @@
     const previousButton = navButton(-1), nextButton = navButton(1);
     const closeButton = element('button', 'legend-reader-close', '×'); closeButton.type = 'button';
     closeButton.setAttribute('aria-label', 'Refermer le livre et le ranger');
-    reader.append(backdrop, beam, codex, desk, previousButton, nextButton, closeButton);
+    // Le narrateur raconte la légende du livre ouvert (ajout du concepteur, 3 décembre 2026, js/narrator.js).
+    const narratorBox = element('div', 'legend-narrator'); narratorBox.hidden = !E.Narrator;
+    const narratorPortrait = element('span', 'legend-narrator-portrait'); narratorPortrait.setAttribute('aria-hidden', 'true');
+    const narratorText = element('p', 'legend-narrator-text'); narratorText.setAttribute('role', 'status');
+    const narratorButton = element('button', 'legend-narrator-toggle'); narratorButton.type = 'button';
+    narratorBox.append(narratorPortrait, narratorText, narratorButton);
+    reader.append(backdrop, beam, codex, desk, previousButton, nextButton, closeButton, narratorBox);
     library.append(intro, bookcase, footnote, announcement);
     host.replaceChildren(library);
     // Le livre ouvert couvre tout l’écran : rattaché au document, hors des panneaux défilants.
@@ -681,6 +687,22 @@
         } });
     }
     function neighbour(id, delta) { return order[(order.indexOf(id) + delta + order.length) % order.length]; }
+    let portrait = null;
+    const telling = () => E.Narrator?.line?.id === 'legend:' + selectedId;
+    function paintNarrator() {
+      if (!E.Narrator || !selectedId) return;
+      const name = E.Mythology.get(selectedId).name, speaking = telling(), allowed = E.Narrator.voicesAllowed;
+      const text = speaking ? `Le narrateur raconte ${name}…` : allowed ? 'Le narrateur peut vous raconter cette légende.' : 'Activez les effets sonores pour écouter le narrateur.';
+      if (narratorText.textContent !== text) narratorText.textContent = text;
+      narratorButton.textContent = speaking ? 'Se taire' : 'Écouter';
+      narratorButton.setAttribute('aria-label', speaking ? 'Faire taire le narrateur' : 'Écouter le narrateur raconter ' + name);
+      narratorButton.disabled = !speaking && !allowed;
+      narratorBox.dataset.speaking = String(speaking);
+    }
+    function narrate(id) { E.Narrator?.presentLegend(id); paintNarrator(); }
+    narratorButton.addEventListener('click', () => { if (telling()) E.Narrator.stop('legend'); else narrate(selectedId); });
+    const stopNarratorListener = E.Narrator?.on(paintNarrator);
+    document.addEventListener('eredita:audio-change', paintNarrator);
     function markShelf() {
       for (const [id, book] of books) {
         const out = id === selectedId && !reader.hidden;
@@ -714,6 +736,7 @@
       reader.getAnimations?.({ subtree: true }).forEach(animation => animation.cancel());
       reader.hidden = false; reader.dataset.state = 'closed';
       select(id); ensureCrystal();
+      if (sound) narrate(id); else paintNarrator();
       announcement.textContent = 'Livre ouvert : ' + E.Mythology.get(id).name;
       if (!reduced()) {
         codex.style.opacity = '0';
@@ -737,6 +760,9 @@
       }
       reader.dataset.state = 'open'; busy = false;
       closeButton.focus({ preventScroll: true });
+      // Portrait 3D du conteur monté une fois le livre ouvert : son chargement (modèle, shaders) ne fait pas
+      // saccader l’animation d’ouverture sur les appareils modestes. La voix, elle, commence dès le clic.
+      portrait ??= E.NarratorModel?.mountPortrait(narratorPortrait) || null;
     }
     async function navigate(delta, targetId = null) {
       if (busy || disposed || reader.hidden || !selectedId) return;
@@ -747,6 +773,7 @@
       if (run !== token || disposed) return;
       codex.getAnimations().forEach(animation => animation.cancel()); beam.getAnimations().forEach(animation => animation.cancel());
       select(targetId || neighbour(selectedId, delta));
+      narrate(selectedId);
       announcement.textContent = 'Livre ouvert : ' + E.Mythology.get(selectedId).name;
       await rise();
       if (run !== token || disposed) return;
@@ -756,6 +783,7 @@
       if (reader.hidden || disposed) return;
       const run = ++token; busy = true;
       reader.dataset.state = 'closing';
+      E.Narrator?.stop('legend');
       E.Audio?.playEffect('pageRemove');
       cancelTransition();
       illustrationMotion?.setStory(false);
@@ -781,6 +809,7 @@
       animations.forEach(animation => animation.cancel()); animations.clear();
       reader.getAnimations?.({ subtree: true }).forEach(animation => animation.cancel());
       illustrationMotion?.dispose(); illustrationMotion = null;
+      portrait?.dispose(); portrait = null;
       reader.hidden = true; delete reader.dataset.state; busy = false;
       markShelf();
       book?.focus({ preventScroll: true });
@@ -845,6 +874,8 @@
       dispose() {
         if (disposed) return;
         disposed = true; token++; cancelTransition();
+        E.Narrator?.stop('legend'); stopNarratorListener?.(); portrait?.dispose(); portrait = null;
+        document.removeEventListener('eredita:audio-change', paintNarrator);
         document.removeEventListener('keydown', onEscape, true);
         window.removeEventListener('eredita:profile-changed', refreshCollection);
         animations.forEach(animation => animation.cancel()); animations.clear();

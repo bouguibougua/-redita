@@ -45,12 +45,11 @@ const observe = `window.voiceCalls=[];const nativePlay=HTMLMediaElement.prototyp
     await p.evaluate('Eredita.Audio.setEffectsMuted(false); Eredita.Audio.setMuted(true)');
     await next();
     assert.equal(await p.evaluate('voiceCalls.length'), 1, 'Réplique muette avec la sourdine générale');
-    // Son rétabli, fin de l’introduction, puis échange de deux terrains comme un joueur.
+    // Son rétabli, fin de l’introduction, puis échange du Littoral comme un joueur (tutoriel à deux camps).
     await p.evaluate('Eredita.Audio.setMuted(false)');
     for (let i = 0; i < 8 && (await p.evaluate('Eredita.Tutorial.stage')) !== 'exchange'; i += 1) { await p.click('#tutorial-dialog'); await delay(350); }
     await p.waitFor("Eredita.Tutorial.stage==='exchange'", 20000);
     await p.click('[data-biome-choice][data-player="red"][data-lane="1"]');
-    await p.click('[data-biome-choice][data-player="red"][data-lane="2"]');
     await p.click('[data-setup-action="exchange"][data-player="red"]');
     // Réplique sans clic : elle est dite, et le tutoriel attend la fin de la phrase avant d’enchaîner.
     // Repérée par son fichier : selon le rythme des clics, une réplique d’introduction peut aussi avoir été dite après le retour du son.
@@ -60,17 +59,24 @@ const observe = `window.voiceCalls=[];const nativePlay=HTMLMediaElement.prototyp
     assert.equal(await p.evaluate(`Eredita.Tutorial.dialogueActive && !${valid}.element.ended`), true, 'La réplique reste affichée pendant que le narrateur parle');
     await p.waitFor("!Eredita.Tutorial.dialogueActive || Eredita.Tutorial.stage==='launch'", 20000);
     assert.equal(await p.evaluate(`${valid}.element.ended`), true, 'Phrase entière avant d’enchaîner');
-    // Son coupé au milieu d’une réplique automatique (« plateau », après le lancement) : elle enchaîne aussitôt, sans attendre 12 s.
+    // Son coupé au milieu d’une réplique automatique : elle enchaîne aussitôt, sans attendre 12 s. Vérifié sur « champs de blé »,
+    // plateau chargé : juste après le lancement, Chrome sans carte graphique fige la page plusieurs secondes et la voix « plateau »
+    // finit seule pendant ce gel (3 décembre 2026).
     await p.waitFor("Eredita.Tutorial.stage==='launch' && !Eredita.Tutorial.dialogueActive", 20000);
     await p.click('#start-game');
-    const board = "voiceCalls.find(call => call.file === 'tutoriel_plateau.m4a')";
-    await p.waitFor(`${board}?.started && Eredita.Tutorial.dialogueActive && document.querySelector('#tutorial-dialog-text').textContent === 'Voilà comment ça se présente.'`, 20000);
-    await delay(900);
-    const before = await p.evaluate(`Eredita.Tutorial.dialogueActive && !${board}.element.ended`);
+    // Une réplique validée à la fois (comme « Continuer » dans le casque) : deux clics rapides pouvaient en sauter une.
+    for (const id of ['deuxVillages', 'objectif', 'attaqueHabitants', 'preparation']) {
+      await p.waitFor(`Eredita.Narrator.line?.id === 'tutorial:${id}'`, 30000);
+      assert.equal(await p.evaluate('Eredita.Tutorial.continueDialogue()'), true);
+    }
+    const fields = "voiceCalls.find(call => call.file === 'tutoriel_champs_ble.m4a')", fieldsText = await p.evaluate('Eredita.Tutorial.dialogues.champsBle[1]');
+    await p.waitFor(`${fields}?.started && Eredita.Tutorial.dialogueActive && document.querySelector('#tutorial-dialog-text').textContent === '${fieldsText}'`, 20000);
+    await delay(400);
+    const before = await p.evaluate(`Eredita.Tutorial.dialogueActive && !${fields}.element.ended`);
     assert.equal(before, true, 'La réplique automatique attend la voix');
     const mutedAt = Date.now();
     await p.evaluate('Eredita.Audio.setEffectsMuted(true)');
-    await p.waitFor("document.querySelector('#tutorial-dialog-text').textContent !== 'Voilà comment ça se présente.'", 3000);
+    await p.waitFor("!Eredita.Tutorial.dialogueActive && Eredita.Tutorial.stage === 'fields'", 3000);
     assert.ok(Date.now() - mutedAt < 2500, `Enchaînement immédiat après la sourdine (${Date.now() - mutedAt} ms)`);
     await p.evaluate('Eredita.Audio.setEffectsMuted(false)');
     assert.deepEqual(p.errors, [], 'Aucune erreur JavaScript');

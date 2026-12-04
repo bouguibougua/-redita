@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-29T22:49:15.684Z",
+  "date": "2026-12-03T13:59:10.283Z",
   "dry": false,
   "quality": {
     "color": 0.86,
@@ -464,6 +464,15 @@
       "minPsnr": 40.2
     },
     {
+      "file": "assets/models/narrateur.glb",
+      "before": 3826756,
+      "after": 1879060,
+      "images": 1,
+      "animations": 4,
+      "textures": 1,
+      "minPsnr": 39.6
+    },
+    {
       "file": "assets/models/orcu.glb",
       "before": 2347012,
       "after": 1959104,
@@ -752,7 +761,7 @@
       "images": 0
     }
   ],
-  "before": 133315324,
-  "after": 73208220,
+  "before": 137142080,
+  "after": 75087280,
   "worstPsnr": 32.4
 }

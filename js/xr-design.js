@@ -20,7 +20,9 @@
       residents: [-0.65, 0, 0.60, 0.60], tasks: [-0.65, -0.67, 0.60, 0.66],
       jobs: [0.65, 0, 0.60, 0.60], buildings: [0.65, -0.67, 0.60, 0.66],
       modal: [0, -0.04, 0.94, 0.94],
-      feedback: [0, 0.65, 1.25, 0.12]
+      feedback: [0, 0.65, 1.25, 0.12],
+      // Narrateur (3 décembre 2026) : place de secours ; en partie, xr.js la pose à côté du conteur 3D.
+      narrator: [0, -0.72, 0.62, 0.3]
     }
   };
   tokens.layouts.placement = [0, 0, 0.84, 0.72];

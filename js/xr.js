@@ -10,10 +10,9 @@
 
   function refreshAvailability() {
     const ready = E.Board3D?.ready;
-    const tutorial = E.Network?.mode === "tutorial";
-    $("#xr-start").disabled = starting || Boolean(current) || !supported || !ready || tutorial;
-    $("#xr-status").textContent = tutorial ? "Le tutoriel guidé utilise l’interface classique. Terminez-le avant de passer en réalité mixte."
-      : E.Board3D?.error ? "Le plateau 3D est indisponible. Vérifiez que WebGL est activé dans votre navigateur."
+    // Le tutoriel se suit aussi dans le casque, guidé par le narrateur (ajout du concepteur, 3 décembre 2026).
+    $("#xr-start").disabled = starting || Boolean(current) || !supported || !ready;
+    $("#xr-status").textContent = E.Board3D?.error ? "Le plateau 3D est indisponible. Vérifiez que WebGL est activé dans votre navigateur."
       : supported && !ready ? "Chargement du plateau 3D…" : supportMessage;
   }
   async function checkSupport() {
@@ -50,7 +49,7 @@
   async function start() {
     E.Board3D?.preload("casque");
     const context = E.Board3D.getXRContext();
-    if (!context || starting || current || !supported || E.Network.mode === "tutorial") return;
+    if (!context || starting || current || !supported) return;
     starting = true;
     $("#xr-start").disabled = true;
     const manualOnly = $("#xr-manual-only").checked;
@@ -80,6 +79,10 @@
       E.MenuScene?.refreshVisibility();
       current.environmentEnabled = E.Config.xr.environment.enabledDuringMatch;
       current.environment = E.XREnvironment?.create({ ...context, session });
+      // Narrateur 3D debout près de la table ; ses répliques rafraîchissent aussitôt le tableau de bord.
+      current.narrator = E.Config.narrator?.xr?.enabled === false ? null : E.NarratorModel?.create(THREE) || null;
+      if (current.narrator) { current.narrator.object.visible = false; scene.add(current.narrator.object); }
+      current.stopNarrator = E.Narrator?.on(() => { runtime.lastDashboard = -Infinity; });
       const status = (message) => { runtime.message = message; runtime.dashboard?.setFeedback(message, "info"); };
       session.addEventListener("end", cleanup, { once: true });
       current.panels = E.XRPanels.create(context);
@@ -123,6 +126,7 @@
     session.removeEventListener("visibilitychange", runtime.visibilityChanged);
     runtime.space?.removeEventListener("reset", runtime.onReset);
     runtime.windows?.dispose(); runtime.input?.dispose(); runtime.placement?.dispose(); runtime.interactions?.dispose(); runtime.panels?.dispose(); runtime.dashboard?.dispose(); runtime.environment?.dispose();
+    runtime.narrator?.dispose(); runtime.stopNarrator?.();
     E.Board3D.setXRPreview(false);
     scene.add(world); scene.remove(root);
     world.position.copy(saved.worldPosition); world.quaternion.copy(saved.worldQuaternion); world.scale.copy(saved.worldScale); world.visible = saved.worldVisible;
@@ -133,7 +137,8 @@
     requestAnimationFrame(() => E.Board3D.resize());
     supportMessage = "Session terminée. Le plateau devra être replacé à la prochaine ouverture.";
     refreshAvailability(); entryButton?.focus();
-    if (runtime.leaveAfterEnd) E.GameView.returnToLobby();
+    // Le tutoriel se quitte comme sur PC : retour au menu par rechargement.
+    if (runtime.leaveAfterEnd) { if (E.Network.mode === "tutorial") location.reload(); else E.GameView.returnToLobby(); }
   }
   function end() {
     const runtime = current;
@@ -280,6 +285,43 @@
       ], [ [["Manipuler", "move"], ["Recentrer", "recenter"], ["Quitter AR", "exit"]] ]);
     }
   }
+  // Narrateur (3 décembre 2026) : debout sur le sol, à gauche de la table vue depuis la place du joueur, tourné vers lui ;
+  // son bras gauche montre ainsi la table. Repère fixé au plateau à chaque placement (il ne suit pas le joueur).
+  function placeNarrator(r, dt, frame) {
+    const narrator = r.narrator;
+    if (!narrator) return;
+    const shown = narrator.loaded && r.placement.placed && !r.manipulation;
+    narrator.object.visible = shown;
+    if (!shown) { r.narratorAnchor = null; return; }
+    const { THREE } = r, cfg = E.Config.narrator.xr;
+    r.root.updateMatrixWorld(true);
+    const fresh = !r.narratorAnchor || r.narratorAnchor.width !== r.placement.width;
+    if (fresh) {
+      const board = r.root.getWorldPosition(new THREE.Vector3());
+      const toViewer = new THREE.Vector3(r.viewer.position.x - board.x, 0, r.viewer.position.z - board.z);
+      if (toViewer.lengthSq() < 0.01) toViewer.set(0, 0, 1);
+      toViewer.normalize();
+      const right = new THREE.Vector3().crossVectors(toViewer.clone().negate(), new THREE.Vector3(0, 1, 0)).normalize();
+      const spot = board.addScaledVector(right, -(r.placement.width / 2 + cfg.tableSide)).addScaledVector(toViewer, cfg.tableDepth);
+      r.narratorAnchor = { width: r.placement.width, local: r.root.worldToLocal(spot) };
+    }
+    const position = r.root.localToWorld(r.narratorAnchor.local.clone());
+    position.y = r.environment?.floorAt?.(frame) ?? r.viewer.position.y - E.Config.xr.environment.fallbackEyeHeight;
+    narrator.object.position.copy(position);
+    narrator.face(r.viewer.position, fresh ? Infinity : dt);
+    narrator.update(dt);
+    // Bulle : la fenêtre « Narrateur » se pose au-dessus de sa tête (sauf si le joueur l’a déplacée) :
+    // ni la table, ni les villages, ni son visage ne la cachent, et elle laisse libres les fenêtres de jeu.
+    const bubble = r.dashboard.getPanel("narrator")?.node;
+    if (bubble && !bubble.userData.customLayout && !bubble.userData.grabbed) {
+      const toTable = r.root.getWorldPosition(new THREE.Vector3()).sub(position).setY(0);
+      if (toTable.lengthSq() > 1e-4) toTable.normalize();
+      const spot = position.clone().addScaledVector(toTable, cfg.bubbleSide);
+      spot.y = Math.min(position.y + E.Config.narrator.model.height + cfg.bubbleRise, r.viewer.position.y + cfg.bubbleEyeLimit);
+      r.dashboard.group.updateMatrixWorld(true);
+      bubble.position.copy(r.dashboard.group.worldToLocal(spot));
+    }
+  }
   function update(timestamp, frame) {
     const r = current;
     if (!r || !frame || !r.space) return;
@@ -299,6 +341,7 @@
     if (E.Network.mode === "guest" && E.GameView.getState().xrBoardWidth) r.placement.setWidth(E.GameView.getState().xrBoardWidth);
     if (r.placement.placed && !r.widthShared && E.Network.mode !== "guest") { E.GameView.setXRBoardWidth(r.placement.width); r.widthShared = true; }
     E.Board3D.setXRPreview(!r.placement.placed);
+    placeNarrator(r, dt, frame);
     const showDashboard = r.placement.placed && !r.manipulation;
     if (showDashboard && !r.dashboardShown) { r.dashboard.recenter(r.viewer); r.lastDashboard = -Infinity; }
     r.dashboardShown = showDashboard;
@@ -332,6 +375,10 @@
       r.lastPanel = -Infinity; r.lastDashboard = -Infinity;
     }
     if (r.dashboard.group.visible && r.ui.focusedTarget) hovered.add(r.ui.focusedTarget);
+    // Tutoriel : les boutons de l’étape en cours brillent en doré, comme les surlignages du PC.
+    if (r.dashboard.group.visible && E.Network.mode === "tutorial" && E.Tutorial?.active) {
+      r.dashboard.targets.forEach((target) => { if (E.Tutorial.xrHint(target.userData.xrTarget?.action)) hovered.add(target); });
+    }
     r.interactions.highlight(hovered, E.GameView.getState().selectedVillage);
     if (r.dashboard.group.visible && !r.manipulation && !r.windows.active) {
       for (const record of r.input.records) {
@@ -364,6 +411,7 @@
         placed: current.placement.placed, manual: current.placement.manual,
         width: current.placement.width, anchored: current.placement.anchorTracked,
         manipulation: current.manipulation, selected: current.selected,
+        narrator: current.narrator ? { loaded: current.narrator.loaded, visible: current.narrator.object.visible, clip: current.narrator.clip, position: current.narrator.object.position.toArray() } : null,
         environment: current.environment?.diagnostics, environmentEnabled: current.environmentEnabled,
         grabbedPanels: current.windows.diagnostics, textSize: current.dashboard.textSize, windowScale: current.dashboard.windowScale,
         controllers: current.input.records.filter((r) => r.source).map((r) => ({ hand: r.source.handedness, profiles: r.source.profiles, mapping: r.source.gamepad?.mapping, tracked: r.tracked }))

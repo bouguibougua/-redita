@@ -155,6 +155,11 @@
     }
     return { group, update, dispose,
       setReferenceSpace(space) { referenceSpace = space; },
+      // Hauteur du sol réel (repère local-floor) pour poser le narrateur, même quand le décor est masqué.
+      floorAt(frame) {
+        const pose = !disposed && floorSpace && referenceSpace && frame?.getPose(floorSpace, referenceSpace);
+        return pose ? pose.transform.position.y : floorKnown ? group.position.y : null;
+      },
       reset() { positioned = false; floorKnown = false; group.visible = false; opacity = 0; },
       get diagnostics() { return { visible: group.visible, loaded, opacity, floorY: group.position.y, floorKnown, groundLoaded: Boolean(groundPhoto),
         altarVisible: group.visible && altar.visible, altarTop: altar.position.y + group.position.y }; }
